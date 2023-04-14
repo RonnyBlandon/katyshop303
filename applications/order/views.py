@@ -1,7 +1,7 @@
-from django.views.generic import TemplateView, FormView, ListView
+from django.views.generic import FormView, ListView
 from django.urls import reverse_lazy
 # import models
-from .models import Cart
+from .models import Order
 # imports forms
 from .forms import CheckoutForm
 # Create your views here.
@@ -14,5 +14,5 @@ class CheckoutView(FormView):
 
 class CartView(ListView):
     template_name = 'checkout/cart.html'
-    model = Cart
+    model = Order
     

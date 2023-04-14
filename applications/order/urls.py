@@ -13,5 +13,5 @@ urlpatterns = [
         'cart/', 
         views.CartView.as_view(), 
         name='cart'
-        )
+        ),
 ]

@@ -3,4 +3,7 @@ from django.apps import AppConfig
 
 class OrderConfig(AppConfig):
     default_auto_field = 'django.db.models.BigAutoField'
-    name = 'applications.checkout'
+    name = 'applications.order'
+
+    def ready(self):
+        import applications.order.signals
