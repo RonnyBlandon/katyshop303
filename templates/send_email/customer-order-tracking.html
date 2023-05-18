@@ -95,7 +95,7 @@
         <h3 class="order-sections">Tracking Information:</h3>
         <div class="container-tracking">
             <strong>shipping provider:</strong>
-            <span>{{ shipping_company }}</span><br>
+            <span>{{ shipping_company.name }}</span><br>
             <strong>Shipping date:</strong>
             <span>{{ shipping_date|date:'d F, Y' }}</span><br>
             <strong>shipping tracking:</strong>
@@ -151,9 +151,9 @@
         <address>
             <i>{{ name }}</i><br>
             {% if state %}
-            <i>{{ city }}</i>, <i>{{ state }}</i>, <i>{{ country }}</i><br>
+            <i>{{ city }}</i>, <i>{{ state.name }}</i>, <i>{{ country.name }}</i><br>
             {% else %}
-            <i>{{ city }}</i>, <i>{{ country }}</i><br>
+            <i>{{ city }}</i>, <i>{{ country.name }}</i><br>
             {% endif %}
             <i>{{ address_1 }}</i><br>
             {% if address_2 %}
