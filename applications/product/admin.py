@@ -36,8 +36,22 @@ class ProductAdmin(admin.ModelAdmin):
     search_fields = ['name']
 
     def product_image(self, obj):
-        return format_html('<a href="{}"><img src="{}" style="width: 5rem; height: 5rem; object-fit: contain;"/></a>', obj.product_image.first().image.url, obj.product_image.first().image.url)
-    product_image.short_description = 'Product Image'  # Set a custom column header
+        first_image = obj.product_image.first()
+
+        # Si el producto no tiene imagen, muestra un texto
+        if not first_image or not first_image.image:
+            return format_html(
+                '<span style="color: #999; font-size: 0.8rem;">Sin imagen</span>'
+            )
+
+        return format_html(
+            '<a href="{}" target="_blank">'
+            '<img src="{}" style="width: 5rem; height: 5rem; object-fit: contain;"/>'
+            '</a>',
+            first_image.image.url,
+            first_image.image.url
+        )
+    product_image.short_description = 'Product Image'
 
     def save_model(self, request, obj, form, change):
         if change:  # Check if an existing object is being edited
