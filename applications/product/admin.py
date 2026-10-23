@@ -54,6 +54,9 @@ class ProductAdmin(admin.ModelAdmin):
     product_image.short_description = 'Product Image'
 
     def save_model(self, request, obj, form, change):
+        if change and 'description' not in form.changed_data:
+            # Do not rewrite legacy HTML when an admin edits another field.
+            obj.description = Product.objects.only('description').get(pk=obj.pk).description
         if change:  # Check if an existing object is being edited
             if form.has_changed():
                 if 'price' in form.changed_data:

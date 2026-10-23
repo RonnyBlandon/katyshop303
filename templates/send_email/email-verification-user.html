@@ -43,9 +43,9 @@
     <div class="container">
       <img src="{% static 'img/logo.png' %}" alt="website logo" class="logo">
       <h1>{% trans 'Welcome to' %} KatyShop303</h1>
-      <p>{% trans 'Please verify your email address by clicking the button below.' %}</p>
+	  {% if not password_reset %}<p>{% trans 'Please verify your email address by clicking the button below.' %}</p>{% endif %}
 	  <p>{{message_context}}</p>
-    <a href="https://katyshop303.com{{path_url}}" class="btn">{{btn_text}}</a>
+    <a href="{% if absolute_url %}{{ absolute_url }}{% else %}https://katyshop303.com{{ path_url }}{% endif %}" class="btn">{{btn_text}}</a>
     </div>
   </body>
 </html>

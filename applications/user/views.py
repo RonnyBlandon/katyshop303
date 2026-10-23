@@ -1,10 +1,14 @@
 from django.contrib.auth import login, logout, authenticate
+from django.contrib.auth.tokens import default_token_generator
+from django.db import transaction
 from django.http import HttpResponseRedirect
 from django.shortcuts import redirect
 from django.urls import reverse_lazy, reverse
 from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.views.generic import View, TemplateView, ListView, DetailView, FormView
+from django.utils.encoding import force_bytes, force_str
+from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.utils.translation import gettext_lazy as _
 # import of file functions
 from .functions import code_generator, create_html_mail, notification_admin_by_mail
@@ -131,9 +135,13 @@ class UserOrderView(ListView):
         return queryset
 
 
-class OrderDetailsView(DetailView):
+class OrderDetailsView(LoginRequiredMixin, DetailView):
     template_name = 'order/order_details.html'
     model = Order
+    login_url = reverse_lazy('user_app:user_login')
+
+    def get_queryset(self):
+        return super().get_queryset().filter(id_user=self.request.user)
 
 
 class UserPointView(ListView):
@@ -316,42 +324,31 @@ class UserVerificationResendView(FormView):
 class RecoverAccountView(FormView):
     template_name = 'user/forgot-password.html'
     form_class = EmailPasswordForm
-    success_url = reverse_lazy('user_app:user_change_password')
-
-    def get_queryset(self):
-        queryset = super(RecoverAccountView, self).get_queryset()
-        queryset = queryset.id
-        return queryset
+    success_url = reverse_lazy('user_app:user_login')
 
     def form_valid(self, form):
-        # We generate the verification code to the email of the user who forgot his password
-        validation_code = code_generator()
-
         email = form.cleaned_data['email']
-        user = User.objects.filter(email=email)
-        # We update the new code to the user in the database
-        id_user = user[0].id
-        email_user = user[0].email
-        user.update(validation_code=validation_code)
-
-        # We send the verification code to change the password to the user
-        mail = create_html_mail(
-            user_email=email_user, 
-            subject=_("ACCOUNT RECOVERY"), 
-            template_name="send_email/email-verification-user.html", 
-            context={
-                "path_url": f"/change-password/{id_user}/{validation_code}/",
-                "message_context": _("You need this link to change your password."),
-                "btn_text": _("Change Password")
-            }
-        )
-        mail.send(fail_silently=False)
-        messages.add_message(request=self.request, level=messages.SUCCESS, message=_('The link to change the password has been sent to the email "%(email_user)s".') % {'email_user': email_user})
-
-        # We redirect the user to the verification screen to change the password
-        return HttpResponseRedirect(
-            reverse('user_app:user_login')
-        )
+        user = User.objects.filter(email=email, is_active=True).first()
+        if user:
+            uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
+            token = default_token_generator.make_token(user)
+            path = reverse('user_app:user_change_password', kwargs={
+                'uidb64': uidb64, 'token': token,
+            })
+            mail = create_html_mail(
+                user_email=user.email,
+                subject=_("ACCOUNT RECOVERY"),
+                template_name='send_email/email-verification-user.html',
+                context={
+                    'absolute_url': self.request.build_absolute_uri(path),
+                    'password_reset': True,
+                    'message_context': _("You need this link to change your password."),
+                    'btn_text': _("Change Password"),
+                },
+            )
+            mail.send(fail_silently=False)
+        messages.success(self.request, _('If this email is registered, a password reset link has been sent.'))
+        return super().form_valid(form)
 
 
 # This view is to change the password of users who are not logged in
@@ -360,34 +357,37 @@ class ChangePasswordView(FormView):
     form_class = ChangePasswordForm
     success_url = reverse_lazy('user_app:user_login')
 
-    def get(self, request, *args, **kwargs):
+    def get_token_user(self, lock=False):
         try:
-            id = self.kwargs['id']
-            validation_code = self.kwargs['code']
+            pk = force_str(urlsafe_base64_decode(self.kwargs['uidb64']))
+            users = User.objects.select_for_update() if lock else User.objects
+            user = users.get(pk=pk, is_active=True)
+        except (KeyError, TypeError, ValueError, OverflowError, UnicodeDecodeError, User.DoesNotExist):
+            return None
+        if not default_token_generator.check_token(user, self.kwargs['token']):
+            return None
+        return user
 
-        except:
-            messages.add_message(request=self.request, level=messages.ERROR, message=_('The link is invalid.'))
-            return HttpResponseRedirect(
-                reverse('user_app:user_login')
-            )
+    def invalid_link(self):
+        messages.error(self.request, _('The password reset link is invalid or has expired.'))
+        return HttpResponseRedirect(reverse('user_app:user_login'))
 
-        user = User.objects.cod_validation(id_user=id, validation_code=validation_code)
-        if not user:
-            messages.add_message(request=self.request, level=messages.ERROR, message=_('The link is invalid.'))
-            return HttpResponseRedirect(
-                reverse('user_app:user_login')
-            )
-        return self.render_to_response(self.get_context_data())
+    def dispatch(self, request, *args, **kwargs):
+        if not self.get_token_user():
+            response = self.invalid_link()
+        else:
+            response = super().dispatch(request, *args, **kwargs)
+        response['Referrer-Policy'] = 'no-referrer'
+        response['Cache-Control'] = 'no-store'
+        return response
 
     def form_valid(self, form):
-        id_user = self.kwargs['id']
-        user = User.objects.get(id=id_user)
-        new_validation_code = code_generator()
-
-        user.validation_code = new_validation_code
-        new_password = form.cleaned_data['new_password']
-        user.set_password(new_password)
-        user.save()
+        with transaction.atomic():
+            user = self.get_token_user(lock=True)
+            if not user:
+                return self.invalid_link()
+            user.set_password(form.cleaned_data['new_password'])
+            user.save()
         messages.add_message(request=self.request, level=messages.SUCCESS, message=_('The password has been changed successfully. Sign in.'))
 
         # We send an email notifying the administrator's email that a user account has been created.

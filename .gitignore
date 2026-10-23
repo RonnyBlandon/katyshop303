@@ -8,3 +8,7 @@ __pycache__/
 secret.json
 katyshop303/settings/local.py
 web.config
+.local/
+.venv/
+.vscode/
+docs/

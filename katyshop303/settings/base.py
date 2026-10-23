@@ -10,11 +10,12 @@ For the full list of settings and their values, see
 https://docs.djangoproject.com/en/4.1/ref/settings/
 """
 
-import json
+import os
 from pathlib import Path
 from django.core.exceptions import ImproperlyConfigured
 from django.utils.translation import gettext_lazy as _
 from django.conf.locale.es import formats
+from .secret_source import load_secret
 
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -24,8 +25,7 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 # See https://docs.djangoproject.com/en/4.1/howto/deployment/checklist/
 
 # SECURITY WARNING: keep the secret key used in production secret!
-with open("secret.json") as f:
-    secret = json.loads(f.read())
+secret = load_secret(os.environ.get('DJANGO_SETTINGS_MODULE'), 'secret.json')
 
 def get_secret(secret_name, secrets=secret):
     try:
@@ -57,8 +57,8 @@ LOCAL_APPS = (
     'applications.order',
 )
 THIRD_PARTY_APPS = (
-    'captcha',
-    'ckeditor',
+    'django_recaptcha',
+    'django_prose_editor',
 )
 INSTALLED_APPS = DJANGO_APPS + LOCAL_APPS + THIRD_PARTY_APPS
 
@@ -128,8 +128,6 @@ TIME_ZONE = 'UTC'
 
 USE_I18N = True
 
-USE_L10N = True
-
 USE_TZ = True
 
 # Set allowed languages
@@ -145,20 +143,20 @@ LOCALE_PATHS = [
 ]
 
 # EMAIL SETTINGS
-EMAIL_USE_TLS = True
-EMAIL_HOST = 'smtp.gmail.com'
-EMAIL_HOST_USER = get_secret('EMAIL')
-EMAIL_HOST_PASSWORD = get_secret('PASS_EMAIL')
-EMAIL_PORT = 587
+MAILERS = {
+    'default': {
+        'BACKEND': 'django.core.mail.backends.smtp.EmailBackend',
+        'OPTIONS': {
+            'host': 'smtp.gmail.com',
+            'port': 587,
+            'username': get_secret('EMAIL'),
+            'password': get_secret('PASS_EMAIL'),
+            'use_tls': True,
+        },
+    },
+}
 
 
 # Recaptcha de Google
 RECAPTCHA_PUBLIC_KEY = get_secret('RECAPTCHA_PUBLIC_KEY')
 RECAPTCHA_PRIVATE_KEY = get_secret('RECAPTCHA_PRIVATE_KEY')
-
-# settings ckeditor
-CKEDITOR_CONFIGS = {
-    'default': {
-        'toolbar': 'full',
-    },
-}

@@ -72,7 +72,7 @@ urlpatterns = [
         name='recover_password'
         ),
     path(
-        'change-password/<id>/<code>/', 
+        'change-password/<uidb64>/<token>/',
         views.ChangePasswordView.as_view(), 
         name='user_change_password'
         ),

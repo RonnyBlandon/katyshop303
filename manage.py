@@ -6,7 +6,9 @@ import sys
 
 def main():
     """Run administrative tasks."""
-    os.environ.setdefault('DJANGO_SETTINGS_MODULE', 'katyshop303.settings.prod')
+    from katyshop303.settings.guard import validate_cli_settings
+
+    validate_cli_settings(os.environ, sys.argv[1:])
     try:
         from django.core.management import execute_from_command_line
     except ImportError as exc:

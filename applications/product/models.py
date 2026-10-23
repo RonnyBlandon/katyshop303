@@ -2,7 +2,7 @@
 from django.db import models
 from model_utils.models import TimeStampedModel
 from django.template.defaultfilters import slugify
-from ckeditor.fields import RichTextField
+from django_prose_editor.fields import ProseEditorField
 from applications.product.managers import ProductManager
 # Create your models here.
 
@@ -23,7 +23,29 @@ class Category(TimeStampedModel, models.Model):
 
 class Product(TimeStampedModel,models.Model):
     name = models.CharField('Titulo', max_length=100)
-    description = RichTextField()
+    description = ProseEditorField(
+        extensions={
+            'Bold': True,
+            'Italic': True,
+            'Underline': True,
+            'Strike': True,
+            'Heading': {'levels': [2, 3, 4]},
+            'BulletList': True,
+            'OrderedList': True,
+            'ListItem': True,
+            'Blockquote': True,
+            'Link': {'protocols': ['http', 'https', 'mailto']},
+            'Table': True,
+            'TableRow': True,
+            'TableHeader': True,
+            'TableCell': True,
+            'Figure': True,
+            'Image': True,
+            'Caption': True,
+            'HTML': True,
+        },
+        sanitize=True,
+    )
     price = models.DecimalField('Precio', max_digits=7, decimal_places=2)
     stock = models.BooleanField('Disponible')
     amount_stock = models.IntegerField('Cantidad', blank=True, null=True)

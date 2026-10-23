@@ -2,8 +2,8 @@ from django import forms
 from django.utils.translation import gettext_lazy as _
 from django.contrib.auth import authenticate
 from django.contrib.auth.hashers import check_password
-from captcha.fields import ReCaptchaField
-from captcha.widgets import ReCaptchaV3
+from django_recaptcha.fields import ReCaptchaField
+from django_recaptcha.widgets import ReCaptchaV3
 # Import models
 from .models import User, Country, State
 # Import funtions
@@ -255,17 +255,10 @@ class UserVerificationResendForm(forms.Form):
 
 
 class EmailPasswordForm(forms.Form):
-    email = forms.CharField( required=True,
+    email = forms.EmailField(required=True,
         widget= forms.EmailInput(
             attrs={'class': 'form-register__input', 'placeholder': _('Email')})
     )
-
-    def clean(self):
-        email = self.cleaned_data['email']
-        user = User.objects.email_exists(email)
-
-        if not user:
-            raise forms.ValidationError(_('No user is linked to this email.'))
 
 
 class ChangePasswordForm(forms.Form):
@@ -281,6 +274,9 @@ class ChangePasswordForm(forms.Form):
     )
 
     def clean(self):
-        new_password = self.cleaned_data['new_password']
-        repeat_password = self.cleaned_data['repeat_password']
-        UserRegisterForm.validate_password(self, new_password, repeat_password)
+        cleaned_data = super().clean()
+        new_password = cleaned_data.get('new_password')
+        repeat_password = cleaned_data.get('repeat_password')
+        if new_password and repeat_password:
+            UserRegisterForm.validate_password(self, new_password, repeat_password)
+        return cleaned_data
