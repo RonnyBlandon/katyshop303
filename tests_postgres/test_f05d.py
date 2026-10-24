@@ -17,7 +17,8 @@ from applications.order.paypal import Paypal, parse_capture
 from applications.points.models import PointsSetting, UserPoint
 from applications.product.models import Product
 from applications.user.models import Country
-from tests_postgres.test_f05b import address, make_product, make_user, pay
+from tests_postgres.test_f05b import (address, make_product, make_user, pay,
+                                      synthetic_paypal_secrets)
 
 
 class CheckoutSnapshotTests(TestCase):
@@ -111,7 +112,7 @@ class PaypalInvoiceTests(TestCase):
                                 'payee': {'merchant_id': 'merchant-synthetic'}}],
             'links': [{'rel': 'approve', 'href':
                        'https://www.sandbox.paypal.com/checkoutnow?token=synthetic'}]}
-        with patch.dict('os.environ', {'KATYSHOP303_PAYPAL_SANDBOX_MERCHANT_ID': 'merchant-synthetic'}), \
+        with synthetic_paypal_secrets(), \
              patch.object(Paypal, '_token', return_value='synthetic'), \
              patch('applications.order.paypal.requests.post', return_value=response) as post:
             provider = Paypal()
@@ -165,7 +166,7 @@ class PaypalInvoiceTests(TestCase):
             'payee': {'merchant_id': 'merchant-synthetic'}}],
             'links': [{'rel': 'approve', 'href':
                        'https://www.sandbox.paypal.com/checkoutnow?token=synthetic'}]}
-        with patch.dict('os.environ', {'KATYSHOP303_PAYPAL_SANDBOX_MERCHANT_ID': 'merchant-synthetic'}), \
+        with synthetic_paypal_secrets(), \
              patch.object(Paypal, '_token', return_value='synthetic'), \
              patch('applications.order.paypal.requests.get') as provider_get:
             provider_get.return_value.json.return_value = data

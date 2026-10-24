@@ -1,0 +1,36 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block content %}
+{% include 'includes/header.html' %}
+{% get_current_language as current_language %}
+<main class="container py-5">
+  {% if state == 'confirmed' %}
+    {% if current_language|slice:':2' == 'es' %}
+      <h1>Compra confirmada</h1>
+      <p role="status">Tu pago de PayPal se confirmó y recibimos tu pedido.</p>
+    {% else %}
+      <h1>Purchase confirmed</h1>
+      <p role="status">Your PayPal payment was confirmed and your order was received.</p>
+    {% endif %}
+  {% elif state == 'review' %}
+    {% if current_language|slice:':2' == 'es' %}
+      <h1>Pedido en revisión</h1>
+      <p role="alert">Tu pago necesita revisión. No vuelvas a pagar.</p>
+    {% else %}
+      <h1>Order needs review</h1>
+      <p role="alert">Your payment needs manual review. Please do not pay again.</p>
+    {% endif %}
+  {% else %}
+    {% if current_language|slice:':2' == 'es' %}
+      <h1>Pago pendiente de verificación</h1>
+      <p role="status">Todavía no podemos confirmar el pago. No vuelvas a pagar mientras lo revisamos.</p>
+    {% else %}
+      <h1>Payment verification in progress</h1>
+      <p role="status">We cannot confirm the payment yet. Please do not pay again while it is being checked.</p>
+    {% endif %}
+  {% endif %}
+  <p>{% trans 'Order' %} #{{ attempt.order_id }} — ${{ attempt.expected_total }} {{ attempt.currency }}</p>
+  <a href="{% url 'user_app:order_details' attempt.order_id %}">{% if current_language|slice:':2' == 'es' %}Ver detalles del pedido{% else %}View order details{% endif %}</a>
+</main>
+{% include 'includes/footer.html' %}
+{% endblock content %}

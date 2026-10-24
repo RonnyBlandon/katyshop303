@@ -15,6 +15,8 @@ urlpatterns = [
         views.CapturePaypalPayment,
         name='capture_paypal_payment'
         ),
+    path('paypal-payment/<uuid:attempt_id>/result/',
+         views.PaypalPaymentResult, name='paypal_payment_result'),
     path('paypal-payment/', views.LegacyPaypalReturn, name='legacy_paypal_return'),
     path('payment-retry/<uuid:attempt_id>/', views.RetryPaymentView,
          name='retry_payment'),

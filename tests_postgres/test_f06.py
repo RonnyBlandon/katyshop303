@@ -8,19 +8,22 @@ from decimal import Decimal
 from unittest.mock import Mock, patch
 
 import requests
-from django.test import RequestFactory, SimpleTestCase, TestCase, override_settings
+import psycopg
+from django.db import connection
+from django.test import Client, RequestFactory, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from applications.order.models import Order, PaymentAttempt, PaymentEvent
 from applications.order.payment_service import process_verified_payment
 from applications.order.paypal import Paypal, parse_capture
 from applications.order.stripe import Stripe
-from applications.points.models import PointsSetting, UserPoint
+from applications.points.models import PointsHistory, PointsSetting, UserPoint
 from applications.product.models import Product
 from applications.user.models import Country, User
 from applications.user.forms import UserLoginForm
 from django_recaptcha.fields import ReCaptchaField
-from tests_postgres.test_f05b import make_product, make_user, pay, prepared
+from tests_postgres.test_f05b import (make_product, make_user, pay, prepared,
+                                      synthetic_paypal_secrets)
 
 
 class LocalLoginCaptchaTests(SimpleTestCase):
@@ -144,8 +147,7 @@ class LocalProviderSdkTests(TestCase):
     @override_settings(SETTINGS_MODULE='katyshop303.settings.postgres_sandbox')
     def test_sandbox_clients_fail_closed_without_explicit_call_flag(self):
         with patch.dict('os.environ', {
-                'KATYSHOP303_SANDBOX_PROVIDER_CALLS': '',
-                'KATYSHOP303_PAYPAL_SANDBOX_MERCHANT_ID': 'merchant-synthetic'}), \
+                'KATYSHOP303_SANDBOX_PROVIDER_CALLS': ''}), \
              patch('applications.order.paypal.requests.post') as paypal_post, \
              patch('applications.order.stripe.stripe.StripeClient') as stripe_client:
             with self.assertRaisesRegex(ValueError, 'explicit local enable flag'):
@@ -212,7 +214,7 @@ class LocalProviderSdkTests(TestCase):
                                 'payee': {'merchant_id': 'merchant-synthetic'}}],
             'links': [{'rel': 'approve', 'href':
                        'https://www.sandbox.paypal.com/checkoutnow?token=synthetic'}]}
-        with patch.dict('os.environ', {'KATYSHOP303_PAYPAL_SANDBOX_MERCHANT_ID': 'merchant-synthetic'}), \
+        with synthetic_paypal_secrets(), \
              patch.object(Paypal, '_token', return_value='synthetic'), \
              patch('applications.order.paypal.requests.post',
                    side_effect=[requests.Timeout('synthetic timeout'), response]) as post:
@@ -249,7 +251,7 @@ class LocalProviderSdkTests(TestCase):
                                        'payments': {'captures': [{
                                            'id': 'CAPTURE-F06', 'status': 'COMPLETED',
                                            'amount': {'currency_code': 'USD', 'value': '10.00'}}]}}]}
-        with patch.dict('os.environ', {'KATYSHOP303_PAYPAL_SANDBOX_MERCHANT_ID': 'merchant-synthetic'}), \
+        with synthetic_paypal_secrets(), \
              patch.object(Paypal, '_token', return_value='synthetic'), \
              patch('applications.order.paypal.requests.post', return_value=conflict) as post, \
              patch('applications.order.paypal.requests.get', return_value=state) as get:
@@ -257,3 +259,233 @@ class LocalProviderSdkTests(TestCase):
         self.assertEqual(post.call_count, 1)
         self.assertEqual(get.call_count, 1)
         self.assertEqual(parse_capture(result, self.attempt)['transaction_id'], 'CAPTURE-F06')
+
+
+class PaypalReturnTests(TestCase):
+    """The browser returns by GET; only a CSRF-protected POST can capture."""
+
+    def setUp(self):
+        Country.objects.create(name='Puerto Rico')
+        PointsSetting.objects.create(redemption_rate=35, earning_points_rate=1)
+        self.buyer = make_user('paypal-return@example.invalid')
+        self.product = make_product(stock=3)
+        self.order = prepared(self.buyer, self.product, provider='Paypal')
+        self.attempt = self.order.payment_attempt
+        self.attempt.external_order_id = 'PAYPAL-RETURN-SYNTHETIC'
+        self.attempt.merchant_id = 'merchant-synthetic'
+        self.attempt.save(update_fields=['external_order_id', 'merchant_id'])
+        self.url = reverse('order_app:capture_paypal_payment', args=[self.attempt.pk])
+        self.result_url = reverse('order_app:paypal_payment_result', args=[self.attempt.pk])
+        self.client.force_login(self.buyer)
+        provider_patch = patch('applications.order.views.Paypal')
+        self.provider = provider_patch.start().return_value
+        self.addCleanup(provider_patch.stop)
+        self.provider.resume_order.return_value = ('APPROVED', None)
+        self.provider.capture_order.return_value = self.captured_response()
+
+    def captured_response(self):
+        return {'id': self.attempt.external_order_id, 'status': 'COMPLETED',
+                'purchase_units': [{
+                    'reference_id': str(self.order.pk),
+                    'custom_id': str(self.attempt.pk),
+                    'invoice_id': f'K303-{self.order.pk}',
+                    'payee': {'merchant_id': 'merchant-synthetic'},
+                    'payments': {'captures': [{
+                        'id': 'CAPTURE-RETURN-SYNTHETIC', 'status': 'COMPLETED',
+                        'amount': {'currency_code': 'USD', 'value': '10.00'}}]}}]}
+
+    def post_return(self):
+        return self.client.post(self.url, {'token': self.attempt.external_order_id})
+
+    def test_return_auto_submits_once_without_a_manual_button_or_get_capture(self):
+        response = self.client.get(self.url + '?token=' + self.attempt.external_order_id)
+        self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'form.requestSubmit()')
+        self.assertContains(response, 'csrfmiddlewaretoken')
+        self.assertNotContains(response, 'Capture approved payment')
+        self.provider.resume_order.assert_not_called()
+        self.provider.capture_order.assert_not_called()
+
+    def test_invalid_and_missing_tokens_never_contact_paypal(self):
+        for url in (self.url, self.url + '?token=WRONG'):
+            self.assertEqual(self.client.get(url).status_code, 400)
+        for token in ('', 'WRONG'):
+            self.assertEqual(self.client.post(self.url, {'token': token}).status_code, 400)
+        self.provider.resume_order.assert_not_called()
+        self.provider.capture_order.assert_not_called()
+
+    def test_another_buyer_cannot_process_or_view_the_order(self):
+        other = make_user('other-paypal-buyer@example.invalid')
+        self.client.force_login(other)
+        self.assertEqual(self.client.get(
+            self.url + '?token=' + self.attempt.external_order_id).status_code, 404)
+        self.assertEqual(self.post_return().status_code, 404)
+        self.assertEqual(self.client.get(self.result_url).status_code, 404)
+        self.provider.resume_order.assert_not_called()
+        self.provider.capture_order.assert_not_called()
+
+    def test_csrf_is_required_for_the_internal_post(self):
+        protected = Client(enforce_csrf_checks=True)
+        protected.force_login(self.buyer)
+        protected.get(self.url + '?token=' + self.attempt.external_order_id)
+        self.assertEqual(protected.post(self.url, {
+            'token': self.attempt.external_order_id}).status_code, 403)
+        self.provider.resume_order.return_value = ('PAYER_ACTION_REQUIRED', 'synthetic-link')
+        csrf = protected.cookies['csrftoken'].value
+        self.assertEqual(protected.post(self.url, {
+            'token': self.attempt.external_order_id}, HTTP_X_CSRFTOKEN=csrf).status_code, 302)
+        self.provider.capture_order.assert_not_called()
+
+    def test_not_approved_stays_pending_without_capture(self):
+        self.provider.resume_order.return_value = ('PAYER_ACTION_REQUIRED', 'synthetic-link')
+        response = self.post_return()
+        self.assertRedirects(response, self.result_url)
+        result = self.client.get(self.result_url)
+        self.assertEqual(result.context['state'], 'pending')
+        self.assertContains(result, 'Payment verification in progress')
+        self.provider.capture_order.assert_not_called()
+        self.assertEqual(PaymentAttempt.objects.get(pk=self.attempt.pk).status, 'Pending')
+
+    def test_approved_capture_confirms_order_and_commercial_effects_once(self):
+        self.assertRedirects(self.post_return(), self.result_url)
+        result = self.client.get(self.result_url)
+        self.assertEqual(result.context['state'], 'confirmed')
+        self.assertContains(result, 'Purchase confirmed')
+        self.assertContains(self.client.get(self.result_url, HTTP_ACCEPT_LANGUAGE='es'),
+                            'Compra confirmada')
+        self.assertEqual(Order.objects.get(pk=self.order.pk).status, 'On hold')
+        self.assertEqual(PaymentAttempt.objects.get(pk=self.attempt.pk).transaction_id,
+                         'CAPTURE-RETURN-SYNTHETIC')
+        self.assertEqual(Product.objects.get(pk=self.product.pk).amount_stock, 2)
+        self.assertEqual(UserPoint.objects.get(id_user=self.buyer).points,
+                         self.order.points_to_earn)
+        self.assertEqual(PointsHistory.objects.filter(id_order=self.order).count(), 1)
+        self.assertEqual(PaymentEvent.objects.filter(attempt=self.attempt,
+                         result='paid').count(), 1)
+        self.provider.capture_order.assert_called_once()
+
+    def test_repeated_return_and_duplicate_post_do_not_recapture(self):
+        self.post_return()
+        self.assertRedirects(self.client.get(
+            self.url + '?token=' + self.attempt.external_order_id), self.result_url)
+        self.assertRedirects(self.post_return(), self.result_url)
+        self.provider.resume_order.assert_called_once()
+        self.provider.capture_order.assert_called_once()
+        self.assertEqual(Product.objects.get(pk=self.product.pk).amount_stock, 2)
+        self.assertEqual(PointsHistory.objects.filter(id_order=self.order).count(), 1)
+        self.assertEqual(PaymentEvent.objects.filter(attempt=self.attempt).count(), 1)
+
+    def test_concurrent_processing_lock_prevents_a_second_provider_request(self):
+        config = connection.settings_dict
+        with psycopg.connect(host=config['HOST'], port=config['PORT'],
+                             dbname=config['NAME'], user=config['USER'],
+                             password=config['PASSWORD'], autocommit=True) as blocker:
+            blocker.execute('SELECT pg_advisory_lock(hashtextextended(%s, 0))',
+                            (str(self.attempt.pk),))
+            self.assertRedirects(self.post_return(), self.result_url)
+        self.provider.resume_order.assert_not_called()
+        self.provider.capture_order.assert_not_called()
+        self.assertEqual(PaymentAttempt.objects.get(pk=self.attempt.pk).status, 'Pending')
+
+    def test_already_captured_provider_order_is_processed_without_new_capture(self):
+        self.provider.resume_order.return_value = ('COMPLETED', self.captured_response())
+        self.assertRedirects(self.post_return(), self.result_url)
+        self.assertEqual(self.client.get(self.result_url).context['state'], 'confirmed')
+        self.provider.capture_order.assert_not_called()
+
+    def test_retry_of_completed_provider_order_leads_to_specific_confirmation(self):
+        self.provider.resume_order.return_value = ('COMPLETED', self.captured_response())
+        retry = reverse('order_app:retry_payment', args=[self.attempt.pk])
+        self.assertRedirects(self.client.post(retry), self.result_url)
+        self.assertEqual(self.client.get(self.result_url).context['state'], 'confirmed')
+        self.provider.capture_order.assert_not_called()
+
+    def test_pending_capture_keeps_its_id_until_completion(self):
+        pending = self.captured_response()
+        pending['purchase_units'][0]['payments']['captures'][0]['status'] = 'PENDING'
+        self.provider.capture_order.return_value = pending
+        self.assertRedirects(self.post_return(), self.result_url)
+        attempt = PaymentAttempt.objects.get(pk=self.attempt.pk)
+        self.assertEqual(attempt.status, 'Pending')
+        self.assertEqual(attempt.transaction_id, 'CAPTURE-RETURN-SYNTHETIC')
+        self.assertEqual(self.client.get(self.result_url).context['state'], 'pending')
+        self.assertEqual(Product.objects.get(pk=self.product.pk).amount_stock, 3)
+        self.provider.resume_order.return_value = ('COMPLETED', self.captured_response())
+        self.assertRedirects(self.post_return(), self.result_url)
+        self.assertEqual(self.client.get(self.result_url).context['state'], 'confirmed')
+        self.provider.capture_order.assert_called_once()
+        self.assertEqual(Product.objects.get(pk=self.product.pk).amount_stock, 2)
+
+    def test_network_failure_leaves_outcome_unconfirmed(self):
+        marker = 'client_secret=never-log-this'
+        self.provider.resume_order.side_effect = requests.Timeout(marker)
+        with self.assertLogs('applications.order.views', level='WARNING') as logged:
+            self.assertRedirects(self.post_return(), self.result_url)
+        self.assertIn('temporary network failure', logged.output[0])
+        self.assertIn('stage=provider_status', logged.output[0])
+        self.assertNotIn(marker, '\n'.join(logged.output))
+        self.assertEqual(self.client.get(self.result_url).context['state'], 'pending')
+        self.assertEqual(PaymentAttempt.objects.get(pk=self.attempt.pk).status, 'Pending')
+        self.provider.capture_order.assert_not_called()
+
+    def test_capture_network_failure_keeps_order_identity_for_reconciliation(self):
+        self.provider.capture_order.side_effect = requests.Timeout('synthetic network timeout')
+        self.assertRedirects(self.post_return(), self.result_url)
+        attempt = PaymentAttempt.objects.get(pk=self.attempt.pk)
+        self.assertEqual(attempt.external_order_id, 'PAYPAL-RETURN-SYNTHETIC')
+        self.assertEqual(attempt.status, 'Pending')
+        self.assertEqual(self.client.get(self.result_url).context['state'], 'pending')
+        self.provider.capture_order.assert_called_once()
+
+    def test_confirmed_capture_with_local_failure_preserves_id_and_flags_review(self):
+        marker = 'oauth_token=never-log-this'
+        with self.assertLogs('applications.order.views', level='ERROR') as logged, \
+             patch('applications.order.views.process_verified_payment',
+                   side_effect=RuntimeError(marker)):
+            self.assertRedirects(self.post_return(), self.result_url)
+        self.assertIn('internal failure', logged.output[0])
+        self.assertIn('stage=local_fulfillment', logged.output[0])
+        self.assertNotIn(marker, '\n'.join(logged.output))
+        attempt = PaymentAttempt.objects.get(pk=self.attempt.pk)
+        self.assertEqual(attempt.status, 'Review')
+        self.assertEqual(attempt.transaction_id, 'CAPTURE-RETURN-SYNTHETIC')
+        self.assertEqual(Order.objects.get(pk=self.order.pk).status, 'Review')
+        self.assertEqual(self.client.get(self.result_url).context['state'], 'review')
+        self.assertEqual(Product.objects.get(pk=self.product.pk).amount_stock, 3)
+        self.assertFalse(PointsHistory.objects.filter(id_order=self.order).exists())
+        self.assertEqual(PaymentEvent.objects.get(attempt=self.attempt).result, 'review')
+        self.provider.capture_order.assert_called_once()
+
+    def test_invalid_capture_response_requires_review(self):
+        response = self.captured_response()
+        response['id'] = 'OTHER-ORDER'
+        self.provider.capture_order.return_value = response
+        self.assertRedirects(self.post_return(), self.result_url)
+        self.assertEqual(self.client.get(self.result_url).context['state'], 'review')
+        self.assertEqual(Product.objects.get(pk=self.product.pk).amount_stock, 3)
+
+    def test_provider_http_failure_logs_only_status_and_keeps_pending(self):
+        marker = 'paypal_response_with_secret=never-log-this'
+        response = requests.Response()
+        response.status_code = 503
+        response._content = marker.encode()
+        self.provider.resume_order.side_effect = requests.HTTPError(marker, response=response)
+        with self.assertLogs('applications.order.views', level='WARNING') as logged:
+            self.assertRedirects(self.post_return(), self.result_url)
+        self.assertIn('provider HTTP failure', logged.output[0])
+        self.assertIn('status=503', logged.output[0])
+        self.assertNotIn(marker, '\n'.join(logged.output))
+        self.assertEqual(self.client.get(self.result_url).context['state'], 'pending')
+        self.provider.capture_order.assert_not_called()
+
+    def test_existing_review_does_not_contact_provider(self):
+        self.attempt.status = 'Review'
+        self.attempt.save(update_fields=['status'])
+        self.order.status = 'Review'
+        self.order.save(update_fields=['status'])
+        self.assertRedirects(self.client.get(
+            self.url + '?token=' + self.attempt.external_order_id), self.result_url)
+        self.assertRedirects(self.post_return(), self.result_url)
+        self.assertEqual(self.client.get(self.result_url).context['state'], 'review')
+        self.provider.resume_order.assert_not_called()
+        self.provider.capture_order.assert_not_called()

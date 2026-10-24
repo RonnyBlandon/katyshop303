@@ -23,6 +23,15 @@ from applications.product.models import Product
 from applications.user.models import Country, User
 
 
+def synthetic_paypal_secrets(merchant='merchant-synthetic'):
+    fixture = {
+        'PAYPAL_SANDBOX_CLIENT_ID': 'client-synthetic',
+        'PAYPAL_SANDBOX_CLIENT_SECRET': 'secret-synthetic',
+        'PAYPAL_SANDBOX_MERCHANT_ID': merchant,
+    }
+    return patch('applications.order.paypal.get_secret', side_effect=fixture.__getitem__)
+
+
 def make_user(email):
     buyer = User.objects.create_user('Synthetic', 'Buyer', email, 'Password123',
                                      validation_code='ABC123')
@@ -353,8 +362,8 @@ class ProviderContractTests(TestCase):
             'purchase_units': [{'amount': {'currency_code': 'USD', 'value': '10.00'},
                                 'payee': {'merchant_id': 'merchant-synthetic'}}],
             'links': [{'rel': 'payer-action',
-                       'href': 'https://www.paypal.com/checkoutnow?token=PAYPAL-CREATE-1'}]}
-        with patch.dict('os.environ', {'KATYSHOP303_PAYPAL_SANDBOX_MERCHANT_ID': 'merchant-synthetic'}), \
+                       'href': 'https://www.sandbox.paypal.com/checkoutnow?token=PAYPAL-CREATE-1'}]}
+        with synthetic_paypal_secrets(), \
              patch.object(Paypal, '_token', return_value='token-synthetic'), \
              patch('applications.order.paypal.requests.post', return_value=response) as post:
             external_id, url = Paypal().create_order(
@@ -414,7 +423,8 @@ class ProviderContractTests(TestCase):
                                                             'value': '10.00'}}]}}]}
         url = reverse('order_app:capture_paypal_payment', args=[self.attempt.pk])
         self.client.force_login(self.buyer)
-        with patch.dict('os.environ', {'KATYSHOP303_PAYPAL_SANDBOX_MERCHANT_ID': 'merchant-synthetic'}), \
+        with synthetic_paypal_secrets(), \
+             patch('applications.order.views.Paypal.resume_order', return_value=('APPROVED', None)), \
              patch('applications.order.views.Paypal.capture_order', return_value=response_data) as capture:
             self.assertEqual(self.client.post(url, {'token': 'PAYPAL-ORDER-4'}).status_code, 302)
             self.assertEqual(self.client.post(url, {'token': 'PAYPAL-ORDER-4'}).status_code, 302)

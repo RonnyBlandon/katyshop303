@@ -25,6 +25,17 @@ LIVE_ALIASES = {
 }
 
 
+def sandbox_recaptcha_keys(public_host, values):
+    if not public_host:
+        return None
+    keys = tuple(values.get(name, '') for name in (
+        'RECAPTCHA_PUBLIC_KEY', 'RECAPTCHA_PRIVATE_KEY'))
+    if not all(isinstance(key, str) and key.strip() for key in keys):
+        raise ImproperlyConfigured(
+            'A public sandbox host requires both reCAPTCHA keys in secret.json.')
+    return keys
+
+
 def _resolve_legacy_live_aliases(values):
     for selector, aliases in LIVE_ALIASES.items():
         for modern, legacy in aliases.items():
@@ -58,15 +69,21 @@ def load_secret(settings_module, path):
         if (os.environ.get('KATYSHOP303_STRIPE_ENVIRONMENT', 'test') != 'test' or
                 os.environ.get('KATYSHOP303_PAYPAL_ENVIRONMENT', 'sandbox') != 'sandbox'):
             raise ImproperlyConfigured('Sandbox requires Stripe test and PayPal sandbox.')
-        stripe_key = os.environ.get('KATYSHOP303_STRIPE_TEST_PRIVATE_KEY', '')
-        if stripe_key and not stripe_key.startswith('sk_test_'):
-            raise ImproperlyConfigured('Stripe sandbox key must start with sk_test_.')
         values = load_secret('katyshop303.settings.test', path)
-        for name in ('STRIPE_TEST_PRIVATE_KEY', 'STRIPE_TEST_ENDPOINT_SECRET',
-                     'PAYPAL_SANDBOX_CLIENT_ID', 'PAYPAL_SANDBOX_CLIENT_SECRET'):
-            value = os.environ.get('KATYSHOP303_' + name)
-            if value:
-                values[name] = value
+        with open(path, encoding='utf-8') as source_file:
+            source = json.load(source_file)
+        if not isinstance(source, dict):
+            raise ImproperlyConfigured('Sandbox secret.json must contain a JSON object.')
+        for name in ('PAYPAL_SANDBOX_CLIENT_ID', 'PAYPAL_SANDBOX_CLIENT_SECRET',
+                     'PAYPAL_SANDBOX_MERCHANT_ID'):
+            value = source.get(name)
+            if not isinstance(value, str) or not value.strip():
+                raise ImproperlyConfigured(f'Missing sandbox credential: {name}.')
+            values[name] = value
+        captcha_keys = sandbox_recaptcha_keys(
+            os.environ.get('KATYSHOP303_SANDBOX_PUBLIC_HOST', ''), source)
+        if captcha_keys:
+            values['RECAPTCHA_PUBLIC_KEY'], values['RECAPTCHA_PRIVATE_KEY'] = captcha_keys
         return values
     if settings_module != 'katyshop303.settings.prod':
         raise ValueError(f'Módulo de configuración no permitido: {settings_module!r}')

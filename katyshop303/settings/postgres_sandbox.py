@@ -8,6 +8,8 @@ from pathlib import Path
 import psycopg
 from django.core.exceptions import ImproperlyConfigured
 
+from .secret_source import sandbox_recaptcha_keys
+
 
 MODULE = 'katyshop303.settings.postgres_sandbox'
 CLUSTER = Path(r'C:\Users\Ronny\Desktop\entornos\katyshop303_pg18_data')
@@ -74,6 +76,7 @@ if public_host:
     if (not re.fullmatch(r'[A-Za-z0-9.-]+', public_host) or
             public_host.startswith('.') or '..' in public_host):
         raise ImproperlyConfigured('Sandbox public host must be one explicit hostname.')
+    RECAPTCHA_PUBLIC_KEY, RECAPTCHA_PRIVATE_KEY = sandbox_recaptcha_keys(public_host, secret)
     ALLOWED_HOSTS.append(public_host)
     CSRF_TRUSTED_ORIGINS = ['https://' + public_host]
     SESSION_COOKIE_SECURE = True

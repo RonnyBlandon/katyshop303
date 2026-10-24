@@ -24,16 +24,23 @@ class Paypal:
             raise ValueError('Sandbox provider calls require an explicit local enable flag.')
         self.environment = environment
         self.base_url = self.URLS[environment]
-        self.merchant_id = os.environ.get(
-            f'KATYSHOP303_PAYPAL_{environment.upper()}_MERCHANT_ID', '').strip()
-        if not self.merchant_id:
+        names = ({'sandbox': ('PAYPAL_SANDBOX_CLIENT_ID',
+                              'PAYPAL_SANDBOX_CLIENT_SECRET',
+                              'PAYPAL_SANDBOX_MERCHANT_ID'),
+                  'live': ('PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET',
+                           'PAYPAL_LIVE_MERCHANT_ID')})[environment]
+        self.client_id, self.client_secret, self.merchant_id = (
+            get_secret(name) for name in names)
+        if not all(isinstance(value, str) and value.strip() for value in (
+                self.client_id, self.client_secret)):
+            raise ValueError('PayPal client credentials are incomplete.')
+        if not isinstance(self.merchant_id, str) or not self.merchant_id.strip():
             raise ValueError('PayPal merchant ID is not configured for the selected environment.')
 
     def _token(self):
         response = requests.post(
             self.base_url + '/v1/oauth2/token',
-            auth=(get_secret(f'PAYPAL_{self.environment.upper()}_CLIENT_ID'),
-                  get_secret(f'PAYPAL_{self.environment.upper()}_CLIENT_SECRET')),
+            auth=(self.client_id, self.client_secret),
             data={'grant_type': 'client_credentials'}, timeout=10)
         response.raise_for_status()
         token = response.json().get('access_token')

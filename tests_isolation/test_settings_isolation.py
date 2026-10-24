@@ -10,13 +10,30 @@ from pathlib import Path
 from unittest.mock import patch
 
 from katyshop303.settings.guard import validate_cli_settings
-from katyshop303.settings.secret_source import load_secret
+from katyshop303.settings.secret_source import load_secret, sandbox_recaptcha_keys
 
 
 ROOT = Path(__file__).resolve().parents[1]
 
 
 class SettingsIsolationTests(unittest.TestCase):
+    def test_public_sandbox_requires_separate_recaptcha_keys(self):
+        keys = {
+            'RECAPTCHA_PUBLIC_KEY': 'synthetic-site-fixture',
+            'RECAPTCHA_PRIVATE_KEY': 'synthetic-secret-fixture',
+        }
+        self.assertIsNone(sandbox_recaptcha_keys('', keys))
+        self.assertEqual(sandbox_recaptcha_keys('shop.example.test', keys),
+                         ('synthetic-site-fixture', 'synthetic-secret-fixture'))
+        for incomplete in ({},
+                           {'RECAPTCHA_PUBLIC_KEY':
+                            'synthetic-site-fixture'},
+                           {'RECAPTCHA_PRIVATE_KEY':
+                            'synthetic-secret-fixture'}):
+            with self.subTest(incomplete=incomplete):
+                with self.assertRaisesRegex(Exception, 'both reCAPTCHA keys'):
+                    sandbox_recaptcha_keys('shop.example.test', incomplete)
+
     def test_cli_needs_explicit_settings(self):
         with self.assertRaises(RuntimeError):
             validate_cli_settings({})
@@ -47,32 +64,57 @@ class SettingsIsolationTests(unittest.TestCase):
                 self.assertNotIn('STRIPE_PRIVATE_KEY', values)
                 self.assertNotIn('PAYPAL_CLIENT_ID', values)
 
-    def test_sandbox_secret_source_accepts_only_test_credentials_without_files(self):
+    def test_sandbox_secret_source_reads_only_allowed_keys_from_temporary_json(self):
         module = 'katyshop303.settings.postgres_sandbox'
-        with patch.dict(os.environ, {
-                'KATYSHOP303_STRIPE_TEST_PRIVATE_KEY': 'sk_test_synthetic',
-                'KATYSHOP303_STRIPE_TEST_ENDPOINT_SECRET': 'whsec_synthetic',
-                'KATYSHOP303_PAYPAL_SANDBOX_CLIENT_ID': 'synthetic-client',
-                'KATYSHOP303_PAYPAL_SANDBOX_CLIENT_SECRET': 'synthetic-secret',
-                'PAYPAL_CLIENT_ID': 'legacy-must-not-be-used',
-                'STRIPE_PRIVATE_KEY': 'sk_live_must_not_be_used',
-        }, clear=True), patch('builtins.open') as open_file:
-            values = load_secret(module, Path('never-opened.json'))
-            open_file.assert_not_called()
-            self.assertEqual(values['STRIPE_TEST_PRIVATE_KEY'], 'sk_test_synthetic')
-            self.assertNotIn('STRIPE_LIVE_PRIVATE_KEY', values)
-            self.assertNotIn('PAYPAL_CLIENT_ID', values)
+        fixture = {
+            'PAYPAL_SANDBOX_CLIENT_ID': 'synthetic-client',
+            'PAYPAL_SANDBOX_CLIENT_SECRET': 'synthetic-secret',
+            'PAYPAL_SANDBOX_MERCHANT_ID': 'synthetic-merchant',
+            'PAYPAL_CLIENT_ID': 'live-must-not-be-used',
+            'PAYPAL_CLIENT_SECRET': 'live-secret-must-not-be-used',
+            'STRIPE_PRIVATE_KEY': 'sk_live_must_not_be_used',
+            'STRIPE_ENDPOINT_SECRET': 'whsec_live_must_not_be_used',
+        }
+        with tempfile.TemporaryDirectory(dir=ROOT) as directory:
+            path = Path(directory) / 'secret.json'
+            path.write_text(json.dumps(fixture), encoding='utf-8')
+            with patch.dict(os.environ, {
+                    'KATYSHOP303_PAYPAL_SANDBOX_CLIENT_ID': 'ignored-environment-value',
+                    'KATYSHOP303_PAYPAL_SANDBOX_MERCHANT_ID': 'ignored-merchant',
+            }, clear=True):
+                values = load_secret(module, path)
+            for name in ('PAYPAL_SANDBOX_CLIENT_ID', 'PAYPAL_SANDBOX_CLIENT_SECRET',
+                         'PAYPAL_SANDBOX_MERCHANT_ID'):
+                self.assertEqual(values[name], fixture[name])
+            for name in ('PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET',
+                         'STRIPE_PRIVATE_KEY', 'STRIPE_ENDPOINT_SECRET'):
+                self.assertNotIn(name, values)
+            for name in ('PAYPAL_SANDBOX_CLIENT_ID', 'PAYPAL_SANDBOX_CLIENT_SECRET',
+                         'PAYPAL_SANDBOX_MERCHANT_ID'):
+                with self.subTest(missing=name):
+                    incomplete = dict(fixture)
+                    incomplete.pop(name)
+                    path.write_text(json.dumps(incomplete), encoding='utf-8')
+                    with patch.dict(os.environ, {}, clear=True):
+                        with self.assertRaisesRegex(Exception, name):
+                            load_secret(module, path)
+            path.write_text(json.dumps(fixture), encoding='utf-8')
+            with patch.dict(os.environ, {
+                    'KATYSHOP303_SANDBOX_PUBLIC_HOST': 'shop.example.test',
+            }, clear=True):
+                with self.assertRaisesRegex(Exception, 'both reCAPTCHA keys'):
+                    load_secret(module, path)
+                public_fixture = dict(fixture, RECAPTCHA_PUBLIC_KEY='site-fixture',
+                                      RECAPTCHA_PRIVATE_KEY='secret-fixture')
+                path.write_text(json.dumps(public_fixture), encoding='utf-8')
+                values = load_secret(module, path)
+                self.assertEqual(values['RECAPTCHA_PUBLIC_KEY'], 'site-fixture')
         with patch.dict(os.environ, {
                 'KATYSHOP303_STRIPE_LIVE_PRIVATE_KEY': 'synthetic-live-placeholder',
         }, clear=True), patch('builtins.open') as open_file:
             with self.assertRaisesRegex(Exception, 'Live payment credentials'):
                 load_secret(module, Path('never-opened.json'))
             open_file.assert_not_called()
-        with patch.dict(os.environ, {
-                'KATYSHOP303_STRIPE_TEST_PRIVATE_KEY': 'sk_live_synthetic',
-        }, clear=True):
-            with self.assertRaisesRegex(Exception, 'sk_test_'):
-                load_secret(module, Path('never-opened.json'))
         with patch.dict(os.environ, {'KATYSHOP303_PAYPAL_ENVIRONMENT': 'live'},
                         clear=True), patch('builtins.open') as open_file:
             with self.assertRaisesRegex(Exception, 'Sandbox requires'):

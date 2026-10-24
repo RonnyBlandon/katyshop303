@@ -23,7 +23,8 @@ from applications.order.stripe import Stripe
 from applications.points.models import PointsHistory, PointsSetting, UserPoint
 from applications.product.models import Product
 from applications.user.models import Country, User
-from tests_postgres.test_f05b import address, make_product, make_user, pay, prepared
+from tests_postgres.test_f05b import (address, make_product, make_user, pay,
+                                      prepared, synthetic_paypal_secrets)
 
 
 class PaymentLifecycleTests(TestCase):
@@ -116,7 +117,7 @@ class PaymentLifecycleTests(TestCase):
                 'amount': {'currency_code': 'USD', 'value': str(self.order.total)}}]}}]}
         self.client.force_login(self.buyer)
         url = reverse('order_app:retry_payment', args=[self.first.pk])
-        with patch.dict('os.environ', {'KATYSHOP303_PAYPAL_SANDBOX_MERCHANT_ID': 'merchant-synthetic'}), \
+        with synthetic_paypal_secrets(), \
              patch.object(Paypal, 'resume_order', return_value=('COMPLETED', data)) as read:
             self.assertEqual(self.client.post(url).status_code, 302)
             self.assertEqual(self.client.post(url).status_code, 302)
@@ -206,9 +207,22 @@ class CheckoutIdentityTests(TestCase):
 
 class ProviderEnvironmentTests(TestCase):
     def test_paypal_sandbox_is_explicit_and_live_forbidden_in_tests(self):
-        with patch.dict('os.environ', {'KATYSHOP303_PAYPAL_SANDBOX_MERCHANT_ID': 'synthetic'}):
+        with synthetic_paypal_secrets('synthetic') as read_secret, \
+             patch.dict('os.environ', {
+                 'KATYSHOP303_PAYPAL_SANDBOX_MERCHANT_ID': 'ignored-environment'}):
             client = Paypal()
             self.assertEqual(client.base_url, 'https://api-m.sandbox.paypal.com')
+            self.assertEqual(client.merchant_id, 'synthetic')
+            self.assertEqual([call.args[0] for call in read_secret.call_args_list], [
+                'PAYPAL_SANDBOX_CLIENT_ID', 'PAYPAL_SANDBOX_CLIENT_SECRET',
+                'PAYPAL_SANDBOX_MERCHANT_ID'])
+            with patch('applications.order.paypal.requests.post') as post:
+                post.return_value.json.return_value = {'access_token': 'synthetic-token'}
+                self.assertEqual(client._token(), 'synthetic-token')
+                self.assertEqual(post.call_args.args[0],
+                                 'https://api-m.sandbox.paypal.com/v1/oauth2/token')
+                self.assertEqual(post.call_args.kwargs['auth'],
+                                 ('client-synthetic', 'secret-synthetic'))
             with override_settings(PAYPAL_ENVIRONMENT='live'):
                 with self.assertRaisesRegex(ValueError, 'forbidden'):
                     Paypal()
@@ -225,7 +239,7 @@ class ProviderEnvironmentTests(TestCase):
                 Stripe()
 
     def test_incomplete_paypal_config_fails_before_any_request(self):
-        with patch.dict('os.environ', {'KATYSHOP303_PAYPAL_SANDBOX_MERCHANT_ID': ''}):
+        with synthetic_paypal_secrets(''):
             with patch('applications.order.paypal.requests.post') as post:
                 with self.assertRaisesRegex(ValueError, 'merchant ID'):
                     Paypal()
@@ -247,7 +261,7 @@ class ProviderEnvironmentTests(TestCase):
             'payee': {'merchant_id': 'merchant-synthetic'}}],
             'links': [{'rel': 'payer-action',
                        'href': 'https://www.sandbox.paypal.com/checkoutnow?token=PAYPAL-RESUME'}]}
-        with patch.dict('os.environ', {'KATYSHOP303_PAYPAL_SANDBOX_MERCHANT_ID': 'merchant-synthetic'}), \
+        with synthetic_paypal_secrets(), \
              patch.object(Paypal, '_token', return_value='synthetic-token'), \
              patch('applications.order.paypal.requests.get') as provider_get:
             provider_get.return_value.json.return_value = data

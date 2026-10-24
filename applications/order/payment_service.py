@@ -133,13 +133,26 @@ def _late_nonpaid_outcome(attempt, external_event_id, outcome, transaction_id,
         review_reason='Non-paid outcome received after confirmed payment; original capture unchanged.')
 
 
-def flag_payment_for_review(attempt_id, reason):
+def flag_payment_for_review(attempt_id, reason, *, transaction_id=''):
     candidate = PaymentAttempt.objects.select_related('order').get(pk=attempt_id)
     with transaction.atomic():
         User.objects.select_for_update().get(pk=candidate.order.id_user_id)
         attempt = PaymentAttempt.objects.select_for_update().get(pk=attempt_id)
         order = Order.objects.select_for_update().get(pk=attempt.order_id)
         if attempt.status != 'Paid':
+            if transaction_id:
+                if (len(transaction_id) <= 50 and not attempt.transaction_id and
+                        not PaymentAttempt.objects.filter(
+                            provider=attempt.provider, transaction_id=transaction_id
+                        ).exclude(pk=attempt.pk).exists()):
+                    attempt.transaction_id = transaction_id
+                if not PaymentEvent.objects.filter(
+                        attempt=attempt, result='review',
+                        transaction_id=transaction_id).exists():
+                    PaymentEvent.objects.create(
+                        attempt=attempt, provider=attempt.provider, result='review',
+                        transaction_id=transaction_id[:128],
+                        review_reason=reason[:200])
             _mark_review(attempt, order, reason[:200])
     return 'review'
 
@@ -213,6 +226,11 @@ def process_verified_payment(attempt_id, *, provider, external_order_id, transac
         if attempt.status == 'Review':
             _event(attempt, external_event_id, 'review')
             return 'review'
+        if (provider == 'Paypal' and outcome == 'paid' and attempt.transaction_id and
+                attempt.transaction_id != transaction_id):
+            _mark_review(attempt, order, 'PayPal capture identity changed after a pending result.')
+            _event(attempt, external_event_id, 'review')
+            return 'review'
         if outcome != 'paid':
             if outcome in ('failed', 'cancelled', 'expired'):
                 attempt.status = {'failed': 'Failed', 'cancelled': 'Cancelled',
@@ -221,7 +239,12 @@ def process_verified_payment(attempt_id, *, provider, external_order_id, transac
                 if not PaymentAttempt.objects.filter(order=order, status='Pending').exclude(pk=attempt.pk).exists():
                     order.status = 'Pending'
                     order.save(update_fields=['status'])
-            attempt.save(update_fields=['external_order_id', 'status'])
+            fields = ['external_order_id', 'status']
+            if (provider == 'Paypal' and outcome == 'pending' and transaction_id and
+                    not attempt.transaction_id):
+                attempt.transaction_id = transaction_id
+                fields.append('transaction_id')
+            attempt.save(update_fields=fields)
             _event(attempt, external_event_id, outcome)
             return outcome
         if PaymentAttempt.objects.filter(
