@@ -1,5 +1,7 @@
 from django.db import models
 from django.utils.translation import gettext_lazy as _
+import uuid
+from django.db.models import Q
 # import models
 from applications.product.models import Product
 from applications.user.models import User, Country, State
@@ -8,7 +10,7 @@ from .managers import OrderManager, OrderAddressManager, OrderItemManager
 
 # Create your models here.
 
-ORDER_STATUS = (('On hold', _('On hold')), ('Shipped', _('Shipped')), ('Cancelled', _('Cancelled')), ('Refunded', _('Refunded')), ('Failed', _('Failed')))
+ORDER_STATUS = (('Pending', _('Pending')), ('On hold', _('On hold')), ('Review', _('Review')), ('Shipped', _('Shipped')), ('Cancelled', _('Cancelled')), ('Refunded', _('Refunded')), ('Failed', _('Failed')))
 PAYMENT_METHODS = (('Paypal', 'Paypal'), ('Stripe', 'Stripe'))
 
 # Order Models
@@ -19,13 +21,21 @@ class Order(models.Model):
     subtotal = models.DecimalField('Subtotal', max_digits=8, decimal_places=2)
     discount = models.DecimalField('Descuento por puntos', max_digits=8, decimal_places=2, default=0.00)
     total = models.DecimalField('Total', max_digits=8, decimal_places=2)
+    points_to_redeem = models.PositiveIntegerField(default=0)
+    points_to_earn = models.PositiveIntegerField(default=0)
     payment_method = models.CharField('Metodo de Pago', max_length=20, blank=True, null=True, choices=PAYMENT_METHODS)
     transaction_id = models.CharField('ID Transacción', max_length=50, blank=True, null=True)
+    checkout_key = models.UUIDField(null=True, blank=True, unique=True, editable=False)
     
     objects = OrderManager()
 
     def __str__(self):
         return str(self.id) +' '+ str(self.id_user)
+
+    @property
+    def payment_attempt(self):
+        """Latest attempt for legacy display code; processing always uses an explicit ID."""
+        return self.payment_attempts.order_by('-created_at', '-pk').first()
 
 
 class OrderAddress(models.Model):
@@ -51,6 +61,8 @@ class OrderAddress(models.Model):
 
 class OrderItem(models.Model):
     id_order = models.ForeignKey(Order, verbose_name='ID del pedido', on_delete=models.CASCADE, related_name='order_items')
+    product = models.ForeignKey(Product, null=True, blank=True, on_delete=models.SET_NULL,
+                                related_name='order_items')
     product_name = models.CharField(verbose_name='Producto', max_length=100)
     amount = models.IntegerField('Cantidad')
     unit_price = models.DecimalField('Precio unitario', max_digits=8, decimal_places=2)
@@ -60,6 +72,70 @@ class OrderItem(models.Model):
 
     def __str__(self):
         return str(self.id) +' '+ str(self.product_name)
+
+
+class PaymentAttempt(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name='payment_attempts')
+    provider = models.CharField(max_length=10, choices=PAYMENT_METHODS)
+    external_order_id = models.CharField(max_length=128, null=True, blank=True)
+    transaction_id = models.CharField(max_length=128, null=True, blank=True)
+    expected_total = models.DecimalField(max_digits=8, decimal_places=2)
+    currency = models.CharField(max_length=3, default='USD')
+    status = models.CharField(max_length=12, default='Pending')
+    coupon_id = models.CharField(max_length=128, null=True, blank=True)
+    checkout_url = models.URLField(max_length=2048, blank=True)
+    checkout_expires_at = models.DateTimeField(null=True, blank=True)
+    merchant_id = models.CharField(max_length=128, blank=True)
+    paypal_invoice_id = models.CharField(max_length=127, null=True, blank=True, unique=True)
+    review_reason = models.CharField(max_length=200, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=['provider', 'external_order_id'],
+                                    condition=Q(external_order_id__isnull=False),
+                                    name='payment_provider_external_unique'),
+            models.UniqueConstraint(fields=['provider', 'transaction_id'],
+                                    condition=Q(transaction_id__isnull=False),
+                                    name='payment_provider_transaction_unique'),
+            models.CheckConstraint(condition=Q(expected_total__gte=0),
+                                   name='payment_expected_total_nonnegative'),
+        ]
+
+
+class PaymentEvent(models.Model):
+    attempt = models.ForeignKey(PaymentAttempt, on_delete=models.PROTECT, related_name='events')
+    provider = models.CharField(max_length=10, choices=PAYMENT_METHODS)
+    external_event_id = models.CharField(max_length=128, null=True, blank=True)
+    result = models.CharField(max_length=20)
+    transaction_id = models.CharField(max_length=128, blank=True)
+    amount = models.CharField(max_length=64, blank=True)
+    currency = models.CharField(max_length=16, blank=True)
+    review_reason = models.CharField(max_length=200, blank=True)
+    received_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['provider', 'external_event_id'],
+                                               name='payment_provider_event_unique')]
+
+
+class PaymentNotification(models.Model):
+    order = models.OneToOneField(Order, on_delete=models.PROTECT, related_name='payment_notification')
+    status = models.CharField(max_length=12, default='Pending')
+    attempts = models.PositiveIntegerField(default=0)
+    last_error = models.CharField(max_length=200, blank=True)
+    sending_started_at = models.DateTimeField(null=True, blank=True)
+
+
+class PaymentOperation(models.Model):
+    order = models.ForeignKey(Order, on_delete=models.PROTECT, related_name='payment_operations')
+    attempt = models.ForeignKey(PaymentAttempt, null=True, blank=True,
+                                on_delete=models.PROTECT, related_name='operations')
+    actor = models.ForeignKey(User, on_delete=models.PROTECT)
+    action = models.CharField(max_length=40)
+    note = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
 
 
 # Shipping Provider Models

@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block content %}
+{% include 'includes/header.html' %}
+<main class="container py-5">
+  <h1>{% trans 'Confirm PayPal payment' %}</h1>
+  {% if messages %}{% for message in messages %}<p role="alert">{{ message }}</p>{% endfor %}{% endif %}
+  <p>{% trans 'Order' %} #{{ attempt.order_id }} — ${{ attempt.expected_total }} {{ attempt.currency }}</p>
+  {% if review %}
+    <p role="alert">{% trans 'This payment requires manual review.' %}</p>
+  {% else %}
+    <form method="post">{% csrf_token %}
+      <input type="hidden" name="token" value="{{ attempt.external_order_id }}">
+      <button type="submit" class="btn btn-primary">{% trans 'Capture approved payment' %}</button>
+    </form>
+  {% endif %}
+  <a href="{% url 'user_app:user_orders' %}">{% trans 'View orders' %}</a>
+</main>
+{% include 'includes/footer.html' %}
+{% endblock content %}

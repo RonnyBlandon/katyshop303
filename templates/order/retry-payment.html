@@ -1,0 +1,20 @@
+{% extends 'base.html' %}
+{% load i18n %}
+{% block content %}
+{% include 'includes/header.html' %}
+<main class="container py-5">
+  <h1>{% trans 'Resume payment' %}</h1>
+  <p>{% trans 'Your order was saved. Previous payment attempts remain recorded.' %}</p>
+  {% if messages %}{% for message in messages %}<p role="alert">{{ message }}</p>{% endfor %}{% endif %}
+  <p>{% trans 'Order' %} #{{ attempt.order_id }} — ${{ attempt.expected_total }} {{ attempt.currency }}</p>
+  <form method="post">{% csrf_token %}
+    <button type="submit" class="btn btn-primary">{% trans 'Continue to payment' %}</button>
+    {% if attempt.status == 'Pending' and attempt.external_order_id %}
+    <button type="submit" name="restart" value="1" class="btn btn-outline-secondary">{% trans 'Start a new payment attempt' %}</button>
+    <p>{% trans 'An earlier payment may still complete. Contact support if you see more than one charge.' %}</p>
+    {% endif %}
+  </form>
+  <a href="{% url 'user_app:user_orders' %}">{% trans 'View orders' %}</a>
+</main>
+{% include 'includes/footer.html' %}
+{% endblock content %}

@@ -2,6 +2,8 @@ from .base import *
 
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
+PAYPAL_ENVIRONMENT = os.environ.get('KATYSHOP303_PAYPAL_ENVIRONMENT', '')
+STRIPE_ENVIRONMENT = os.environ.get('KATYSHOP303_STRIPE_ENVIRONMENT', '')
 
 # HTTPS settings
 SECURE_SSL_REDIRECT = True

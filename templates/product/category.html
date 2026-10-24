@@ -32,10 +32,10 @@
                 <p class="card-subtitle"><strong>${{ product.price }}</strong></p>
                 {% if product.stock == True and product.amount_stock > 0 %}
                 <p class="stock-store">{% blocktrans with amount_stock=product.amount_stock %}{{ amount_stock }} left in stock{% endblocktrans %}</p>
-                <a href="{% url 'cart_app:add_cart' product.id %}" class="btn-add-cart btn btn-primary">{% trans 'Add to cart' %}</a>
-                {% elif product.stock == True %}
+                <form method="post" action="{% url 'cart_app:add_cart_store' product.id %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn-add-cart btn btn-primary" type="submit">{% trans 'Add to cart' %}</button></form>
+                {% elif product.stock == True and product.amount_stock == None %}
                 <p class="stock-store">{% trans 'In stock' %}</p>
-                <a href="{% url 'cart_app:add_cart' product.id %}" class="btn-add-cart btn btn-primary">{% trans 'Add to cart' %}</a>
+                <form method="post" action="{% url 'cart_app:add_cart_store' product.id %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn-add-cart btn btn-primary" type="submit">{% trans 'Add to cart' %}</button></form>
                 {% else %}
                 <p class="out-of-stock">{% trans 'Out of stock' %}</p>
                 <a href="#" class="btn-add-cart btn btn-secondary disabled">{% trans 'Out of stock' %}</a>

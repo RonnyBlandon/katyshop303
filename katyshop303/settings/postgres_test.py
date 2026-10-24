@@ -65,6 +65,8 @@ with psycopg.connect(
 from .base import *  # noqa: E402,F401,F403
 
 DEBUG = False
+PAYPAL_ENVIRONMENT = 'sandbox'
+STRIPE_ENVIRONMENT = 'test'
 ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'testserver']
 DATABASES = {
     'default': {

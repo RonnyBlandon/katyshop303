@@ -15,7 +15,7 @@ class StoreView(ListView):
         # Get search string from session variable
         kword = self.request.GET.get("kword")
         products = Product.objects.search_product_trgm(kword)
-        if not products:
+        if products is None:
             return Product.objects.all().order_by('-created')
         return products
 

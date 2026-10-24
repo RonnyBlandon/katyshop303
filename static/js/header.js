@@ -83,7 +83,9 @@ const productsId = document.querySelectorAll(".product-remove");
 productsId.forEach(function (element, index) {
     element.addEventListener("click", ()=> {
         const url = element.dataset.productId;
-        fetch(url).then(response => response.json()).then(function (data) {
+        fetch(url, {method: 'POST', credentials: 'same-origin', headers: {
+            'X-CSRFToken': document.querySelector('#cart-csrf input[name=csrfmiddlewaretoken]').value
+        }}).then(response => response.json()).then(function (data) {
             if (data.delete_product) {
                 element.parentNode.remove();
                 const subtotalPreviewCart = document.querySelector(".cart-preview-subtotal");

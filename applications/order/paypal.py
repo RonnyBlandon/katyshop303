@@ -1,86 +1,200 @@
+"""PayPal Orders v2 creation and capture for a persisted local attempt."""
+
+import os
 import requests
-import random
-import string
+from django.conf import settings
 from katyshop303.settings.base import get_secret
 
-class Paypal():
+
+class Paypal:
+    URLS = {'sandbox': 'https://api-m.sandbox.paypal.com',
+            'live': 'https://api-m.paypal.com'}
+
     def __init__(self):
-        self.url_api = "https://api-m.paypal.com/"
-        self.url_api_order = "https://api-m.paypal.com/v2/checkout/orders/"
-        self.auth_user = (get_secret('PAYPAL_CLIENT_ID'), get_secret('PAYPAL_CLIENT_SECRET'))
-        self.success_url = "https://katyshop303.com/paypal-payment/"
-        self.cancel_url = "https://katyshop303.com/paypal-payment/"
+        environment = getattr(settings, 'PAYPAL_ENVIRONMENT', '')
+        if environment not in self.URLS:
+            raise ValueError('PayPal environment must be selected explicitly.')
+        if (settings.SETTINGS_MODULE != 'katyshop303.settings.prod' and
+                environment != 'sandbox'):
+            raise ValueError('Live PayPal is forbidden outside production settings.')
+        if os.environ.get('KATYSHOP303_PAYPAL_API_URL'):
+            raise ValueError('Custom PayPal API URLs are forbidden.')
+        if (settings.SETTINGS_MODULE == 'katyshop303.settings.postgres_sandbox' and
+                os.environ.get('KATYSHOP303_SANDBOX_PROVIDER_CALLS') != '1'):
+            raise ValueError('Sandbox provider calls require an explicit local enable flag.')
+        self.environment = environment
+        self.base_url = self.URLS[environment]
+        self.merchant_id = os.environ.get(
+            f'KATYSHOP303_PAYPAL_{environment.upper()}_MERCHANT_ID', '').strip()
+        if not self.merchant_id:
+            raise ValueError('PayPal merchant ID is not configured for the selected environment.')
 
+    def _token(self):
+        response = requests.post(
+            self.base_url + '/v1/oauth2/token',
+            auth=(get_secret(f'PAYPAL_{self.environment.upper()}_CLIENT_ID'),
+                  get_secret(f'PAYPAL_{self.environment.upper()}_CLIENT_SECRET')),
+            data={'grant_type': 'client_credentials'}, timeout=10)
+        response.raise_for_status()
+        token = response.json().get('access_token')
+        if not token:
+            raise ValueError('PayPal authorization returned no token.')
+        return token
 
-    def create_order(self, order):
-        # We prepare the list of cart items to create the paypal order
-        items = []
-        for product in order.order_items.all():
-            item = {
-                "name": product.product_name,
-                "quantity": product.amount,
-                "unit_amount": {"currency_code": "USD", "value": str(product.unit_price)}    
-            }
-            items.append(item)
+    def _headers(self, request_id):
+        return {'Authorization': 'Bearer ' + self._token(),
+                'Content-Type': 'application/json',
+                'Prefer': 'return=representation',
+                'PayPal-Request-Id': request_id}
 
-        # We prepare the request to create the order
-        headers = {'Content-Type': 'application/json', 'PayPal-Request-Id': generator_paypal_request_id()}
-        order = {
+    def create_order(self, order, attempt, return_url, cancel_url):
+        if attempt.external_order_id:
+            raise ValueError('PayPal order already has an external identity.')
+        invoice_id = attempt.paypal_invoice_id or f'K303-{order.pk}-{attempt.pk.hex}'
+        if not attempt.paypal_invoice_id:
+            attempt.paypal_invoice_id = invoice_id
+            attempt.save(update_fields=['paypal_invoice_id'])
+        items = [{
+            'name': item.product_name,
+            'quantity': str(item.amount),
+            'unit_amount': {'currency_code': 'USD', 'value': str(item.unit_price)},
+        } for item in order.order_items.all()]
+        body = {
             'intent': 'CAPTURE',
-            'purchase_units': [
-                {
-                    'amount': {
-                        'currency_code': 'USD', 
-                        'value': str(order.total),
-                        'breakdown': {'item_total': {"currency_code": "USD", "value": str(order.subtotal)},
-                            'discount': {"currency_code": "USD", "value": str(order.discount)}
-                            }
-                    },
-                    'items': items,
-                    'invoice_id': '#'+str(order.id)
-                }
-            ],
-            'payment_source': {
-                'paypal': {
-                    'experience_context': {
-                        'brand_name': 'KatyShop303',
-                        'shipping_preference': 'NO_SHIPPING',
-                        'user_action': 'PAY_NOW',
-                        'payment_method_preference': 'IMMEDIATE_PAYMENT_REQUIRED',
-                        'return_url': self.success_url,
-                        'cancel_url': self.cancel_url 
-                    }
-                }
-            }
+            'purchase_units': [{
+                'reference_id': str(order.pk),
+                'custom_id': str(attempt.pk),
+                'invoice_id': invoice_id,
+                'payee': {'merchant_id': self.merchant_id},
+                'amount': {'currency_code': 'USD', 'value': str(order.total),
+                           'breakdown': {
+                               'item_total': {'currency_code': 'USD', 'value': str(order.subtotal)},
+                               'discount': {'currency_code': 'USD', 'value': str(order.discount)},
+                           }},
+                'items': items,
+            }],
+            'payment_source': {'paypal': {'experience_context': {
+                'brand_name': 'Katyshop303',
+                'shipping_preference': 'NO_SHIPPING',
+                'user_action': 'PAY_NOW',
+                'return_url': return_url,
+                'cancel_url': cancel_url,
+            }}},
         }
-        # we send the request
-        resp = requests.post(self.url_api_order, auth=self.auth_user, json=order, headers=headers)
-        if resp.status_code == 200:
-            data = resp.json()
-            for link in data["links"]:
-                if link['rel'] == 'payer-action':
-                    return link['href']
-        else:
-            print('Sorry, there was a connection failure. The reason:', resp.content)
+        response = requests.post(
+            self.base_url + '/v2/checkout/orders',
+            headers=self._headers(f'k303-create-{attempt.pk}'),
+            json=body, timeout=10)
+        response.raise_for_status()
+        data = response.json()
+        if data.get('status') not in ('CREATED', 'PAYER_ACTION_REQUIRED', 'APPROVED'):
+            raise ValueError('PayPal did not create an approvable order.')
+        external_id = data.get('id')
+        links = data.get('links') or []
+        approval_url = next((entry.get('href') for entry in links
+                             if entry.get('rel') in ('payer-action', 'approve')), None)
+        if not external_id or not approval_url:
+            raise ValueError('PayPal order has no identity or approval URL.')
+        units = data.get('purchase_units') or []
+        if units:
+            unit = units[0]
+            amount = unit.get('amount') or {}
+            payee = unit.get('payee') or {}
+            if (len(units) != 1 or amount.get('value') != str(order.total) or
+                    amount.get('currency_code') != 'USD' or
+                    payee.get('merchant_id') != self.merchant_id):
+                raise ValueError('PayPal order does not match the local snapshot.')
+        attempt.merchant_id = self.merchant_id
+        attempt.save(update_fields=['merchant_id'])
+        return external_id, approval_url
+
+    def capture_order(self, attempt):
+        external_id = attempt.external_order_id
+        if not external_id:
+            raise ValueError('PayPal order ID is missing.')
+        url = self.base_url + '/v2/checkout/orders/' + external_id
+        response = requests.post(
+            url + '/capture',
+            headers=self._headers(f'k303-capture-{attempt.pk}'),
+            json={}, timeout=10)
+        if response.status_code == 422:
+            details = response.json().get('details') or []
+            if any(entry.get('issue') == 'ORDER_ALREADY_CAPTURED' for entry in details):
+                response = requests.get(
+                    url, headers=self._headers(f'k303-show-{attempt.pk}'), timeout=10)
+        response.raise_for_status()
+        return response.json()
+
+    def resume_order(self, attempt):
+        """Read provider state before reusing an approval link."""
+        if not attempt.external_order_id:
+            raise ValueError('PayPal order ID is missing.')
+        response = requests.get(
+            self.base_url + '/v2/checkout/orders/' + attempt.external_order_id,
+            headers=self._headers(f'k303-show-{attempt.pk}'), timeout=10)
+        response.raise_for_status()
+        data = response.json()
+        units = data.get('purchase_units') or []
+        if data.get('id') != attempt.external_order_id or len(units) != 1:
+            raise ValueError('PayPal order identity differs from the local attempt.')
+        unit = units[0]
+        money = unit.get('amount') or {}
+        payee = unit.get('payee') or {}
+        if (unit.get('reference_id') != str(attempt.order_id) or
+                unit.get('custom_id') != str(attempt.pk) or
+                unit.get('invoice_id') != invoice_id_for_attempt(attempt) or
+                money.get('value') != str(attempt.expected_total) or
+                money.get('currency_code') != attempt.currency or
+                payee.get('merchant_id') != attempt.merchant_id):
+            raise ValueError('PayPal order snapshot differs from the local attempt.')
+        status = data.get('status')
+        if status == 'COMPLETED':
+            return status, data
+        if status == 'APPROVED':
+            return status, None
+        if status not in ('CREATED', 'PAYER_ACTION_REQUIRED'):
+            raise ValueError('PayPal order is no longer awaiting payer action.')
+        link = next((entry.get('href') for entry in data.get('links') or []
+                     if entry.get('rel') in ('payer-action', 'approve')), None)
+        if not link:
+            raise ValueError('PayPal order has no current approval link.')
+        return status, link
 
 
-    def capture_order(self, token):
-        # We prepare the request to capture the order
-        headers = {'Content-Type': 'application/json'}
-        # we send the request
-        url_capture_order = self.url_api_order+token+"/capture"
-        resp = requests.post(url_capture_order, auth=self.auth_user, headers=headers)
-        if resp.status_code == 201:
-            info = resp.json()
-            details = info['purchase_units'][0]['payments']['captures'][0] # sacamos los detalles de pago
-
-            data = {'id': details['id'], 'status': details['status'], 'amount': details['amount']['value']}
-
-            return data
-        else:
-            print('Sorry, there was a connection failure. The reason:', resp.content)
-            return {'status': 'CANCELLED'}
+def invoice_id_for_attempt(attempt):
+    # Existing external orders used the order-only invoice ID; preserve it.
+    return attempt.paypal_invoice_id or f'K303-{attempt.order_id}'
 
 
-def generator_paypal_request_id(size=25, chars=string.ascii_lowercase + string.digits):
-    return ''.join(random.choice(chars) for _ in range(size))
+def parse_capture(data, attempt):
+    """Read the Orders v2 response without treating order status as capture status."""
+    if data.get('id') != attempt.external_order_id:
+        raise ValueError('PayPal response belongs to another order.')
+    units = data.get('purchase_units') or []
+    if len(units) != 1:
+        raise ValueError('PayPal response has ambiguous purchase units.')
+    unit = units[0]
+    if (unit.get('reference_id') != str(attempt.order_id) or
+            unit.get('custom_id') != str(attempt.pk) or
+            unit.get('invoice_id') != invoice_id_for_attempt(attempt)):
+        raise ValueError('PayPal purchase unit belongs to another local order.')
+    captures = (unit.get('payments') or {}).get('captures') or []
+    if data.get('status') != 'COMPLETED' and captures:
+        raise ValueError('PayPal order and capture statuses disagree.')
+    if data.get('status') == 'COMPLETED' and not captures:
+        raise ValueError('Completed PayPal order has no capture evidence.')
+    if data.get('status') != 'COMPLETED' or not captures:
+        outcome = 'cancelled' if data.get('status') in ('VOIDED', 'CANCELLED') else 'pending'
+        return {'outcome': outcome, 'transaction_id': '', 'amount': None,
+                'currency': 'USD', 'merchant_id': (unit.get('payee') or {}).get('merchant_id')}
+    if len(captures) != 1:
+        raise ValueError('PayPal response has ambiguous captures.')
+    capture = captures[0]
+    money = capture.get('amount') or {}
+    capture_status = capture.get('status')
+    outcome = 'paid' if capture_status == 'COMPLETED' else (
+        'failed' if capture_status in ('DECLINED', 'FAILED') else 'pending')
+    return {'outcome': outcome,
+            'transaction_id': capture.get('id') or '', 'amount': money.get('value'),
+            'currency': money.get('currency_code'),
+            'merchant_id': (unit.get('payee') or {}).get('merchant_id')}

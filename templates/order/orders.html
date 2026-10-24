@@ -46,6 +46,9 @@
                         <td class="actions-cell">
                             <a class="btn-order" href="{% url 'user_app:order_details' order.id %}">{% trans 'See' %}<img
                                     src="{% static 'img/eye-fill.svg' %}" alt="view order details"></a>
+                            {% if order.status == 'Pending' and order.payment_attempt %}
+                            <a href="{% url 'order_app:retry_payment' order.payment_attempt.pk %}">{% trans 'Resume payment' %}</a>
+                            {% endif %}
                             {% if order.order_tracking.first.tracking_link %}
                             <a class="link-tracking" href="{{ order.order_tracking.first.tracking_link }}"
                                 target="_blank">Track</a>

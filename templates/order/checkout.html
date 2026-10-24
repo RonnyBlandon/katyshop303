@@ -12,7 +12,7 @@
 
 <!-- POINTS FORM -->
 <div class="box-form-points mx-2 mx-md-auto mx-lg-2 col-md-8 col-lg-7">
-    <form id="form-points" class="px-3 col-12 col-md-10 col-lg-7">
+    <form id="form-points" class="px-3 col-12 col-md-10 col-lg-7">{% csrf_token %}
         <p>{% trans 'How many points would you like to apply?' %}</p>
         <input id="redemption-points" type="number" data-user_points="{{ user_points }}" data-point_redemption_rate="{{ point_redemption_rate }}">
         <div class="form-points-buttons">
@@ -26,6 +26,8 @@
 </div>
 
 <form class="container-checkout container-fluid mt-2 col-md-10 col-lg-12" method="post"> {% csrf_token %}
+    <input type="hidden" name="checkout_key" value="{{ checkout_key }}">
+    {{ form.errors }}
     <!-- Section information earn points-->
     <div class="info-earn-points col-lg-7">
         <p><img src="{% static 'img/circle-info-solid.svg' %}" alt="Exclamation_mark">{% blocktrans %}COMPLETE YOUR ORDER AND EARN
@@ -113,7 +115,7 @@
             </label>
             <label class="input-checkbox">
                 <h6>
-                    <input type="checkbox" name="terms-and-conditions" value="True" required>
+                    <input type="checkbox" name="terms_and_conditions" value="True" required>
                     {% trans 'I have read and agree to the' %} <a href="{% url 'home_app:terms' %}">{% trans 'terms and conditions' %}</a>
                     {% trans 'of Katyshop303.' %}
                 </h6>

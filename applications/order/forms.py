@@ -5,6 +5,7 @@ from applications.user.forms import UserAddressForm
 
 # website forms
 class CheckoutForm(UserAddressForm):
+    terms_and_conditions = forms.BooleanField(required=True)
     name = forms.CharField(
         widget=forms.TextInput(
         attrs={'class': 'form-control', 'maxlength': '40'})

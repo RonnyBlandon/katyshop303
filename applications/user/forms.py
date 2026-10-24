@@ -1,4 +1,5 @@
 from django import forms
+from django.conf import settings
 from django.utils.translation import gettext_lazy as _
 from django.contrib.auth import authenticate
 from django.contrib.auth.hashers import check_password
@@ -106,21 +107,26 @@ class UserAddressForm(forms.Form):
 
     # We validate the inputs country, state and postal code
     def clean(self):
-        country = self.cleaned_data['country']
-        if not Country.objects.filter(name=country):
+        cleaned = super().clean()
+        country = cleaned.get('country')
+        if not country:
+            return cleaned
+        country_object = Country.objects.filter(name=country).first()
+        if not country_object:
             self.add_error('country', _('Please choose a country from the list.'))
 
         if country == "United States":
-            if not State.objects.filter(name=self.cleaned_data['state']):
+            if not State.objects.filter(name=cleaned.get('state'), country=country_object).exists():
                 self.add_error('state', _('This field is required for %(country)s') % {'country': country})
         # If Puerto Rico is selected, it is saved in None
         if country == "Puerto Rico":
-            self.cleaned_data['state'] = None
+            cleaned['state'] = None
 
-        postal_code = self.cleaned_data["postal_code"]
+        postal_code = cleaned.get("postal_code")
         if postal_code:
             if not validate_postal_code(postal_code):
                 self.add_error('postal_code', _('Please enter a valid postcode.'))
+        return cleaned
 
 
 # Register Form of User
@@ -219,6 +225,16 @@ class UserLoginForm(forms.Form):
                 'placeholder': _('Password')})
     )
     captcha = ReCaptchaField(widget=ReCaptchaV3)
+
+    def __init__(self, *args, request=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        if (request is not None and
+                settings.SETTINGS_MODULE == 'katyshop303.settings.postgres_sandbox' and
+                getattr(settings, 'SANDBOX_LOCAL_CAPTCHA', False) and
+                request.META.get('REMOTE_ADDR') in ('127.0.0.1', '::1') and
+                request.get_host() in ('127.0.0.1:8000', 'localhost:8000')):
+            self.fields['captcha'] = forms.CharField(
+                widget=forms.HiddenInput, initial='f06b-local-only')
 
 
     """ the function called clean is the first validation that django does in a form, that's why each

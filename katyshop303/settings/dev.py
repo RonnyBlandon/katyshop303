@@ -10,6 +10,8 @@ if os.environ.get('DJANGO_SETTINGS_MODULE') not in {
 from .base import *  # noqa: F401,F403
 
 DEBUG = True
+PAYPAL_ENVIRONMENT = 'sandbox'
+STRIPE_ENVIRONMENT = 'test'
 ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'testserver']
 DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3',
                          'NAME': BASE_DIR / '.local' / 'dev.sqlite3'}}

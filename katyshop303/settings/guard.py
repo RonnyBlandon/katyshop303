@@ -21,6 +21,12 @@ def validate_cli_settings(environ, argv=()):
         'katyshop303.settings.postgres_test',
     }:
         return module
+    if module == 'katyshop303.settings.postgres_sandbox':
+        if 'test' in options:
+            raise RuntimeError('Use postgres_test para pruebas automatizadas sin proveedores.')
+        if environ.get('KATYSHOP303_ALLOW_SANDBOX_COMMANDS') == '1':
+            return module
+        raise RuntimeError('Los comandos sandbox requieren KATYSHOP303_ALLOW_SANDBOX_COMMANDS=1.')
     if module == 'katyshop303.settings.prod':
         if environ.get('KATYSHOP303_ALLOW_PRODUCTION_COMMANDS') == '1':
             return module
@@ -30,6 +36,7 @@ def validate_cli_settings(environ, argv=()):
         )
     raise RuntimeError(
         'Defina DJANGO_SETTINGS_MODULE como katyshop303.settings.dev o '
-        'katyshop303.settings.test o katyshop303.settings.postgres_test '
+        'katyshop303.settings.test, katyshop303.settings.postgres_test '
+        'o katyshop303.settings.postgres_sandbox '
         'antes de ejecutar manage.py.'
     )

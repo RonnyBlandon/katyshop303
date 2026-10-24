@@ -10,11 +10,11 @@ class ProductManager(models.Manager):
         # We use the trigram method and icontains to find the product
         if kword:
             result = self.filter(name__trigram_similar=kword).order_by('-modified')
-            if result:
+            if result.exists():
                 return result 
             
             result2 = self.filter(name__icontains=kword)
-            if result2:
+            if result2.exists():
                 return result2
         
         return None

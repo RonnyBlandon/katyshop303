@@ -11,10 +11,13 @@ urlpatterns = [
         name='checkout'
         ),
     path(
-        'paypal-payment/',
+        'paypal-payment/<uuid:attempt_id>/',
         views.CapturePaypalPayment,
         name='capture_paypal_payment'
         ),
+    path('paypal-payment/', views.LegacyPaypalReturn, name='legacy_paypal_return'),
+    path('payment-retry/<uuid:attempt_id>/', views.RetryPaymentView,
+         name='retry_payment'),
     path(
         'webhook-stripe/',
         csrf_exempt(views.WebhookStripeView),

@@ -44,7 +44,7 @@
                 </p>
                 {% if cart_discount > 0 %}
                 <p class="box-discount m-0">
-                    <strong>{% trans 'Discount' %} <a id="remove-discount" href="{% url 'points_app:remove_discount_cart' %}">{% trans '[Remove]' %}</a>:</strong>
+                    <strong>{% trans 'Discount' %} <form method="post" action="{% url 'points_app:remove_discount_cart' %}" class="d-inline">{% csrf_token %}<button id="remove-discount" type="submit">{% trans '[Remove]' %}</button></form>:</strong>
                     <span class="proceed-to-pay-subtotal discount">${{ cart_discount }}</span>
                 </p>
                 {% endif %}
@@ -76,9 +76,9 @@
                     <input type="number" class="amount-product" value="{{ item.amount }}" min="1" max="{{ item.product.amount_stock }}" readonly>
                     <button class="increase-product" data-url-increase="{% url 'cart_app:add_cart' item.product.id %}">+</button>
                 </div>
-                <a class="delete-product-cart" href="{% url 'cart_app:delete_cart' item.product.id %}">{% trans 'Delete' %}</a>
+                <form method="post" action="{% url 'cart_app:delete_cart' item.product.id %}">{% csrf_token %}<button class="delete-product-cart" type="submit">{% trans 'Delete' %}</button></form>
             </div>
-            {% elif item.product.stock == True %}
+            {% elif item.product.stock == True and item.product.amount_stock == None %}
             <p class="stock-cart text-success">{% trans 'In stock' %}</p>
             <div class="d-flex flex-wrap">
                 <div class="product-quantity">
@@ -86,8 +86,11 @@
                     <input type="number" class="amount-product" value="{{ item.amount }}" min="1" max="10" readonly>
                     <button class="increase-product" data-url-increase="{% url 'cart_app:add_cart' item.product.id %}">+</button>
                 </div>
-                <a class="delete-product-cart" href="{% url 'cart_app:delete_cart' item.product.id %}">{% trans 'Delete' %}</a>
+                <form method="post" action="{% url 'cart_app:delete_cart' item.product.id %}">{% csrf_token %}<button class="delete-product-cart" type="submit">{% trans 'Delete' %}</button></form>
             </div>
+            {% else %}
+            <p class="out-of-stock">{% trans 'Out of stock' %}</p>
+            <form method="post" action="{% url 'cart_app:delete_cart' item.product.id %}">{% csrf_token %}<button class="delete-product-cart" type="submit">{% trans 'Delete' %}</button></form>
         {% endif %}
         </div>
     </div>
@@ -108,9 +111,9 @@
                     <input type="number" class="amount-product" value="{{ item.amount }}" min="1" max="{{ item.amount_stock }}" readonly>
                     <button class="increase-product" data-url-increase="{% url 'cart_app:add_cart' item.id %}">+</button>
                 </div>
-                <a class="delete-product-cart" href="{% url 'cart_app:delete_cart' item.id %}">{% trans 'Delete' %}</a>
+                <form method="post" action="{% url 'cart_app:delete_cart' item.id %}">{% csrf_token %}<button class="delete-product-cart" type="submit">{% trans 'Delete' %}</button></form>
             </div>
-            {% elif item.stock == True %}
+            {% elif item.stock == True and item.amount_stock == None %}
             <p class="stock-cart text-success">{% trans 'In stock' %}</p>
             <div class="d-flex flex-wrap">
                 <div class="product-quantity">
@@ -118,7 +121,7 @@
                     <input type="number" class="amount-product" value="{{ item.amount }}" min="1" max="10" readonly>
                     <button class="increase-product" data-url-increase="{% url 'cart_app:add_cart' item.id %}">+</button>
                 </div>
-                <a class="delete-product-cart" href="{% url 'cart_app:delete_cart' item.id %}">{% trans 'Remove' %}</a>
+                <form method="post" action="{% url 'cart_app:delete_cart' item.id %}">{% csrf_token %}<button class="delete-product-cart" type="submit">{% trans 'Remove' %}</button></form>
             </div>
             {% endif %}
         </div>

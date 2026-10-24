@@ -1,6 +1,7 @@
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.tokens import default_token_generator
 from django.db import transaction
+from django.core.exceptions import ValidationError
 from django.http import HttpResponseRedirect
 from django.shortcuts import redirect
 from django.urls import reverse_lazy, reverse
@@ -206,6 +207,11 @@ class UserLoginView(FormView):
     form_class = UserLoginForm
     success_url = reverse_lazy('user_app:user_orders')
 
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['request'] = self.request
+        return kwargs
+
     def get(self, request, *args, **kwargs):
         if "page" in self.kwargs:
             if self.kwargs["page"] == "checkout":
@@ -221,7 +227,11 @@ class UserLoginView(FormView):
 
         # we check and update the cart
         cart = ShoppingCartCookies(self.request)
-        cart.cookie_cart_to_database(user.id)
+        try:
+            cart.cookie_cart_to_database(user.id)
+        except ValidationError as exc:
+            form.add_error(None, exc)
+            return self.form_invalid(form)
 
         if "page" in self.kwargs:
             if self.kwargs["page"] == "checkout":

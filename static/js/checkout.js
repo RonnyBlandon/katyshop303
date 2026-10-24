@@ -79,7 +79,10 @@ btnMakeDiscount.addEventListener('click', function () {
 		};
 		loaderDiscount.style.display = "flex";
 		let url = window.location.origin + '/redeem-points/' + points + '/';
-		fetch(url).then(response => response.json()).then(function (data) {
+		fetch(url, {method: 'POST', credentials: 'same-origin', headers: {
+			'X-CSRFToken': document.querySelector('#cart-csrf input[name=csrfmiddlewaretoken]').value
+		}}).then(response => response.json()).then(function (data) {
+			if (!response.ok) { window.alert(data.error || 'Invalid discount.'); loaderDiscount.style.display = 'none'; return; }
 			userPoints.innerHTML = parseInt(data["user_points"]);
 			discountElement.innerHTML = '$'+data["discount"];
 			totalElement.innerHTML = '$'+parseFloat(data["total"]).toFixed(2);
@@ -142,14 +145,17 @@ btnMakeDiscount.addEventListener('click', function () {
 // We send the request to remove the discount from the cart.
 const removeDiscount = document.getElementById("remove-discount");
 if (removeDiscount) {
-	removeDiscount.addEventListener('click', function () {
+	removeDiscount.addEventListener('click', function (event) {
+		event.preventDefault();
 		//We add a loader while the request is executed
 		const loaderDiscount = document.querySelector(".loader-discount");
 		// we send a request to remove the discount from the cart
 		const totalElement = document.querySelector('.total');
 		loaderDiscount.style.display = "flex";
 		let url = window.location.origin + '/remove-discount-checkout/';
-		fetch(url).then(response => response.json()).then(function (data) {
+		fetch(url, {method: 'POST', credentials: 'same-origin', headers: {
+			'X-CSRFToken': document.querySelector('#cart-csrf input[name=csrfmiddlewaretoken]').value
+		}}).then(response => response.json()).then(function (data) {
 			userPoints.innerHTML = parseInt(data["user_points"]);
 			totalElement.innerHTML = '$'+data["total"];
 			// We updated the interface of the checkout page

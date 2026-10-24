@@ -15,6 +15,7 @@ class CartManager(models.Manager):
         cart = self.filter(id_user=id_user).first()
         cart.subtotal = 0.00
         cart.discount = 0.00
+        cart.points_to_redeem = 0
         cart.total = 0.00
         cart.cart_items.all().delete()
         cart.save()
