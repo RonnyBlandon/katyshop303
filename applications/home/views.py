@@ -1,5 +1,6 @@
 from typing import Any
 from django.views.generic import TemplateView, FormView
+from django.db.models import Prefetch
 from django.urls import reverse
 from django.core.mail import send_mail
 from django.http import HttpResponseRedirect
@@ -7,7 +8,7 @@ from django.contrib import messages
 from django.utils.translation import gettext as _
 # import models
 from applications.points.models import PointsSetting
-from applications.product.models import Category, Product
+from applications.product.models import Category, Product, ProductImage
 # imports form
 from .forms import ContactForm
 #
@@ -21,7 +22,8 @@ class HomeView(TemplateView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['featured_products'] = Product.objects.filter(active=True).prefetch_related(
-            'product_image').order_by('-modified')[:4]
+            Prefetch('product_image', queryset=ProductImage.objects.order_by('pk'),
+                     to_attr='display_images')).order_by('-modified')[:4]
         context['featured_categories'] = Category.objects.filter(
             product__active=True).distinct().order_by('name')[:6]
         return context

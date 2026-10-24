@@ -54,7 +54,7 @@
         {% for item in cart_items %}
           <li class="box-cart__li">
             <a class="link-item ks-mini-cart-image" href="{% url 'product_app:product' item.product.slug %}">
-              {% with image=item.product.product_image.all.first %}
+              {% with image=item.product.display_images.0 %}
                 {% if image %}<img class="img-product-mini-cart" src="{{ image.image.url }}" alt="{{ item.product.name }}">{% else %}<img class="img-product-mini-cart" src="{% static 'img/empty-product.svg' %}" alt="">{% endif %}
               {% endwith %}
             </a>
@@ -69,7 +69,7 @@
         {% for item in cart_items %}
           <li class="box-cart__li">
             <a class="link-item ks-mini-cart-image" href="{% url 'product_app:product' item.slug %}">
-              {% with image=item.product_image.all.first %}
+              {% with image=item.display_images.0 %}
                 {% if image %}<img class="img-product-mini-cart" src="{{ image.image.url }}" alt="{{ item.name }}">{% else %}<img class="img-product-mini-cart" src="{% static 'img/empty-product.svg' %}" alt="">{% endif %}
               {% endwith %}
             </a>

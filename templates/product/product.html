@@ -1,97 +1,86 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load i18n %}
-
-{% block title %} {{product.name}} {% endblock title %}
-
-{% block css %} {% static 'css/product.css' %} {% endblock css %}
-
+{% load static i18n %}
+{% block title %}{{ product.name }}{% endblock title %}
+{% block css %}{% static 'css/product.css' %}{% endblock css %}
 {% block content %}
 {% include 'includes/header.html' %}
-
-<!-- Success or error messages -->
-{% if messages %}
-<ul class="messages">
-    {% for message in messages %}
-    <li{% if message.tags %} class="{{ message.tags }}" {% endif %}>{{ message }}</li>
-    {% endfor %}
-</ul>
-{% endif %}
-
-<div class="box-product container-fluid d-md-flex flex-column align-items-center justify-content-center">
-	<div class="product p-md-2 d-md-flex justify-content-center">
-		<!--Section Product Image Carousel -->
-		<div class="box-carousel col-lg-5">
-			<div class="carousel mx-auto col-md-11 col-lg-12">
-			{% if product.product_image.all %}
-				<div class="img-zoom">
-					<img class="img-main" src="{{ product.product_image.all.first.image.url }}" alt="image product">
-				</div>
-				<img class="btn-prev" src="{% static 'img/arrow-left-solid.svg' %}" alt="button previous">
-				<img class="btn-next" src="{% static 'img/arrow-right-solid.svg' %}" alt="button next">
-			{% else %}
-				<img class="img-main" src="{% static 'img/empty-product.svg' %}" alt="image product">
-			{% endif %}
-			</div>
-			<div class="list-img-product">
-				{% for img in product.product_image.all %}
-				<img class="img-secondary" src="{{ img.image.url }}" alt="image product">
-				{% endfor %}
-			</div>
-			<div class="indicator-carousel" id="points">
-				{% for item in product.product_image.all %}
-				{% if forloop.first %}
-				<p class="bold">.</p>
-				{% else %}
-				<p>.</p>
-				{% endif %}
-				{% endfor %}
-			</div>
-			<div class="modal" id="modal">
-				<span class="close">&times;</span>
-				<img class="modal-content" id="img01">
-				<div class="thumbnails">
-					{% for img in product.product_image.all %}
-					<img class="thumbnail" src="{{ img.image.url }}" alt="image product">
-					{% endfor %}
-				</div>
-			</div>
-		</div>
-		<!-- Product Body -->
-		<form class="col-md-6 p-md-1 ps-lg-3" method="post" action="{% url 'cart_app:add_cart_product' product.id %}"> {% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
-			<h1 class="title-product">{{ product.name }}</h1>
-			<h3 class="base-price"><strong>${{ product.price }}</strong></h3>
-			<p class="info-points">{% trans 'Every time you buy this item, you will receive' %} <strong>{{ product_points }}</strong> {% trans 'reward points!' %}</p>
-			<div class="product-quantity">
-				<strong class="decrease-product">-</strong>
-				<input name="quantity-product" type="number" class="amount-product" value="1" min="1" max="{{product.amount_stock}}" readonly>
-				<strong class="increase-product">+</strong>
-			</div>
-			{% if product.stock == True and product.amount_stock > 0 %}
-			<p class="stock-store">{% blocktrans with amount_stock=product.amount_stock %}{{ amount_stock }} left in stock{% endblocktrans %}</p>
-			<button type="submit" class="btn-add-cart mt-4 mb-2 btn btn-primary">{% trans 'Add to cart' %}</button>
-			{% elif product.stock == True and product.amount_stock == None %}
-			<p class="stock-store">{% trans 'In stock' %}</p>
-			<button type="submit" class="btn-add-cart mt-4 mb-2 btn btn-primary">{% trans 'Add to cart' %}</button>
-			{% else %}
-			<p class="out-of-stock">{% trans 'Out of stock' %}</p>
-			<a href="#" class="btn-add-cart mt-4 mb-2 btn btn-secondary disabled">{% trans 'Out of stock' %}</a>
-			{% endif %}
-			<h6>{% trans 'Category:' %}
-				{% for category in product.category.all %}
-				<strong>{{ category.name }},</strong>
-				{% endfor %}
-			</h6>
-		</form>
-	</div>
-	<!--Description-->
-	<div class="description col-md-11 py-4 p-md-0 px-lg-3 my-auto">
-		<h4 class="title-description text-center">{% trans 'Description' %}</h4>
-		{{ product.description|safe }}
-	</div>
-</div>
-
-<script src="{% static 'js/product.js' %}"></script>
-
+<main id="main-content" class="ks-product-page">
+  <div class="ks-container">
+    <nav class="ks-product-breadcrumb" aria-label="{% trans 'Breadcrumb' %}">
+      <a href="{% url 'home_app:home' %}">{% trans 'Start' %}</a><span aria-hidden="true">/</span>
+      <a href="{% url 'product_app:store' %}">{% trans 'Shop' %}</a><span aria-hidden="true">/</span>
+      <span aria-current="page">{{ product.name }}</span>
+    </nav>
+    {% if messages %}
+      <ul class="messages" aria-live="polite">
+        {% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}
+      </ul>
+    {% endif %}
+    <div class="ks-product-layout">
+      <section class="ks-product-gallery" aria-label="{% trans 'Product photos' %}">
+        <div class="ks-product-stage">
+          {% with first=product.display_images.0 %}
+            {% if first %}
+              <img id="ks-product-main-image" src="{{ first.image.url }}" alt="{{ product.name }} — {% trans 'photo' %} 1">
+            {% else %}
+              <img id="ks-product-main-image" src="{% static 'img/empty-product.svg' %}" alt="">
+            {% endif %}
+          {% endwith %}
+        </div>
+        {% if product.display_images|length > 1 %}
+          <div class="ks-product-thumbnails" role="group" aria-label="{% trans 'Choose product photo' %}">
+            {% for image in product.display_images %}
+              <button class="ks-product-thumb{% if forloop.first %} is-active{% endif %}" type="button" data-image-url="{{ image.image.url }}" data-image-alt="{{ product.name }} — {% trans 'photo' %} {{ forloop.counter }}" aria-label="{% blocktrans with number=forloop.counter %}Show photo {{ number }}{% endblocktrans %}" aria-pressed="{% if forloop.first %}true{% else %}false{% endif %}">
+                <img src="{{ image.image.url }}" alt="" loading="lazy">
+              </button>
+            {% endfor %}
+          </div>
+        {% endif %}
+      </section>
+      <section class="ks-product-details" aria-labelledby="ks-product-title">
+        <p class="ks-eyebrow">KatyShop303</p>
+        <h1 id="ks-product-title">{{ product.name }}</h1>
+        {% if product.category.all %}
+          <div class="ks-product-categories" aria-label="{% trans 'Categories' %}">
+            {% for category in product.category.all %}
+              <a href="{% url 'product_app:category' category.slug %}">{{ category.name }}</a>
+            {% endfor %}
+          </div>
+        {% endif %}
+        <p class="ks-product-detail-price">${{ product.price }}</p>
+        {% if purchase_limit %}
+          {% if product.amount_stock == None %}
+            <p class="ks-product-availability is-available">{% trans 'In stock' %}</p>
+          {% else %}
+            <p class="ks-product-availability is-available">{% blocktrans with amount_stock=product.amount_stock %}{{ amount_stock }} left in stock{% endblocktrans %}</p>
+          {% endif %}
+        {% else %}
+          <p class="ks-product-availability is-unavailable">{% trans 'Out of stock' %}</p>
+        {% endif %}
+        <p class="ks-product-points">{% trans 'Every time you buy this item, you will receive' %} <strong>{{ product_points }}</strong> {% trans 'reward points!' %}</p>
+        <form id="ks-product-form" method="post" action="{% url 'cart_app:add_cart_product' product.id %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          {% if purchase_limit %}
+            <label for="ks-product-quantity">{% trans 'Quantity' %}</label>
+            <div class="ks-product-quantity">
+              <button type="button" data-quantity-change="-1" aria-label="{% trans 'Decrease quantity' %}">−</button>
+              <input id="ks-product-quantity" name="quantity-product" type="number" inputmode="numeric" value="1" min="1" max="{{ purchase_limit }}" required>
+              <button type="button" data-quantity-change="1" aria-label="{% trans 'Increase quantity' %}">+</button>
+            </div>
+            <button class="ks-button ks-button--primary ks-product-add" type="submit">{% trans 'Add to cart' %}</button>
+          {% else %}
+            <button class="ks-button ks-product-add" type="button" disabled>{% trans 'Out of stock' %}</button>
+          {% endif %}
+        </form>
+      </section>
+    </div>
+    <section class="ks-product-description" aria-labelledby="ks-product-description-title">
+      <h2 id="ks-product-description-title">{% trans 'Description' %}</h2>
+      <div class="ks-product-richtext">{{ description_html }}</div>
+    </section>
+  </div>
+</main>
+<script defer src="{% static 'js/product.js' %}"></script>
 {% include 'includes/footer.html' %}
 {% endblock content %}

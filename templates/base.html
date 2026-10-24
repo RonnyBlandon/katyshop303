@@ -27,14 +27,14 @@
 
     <div class="background-cookie" id="background-cookies">
         <div class="banner-cookie" id="banner-cookies" role="region" aria-label="{% trans 'Cookie notice' %}">
-            <button class="arrow-hide" type="button" aria-expanded="true" aria-label="{% trans 'Minimize cookie notice' %}" data-minimize-label="{% trans 'Minimize cookie notice' %}" data-expand-label="{% trans 'Expand cookie notice' %}">
+            <button class="arrow-hide" type="button" aria-controls="cookie-details" aria-expanded="true" aria-label="{% trans 'Minimize cookie notice' %}" data-minimize-label="{% trans 'Minimize cookie notice' %}" data-expand-label="{% trans 'Expand cookie notice' %}">
                 <img src="{% static 'img/arrow_hide.svg' %}" alt="">
             </button>
             <div class="cookie-heading">
                 <img class="cookie" src="{% static 'img/img-cookie.svg' %}" alt="">
                 <h2 class="Banner-title">{% trans 'Cookies' %}</h2>
             </div>
-            <div class="cookie-details">
+            <div class="cookie-details" id="cookie-details">
                 <p class="banner-message">{% trans 'We use our own and third-party cookies to improve our services.' %}</p>
                 <div class="cookie-actions">
                     <button class="button-accept" id="btn-accept-cookies" type="button">{% trans 'I agree' %}</button>

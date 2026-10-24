@@ -1,14 +1,18 @@
 from decimal import Decimal, ROUND_DOWN
+from django.db.models import Prefetch, prefetch_related_objects
 
 from applications.cart.integrity import validated_guest_items
 from applications.cart.models import Cart
 from applications.points.models import PointsSetting, UserPoint
+from applications.product.models import ProductImage
 
 
 def user_cart(request):
     if request.user.is_authenticated:
         cart = Cart.objects.filter(id_user=request.user).order_by('pk').first()
-        items = list(cart.cart_items.select_related('product').order_by('-id')) if cart else []
+        items = list(cart.cart_items.select_related('product').prefetch_related(
+            Prefetch('product__product_image', queryset=ProductImage.objects.order_by('pk'),
+                     to_attr='display_images')).order_by('-id')) if cart else []
         for item in items:
             if item.amount > 0:
                 item.subtotal = item.product.price * item.amount
@@ -34,6 +38,11 @@ def user_cart(request):
     items = validated_guest_items(request.COOKIES.get('cart'))
     if not items:
         return {}
+    prefetch_related_objects(
+        [product for product, _ in items.values()],
+        Prefetch('product_image', queryset=ProductImage.objects.order_by('pk'),
+                 to_attr='display_images'),
+    )
     products = []
     subtotal = Decimal('0.00')
     quantity = 0

@@ -20,7 +20,7 @@
         {% if featured_products %}
           {% with first=featured_products.0 %}
             <a href="{% url 'product_app:product' first.slug %}" class="ks-hero-product">
-              {% with image=first.product_image.all.first %}
+              {% with image=first.display_images.0 %}
                 {% if image %}<img src="{{ image.image.url }}" alt="{{ first.name }}">{% else %}<img src="{% static 'img/empty-product.svg' %}" alt="" >{% endif %}
               {% endwith %}
               <span class="ks-hero-product-name">{{ first.name }}</span>

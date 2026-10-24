@@ -1,7 +1,7 @@
 {% load static i18n %}
 <article class="ks-product-card card">
   <a class="ks-product-image" href="{% url 'product_app:product' product.slug %}">
-    {% with image=product.product_image.all.first %}
+    {% with image=product.display_images.0 %}
       {% if image %}
         <img src="{{ image.image.url }}" alt="{{ product.name }}" loading="lazy">
       {% else %}

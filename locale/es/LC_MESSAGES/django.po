@@ -1959,3 +1959,24 @@ msgstr[1] "%(count)s productos"
 
 msgid "Cart updated."
 msgstr "Carrito actualizado."
+
+msgid "Breadcrumb"
+msgstr "Ruta de navegación"
+
+msgid "Product photos"
+msgstr "Fotos del producto"
+
+msgid "photo"
+msgstr "foto"
+
+msgid "Choose product photo"
+msgstr "Elegir foto del producto"
+
+msgid "Show photo %(number)s"
+msgstr "Mostrar foto %(number)s"
+
+msgid "Decrease quantity"
+msgstr "Reducir cantidad"
+
+msgid "Increase quantity"
+msgstr "Aumentar cantidad"
