@@ -1816,3 +1816,146 @@ msgstr "Contraseña actual"
 #: .\templates\user\user-profile.html:57
 msgid "Repeat password"
 msgstr "Repita la contraseña"
+
+msgid "Search"
+msgstr "Buscar"
+
+msgid "Items in cart"
+msgstr "Artículos en el carrito"
+
+msgid "Open menu"
+msgstr "Abrir menú"
+
+msgid "Main navigation"
+msgstr "Navegación principal"
+
+msgid "Cart preview"
+msgstr "Vista previa del carrito"
+
+msgid "Close cart preview"
+msgstr "Cerrar vista previa del carrito"
+
+msgid "Remove %(name)s from cart"
+msgstr "Quitar %(name)s del carrito"
+
+msgid "Subtotal"
+msgstr "Subtotal"
+
+msgid "Cookie notice"
+msgstr "Aviso de cookies"
+
+msgid "Minimize cookie notice"
+msgstr "Minimizar aviso de cookies"
+
+msgid "Expand cookie notice"
+msgstr "Expandir aviso de cookies"
+
+msgid "Cookies"
+msgstr "Cookies"
+
+msgid "We use our own and third-party cookies to improve our services."
+msgstr "Utilizamos cookies propias y de terceros para mejorar nuestros servicios."
+
+msgid "I agree"
+msgstr "Acepto"
+
+msgid "Language"
+msgstr "Idioma"
+
+msgid "Footer navigation"
+msgstr "Navegación del pie de página"
+
+msgid "Information"
+msgstr "Información"
+
+msgid "Explore our catalog and manage your orders in one place."
+msgstr "Explora nuestro catálogo y gestiona tus pedidos en un solo lugar."
+
+msgid "KatyShop303 — Discover products"
+msgstr "KatyShop303 — Descubre productos"
+
+msgid "Find something made for you."
+msgstr "Encuentra algo para ti."
+
+msgid "Explore the catalog, compare products and choose at your own pace."
+msgstr "Explora el catálogo, compara productos y elige a tu ritmo."
+
+msgid "Explore the shop"
+msgstr "Explora la tienda"
+
+msgid "How points work"
+msgstr "Cómo funcionan los puntos"
+
+msgid "Browse"
+msgstr "Explorar"
+
+msgid "Explore by category"
+msgstr "Explora por categoría"
+
+msgid "View all products"
+msgstr "Ver todos los productos"
+
+msgid "From our catalog"
+msgstr "De nuestro catálogo"
+
+msgid "Products to discover"
+msgstr "Productos para descubrir"
+
+msgid "The catalog is being prepared."
+msgstr "Estamos preparando el catálogo."
+
+msgid "There are no products available right now. Please check back later."
+msgstr "No hay productos disponibles ahora. Vuelve a consultar más tarde."
+
+msgid "Browse all products"
+msgstr "Explorar todos los productos"
+
+msgid "View product"
+msgstr "Ver producto"
+
+msgid "Search results"
+msgstr "Resultados de búsqueda"
+
+msgid "Results for “%(term)s”"
+msgstr "Resultados para «%(term)s»"
+
+msgid "Browse the products currently available in our catalog."
+msgstr "Explora los productos disponibles en nuestro catálogo."
+
+msgid "Products"
+msgstr "Productos"
+
+msgid "No products found"
+msgstr "No se encontraron productos"
+
+msgid "No products match “%(term)s”. Try another search or browse the full catalog."
+msgstr "No hay productos que coincidan con «%(term)s». Prueba otra búsqueda o explora todo el catálogo."
+
+msgid "The catalog is empty"
+msgstr "El catálogo está vacío"
+
+msgid "Product pages"
+msgstr "Páginas de productos"
+
+msgid "Previous"
+msgstr "Anterior"
+
+msgid "Next"
+msgstr "Siguiente"
+
+msgid "No products in this category"
+msgstr "No hay productos en esta categoría"
+
+msgid "Explore other categories or return to the full catalog."
+msgstr "Explora otras categorías o vuelve al catálogo completo."
+
+msgid "No matching categories."
+msgstr "No hay categorías coincidentes."
+
+msgid "%(count)s product"
+msgid_plural "%(count)s products"
+msgstr[0] "%(count)s producto"
+msgstr[1] "%(count)s productos"
+
+msgid "Cart updated."
+msgstr "Carrito actualizado."

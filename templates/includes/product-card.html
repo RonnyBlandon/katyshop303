@@ -1,0 +1,33 @@
+{% load static i18n %}
+<article class="ks-product-card card">
+  <a class="ks-product-image" href="{% url 'product_app:product' product.slug %}">
+    {% with image=product.product_image.all.first %}
+      {% if image %}
+        <img src="{{ image.image.url }}" alt="{{ product.name }}" loading="lazy">
+      {% else %}
+        <img src="{% static 'img/empty-product.svg' %}" alt="" loading="lazy">
+      {% endif %}
+    {% endwith %}
+  </a>
+  <div class="ks-product-body">
+    <h3><a href="{% url 'product_app:product' product.slug %}">{{ product.name }}</a></h3>
+    <p class="ks-product-price">${{ product.price }}</p>
+    {% if product.stock and product.amount_stock > 0 %}
+      <p class="ks-stock ks-stock--available">{% blocktrans with amount_stock=product.amount_stock %}{{ amount_stock }} left in stock{% endblocktrans %}</p>
+    {% elif product.stock and product.amount_stock == None %}
+      <p class="ks-stock ks-stock--available">{% trans 'In stock' %}</p>
+    {% else %}
+      <p class="ks-stock ks-stock--unavailable">{% trans 'Out of stock' %}</p>
+    {% endif %}
+    <div class="ks-product-actions">
+      <a class="ks-button ks-button--outline" href="{% url 'product_app:product' product.slug %}">{% trans 'View product' %}</a>
+      {% if product.stock and product.amount_stock > 0 or product.stock and product.amount_stock == None %}
+        <form method="post" action="{% url 'cart_app:add_cart_store' product.id %}">
+          {% csrf_token %}
+          <input type="hidden" name="next" value="{{ request.get_full_path }}">
+          <button class="ks-button ks-button--primary btn-add-cart" type="submit">{% trans 'Add to cart' %}</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</article>

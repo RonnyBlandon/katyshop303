@@ -1,75 +1,21 @@
-/*Footer de la pagina*/
-
-.footer {
-    display: flex;
-    padding-top: 0.625rem;
-    flex-direction: column;
-    background-color: #00f;
-    align-items: center;
-    gap: 0.625rem;
+.box-footer { background: var(--ks-primary-dark); color: #fff; }
+.footer { display: grid; grid-template-columns: minmax(220px, 1.4fr) 1fr minmax(160px, .7fr); gap: clamp(2rem, 5vw, 5rem); padding-block: 3rem; }
+.ks-footer-brand img { display: block; width: 160px; height: auto; padding: .35rem; border-radius: 8px; background: #fff; }
+.ks-footer-brand p { max-width: 25rem; margin: 1rem 0 0; color: #e2ebfa; font-size: .93rem; }
+.ks-footer-links { display: flex; flex-direction: column; align-items: flex-start; gap: .6rem; }
+.ks-footer-links h2, .box-language label { margin: 0 0 .45rem; color: #fff; font-size: 1rem; font-weight: 750; }
+.footer__link { color: #e2ebfa; font-size: .92rem; text-decoration: none; }
+.footer__link:hover, .ks-footer-bottom a:hover { color: #fff; text-decoration: underline; }
+.box-language label { display: block; }
+.box-language select { width: 100%; min-height: 44px; padding: .55rem .7rem; border: 1px solid #9ab0d2; border-radius: 9px; background: #fff; color: var(--ks-text); }
+.footer__container { border-top: 1px solid rgba(255,255,255,.2); }
+.ks-footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .5rem 1.5rem; padding-block: 1rem; color: #d6e2f6; font-size: .84rem; }
+.ks-footer-bottom a { color: #d6e2f6; }
+@media (max-width: 760px) {
+  .footer { grid-template-columns: 1fr 1fr; gap: 2rem; padding-block: 2.3rem; }
+  .ks-footer-brand { grid-column: 1 / -1; }
 }
-.footer__link {
-    width: 70%;
-    padding: 0.625rem;
-    color: #f50;
-    background-color: #fff;
-    text-align: center;
-    text-decoration: none;
-    border-radius: 1rem;
-    font-weight: 600;
-}
-.footer__link:hover {
-    text-decoration: underline;
-    opacity: 0.8;
-}
-.footer h5 {
-    color: #fff;
-    font-size: 0.85rem;
-    margin: 0rem;
-}
-.footer__container {
-    width: 100%;
-    padding: 0.625rem 0rem;
-    border-top: 0.062rem solid #999;
-    background-color: #00f;
-    text-align: center;
-}
-.linkedin {
-    width: 100%;
-    text-align: center;
-    font-family: Cambria;
-}
-.linkedin img {
-    width: 1.562rem;
-}
-.linkedin a {
-    color: #fff;
-    text-decoration: none;
-}
-
-
-@media screen and (min-width: 768px) {
-    /*Footer de la pagina*/
-    .footer {
-        flex-direction: row-reverse;
-        padding: 0rem 0.7rem;
-    }
-    .footer__container {
-        width: 100%;
-        background-color: #00f;
-        border-top: none;
-    }
-}
-@media screen and (min-width: 1024px) {
-    /*Footer de la pagina*/
-    .footer__link {
-        width: 36%;
-    }   
-    .footer__link:hover {
-        text-decoration: none;
-        opacity: 0.8;
-    }
-    .footer__link:active {
-        text-decoration: underline 0.125rem;
-    }    
+@media (max-width: 470px) {
+  .footer { grid-template-columns: 1fr; gap: 1.8rem; }
+  .ks-footer-brand { grid-column: auto; }
 }

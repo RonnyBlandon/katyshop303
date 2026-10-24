@@ -24,7 +24,7 @@ class StoreSearchQueryTests(TestCase):
         self.assertIsNone(products._result_cache)
         self.assertEqual(list(products), [self.product])
 
-    def test_missing_search_keeps_catalog_fallback_lazy(self):
+    def test_missing_search_keeps_empty_queryset_lazy(self):
         view = StoreView()
         view.request = RequestFactory().get('/store/?kword=ninguna-coincidencia-f06c')
         with CaptureQueriesContext(connection) as queries:
@@ -32,4 +32,4 @@ class StoreSearchQueryTests(TestCase):
         self.assertEqual(len(queries), 2)
         self.assertTrue(all('LIMIT 1' in query['sql'].upper() for query in queries))
         self.assertIsNone(products._result_cache)
-        self.assertEqual(list(products), [self.product])
+        self.assertEqual(list(products), [])

@@ -1,90 +1,58 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load i18n %}
-
-{% block title %} store {% endblock title %}
-
-{% block css %} {% static 'css/store.css' %} {% endblock css %}
-{% block css2 %} {% static 'css/store-sidebar.css' %} {% endblock css2 %}
-
+{% load static i18n %}
+{% block title %}{% trans 'Shop' %} · KatyShop303{% endblock title %}
+{% block css %}{% static 'css/store.css' %}{% endblock css %}
+{% block css2 %}{% static 'css/store-sidebar.css' %}{% endblock css2 %}
 {% block content %}
 {% include 'includes/header.html' %}
-
-<!-- Success or error messages -->
-{% if messages %}
-<ul class="messages">
-    {% for message in messages %}
-    <li{% if message.tags %} class="{{ message.tags }}" {% endif %}>{{ message }}</li>
-    {% endfor %}
-</ul>
-{% endif %}
-
-<div class="box-store col-lg-10 d-md-flex flex-md-row-reverse justify-content-center m-auto">
-    <!--Store Side bar-->
+<main class="ks-catalog ks-container" id="main-content">
+  {% if messages %}
+    <ul class="messages">{% for message in messages %}<li{% if message.tags %} class="{{ message.tags }}"{% endif %}>{{ message }}</li>{% endfor %}</ul>
+  {% endif %}
+  <header class="ks-catalog-intro">
+    <p class="ks-eyebrow">KatyShop303</p>
+    {% if search_term %}
+      <h1 class="ks-section-title">{% trans 'Search results' %}</h1>
+      <p class="ks-section-copy">{% blocktrans with term=search_term %}Results for “{{ term }}”{% endblocktrans %}</p>
+    {% else %}
+      <h1 class="ks-section-title">{% trans 'Explore the shop' %}</h1>
+      <p class="ks-section-copy">{% trans 'Browse the products currently available in our catalog.' %}</p>
+    {% endif %}
+  </header>
+  <div class="ks-catalog-layout">
     {% include 'includes/store-sidebar.html' %}
-
-    <!--Products of store-->
-    <div class="container-fluid mt-3 d-flex flex-column align-content-center row-gap-3">
-        {% for product in products %}
-        {% if product.active %}
-        <div class="store-product card d-flex flex-row align-items-center border-info border-2">
-            {% if product.product_image.all %}
-            <a class="link-card-img" href="{% url 'product_app:product' product.slug %}"><img src="{{ product.product_image.all.first.image.url }}"
-                class="own-card-img card-img-top" alt="image main of product"></a>
-            {% else %}
-            <a class="link-card-img" href="{% url 'product_app:product' product.slug %}"><img class="own-card-img" 
-                src="{% static 'img/empty-product.svg' %}" alt="podruct without image"></a>
-            {% endif %}
-            <div class="card-body p-2">
-                <a class="link-title-product" href="{% url 'product_app:product' product.slug %}">{{ product.name }}</a>
-                <p class="card-subtitle"><strong>${{ product.price }}</strong></p>
-                {% if product.stock == True and product.amount_stock > 0 %}
-                <p class="stock-store">{% blocktrans with amount_stock=product.amount_stock %}{{ amount_stock }} left in stock{% endblocktrans %}</p>
-                <form method="post" action="{% url 'cart_app:add_cart_store' product.id %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn-add-cart btn btn-primary" type="submit">{% trans 'Add to cart' %}</button></form>
-                {% elif product.stock == True and product.amount_stock == None %}
-                <p class="stock-store">{% trans 'In stock' %}</p>
-                <form method="post" action="{% url 'cart_app:add_cart_store' product.id %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}"><button class="btn-add-cart btn btn-primary" type="submit">{% trans 'Add to cart' %}</button></form>
-                {% else %}
-                <p class="out-of-stock">{% trans 'Out of stock' %}</p>
-                <button class="btn-add-cart btn btn-secondary disabled">{% trans 'Out of stock' %}</button>
-                {% endif %}
-            </div>
-            <div class="loader-add-to-cart">
-                <img src="{% static 'img/load-cart.gif' %}" alt="load-cart">
-            </div>
+    <section class="ks-catalog-results" aria-label="{% trans 'Products' %}">
+      {% if products %}
+        <div class="ks-catalog-count">{% blocktrans count count=page_obj.paginator.count %}{{ count }} product{% plural %}{{ count }} products{% endblocktrans %}</div>
+        <div class="ks-product-grid">
+          {% for product in products %}{% include 'includes/product-card.html' %}{% endfor %}
         </div>
+      {% else %}
+        {% if search_term %}
+          {% trans 'No products found' as empty_title %}
+          {% blocktrans with term=search_term asvar empty_message %}No products match “{{ term }}”. Try another search or browse the full catalog.{% endblocktrans %}
+        {% else %}
+          {% trans 'The catalog is empty' as empty_title %}
+          {% trans 'There are no products available right now. Please check back later.' as empty_message %}
         {% endif %}
-        {% endfor %}
-
-        <!--Pagination of store-->
-        <div class="d-flex justify-content-center mb-3">
-            <span class="step-links">
-                {% if page_obj.has_previous and page_obj.number > 0 %}
-                    <a class="link-page" href="?kword={{ request.GET.kword }}&page=1">1</a>
-                    <a class="link-page" href="?kword={{ request.GET.kword }}&page={{ page_obj.previous_page_number }}">&laquo;</a>
-                {% endif %}
-                
-                {% if page_obj.number > 0 %}
-                <span class="current-pages">
-                    {% blocktrans with current_page=page_obj.number num_pages=page_obj.paginator.num_pages %}Page {{ current_page }} of {{ num_pages }}{% endblocktrans %}
-                </span>
-                {% else %}
-                <span class="current-pages">
-                    {% trans 'Page 1 of 1' %}
-                </span>
-                {% endif %}
-        
-                {% if page_obj.has_next and page_obj.number > 0 %}
-                    <a class="link-page" href="?kword={{ request.GET.kword }}&page={{ page_obj.next_page_number }}">&raquo;</a>
-                    <a class="link-page" href="?kword={{ request.GET.kword }}&page={{ page_obj.paginator.num_pages }}">{{ page_obj.paginator.num_pages }}</a>
-                {% endif %}
-            </span>
-        </div>
-    </div>
-</div>
-
+        {% url 'product_app:store' as empty_link %}
+        {% include 'includes/empty-state.html' %}
+      {% endif %}
+      {% if page_obj.has_other_pages %}
+        <nav class="ks-pagination" aria-label="{% trans 'Product pages' %}">
+          {% if page_obj.has_previous %}
+            <a href="?kword={{ search_term|urlencode }}&page={{ page_obj.previous_page_number }}" rel="prev">{% trans 'Previous' %}</a>
+          {% endif %}
+          <span>{% blocktrans with current_page=page_obj.number num_pages=page_obj.paginator.num_pages %}Page {{ current_page }} of {{ num_pages }}{% endblocktrans %}</span>
+          {% if page_obj.has_next %}
+            <a href="?kword={{ search_term|urlencode }}&page={{ page_obj.next_page_number }}" rel="next">{% trans 'Next' %}</a>
+          {% endif %}
+        </nav>
+      {% endif %}
+    </section>
+  </div>
+</main>
 <script src="{% static 'js/store.js' %}"></script>
 <script src="{% static 'js/store-sidebar.js' %}"></script>
-
 {% include 'includes/footer.html' %}
 {% endblock content %}

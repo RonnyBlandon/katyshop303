@@ -1,142 +1,17 @@
-/* Here are all the styles of the store pages */
-
-/* bootstrap classes */
-.card-subtitle {
-    display: inline;
-    font-size: 1.25rem;
-    color: #0a0;
-}
-.page-link {
-    padding: 0.5rem 0.75rem;
-    font-size: 1rem;
-}
-
-/* own classes */
-.box-store {
-    min-height: 72vh;
-}
-.title-category {
-    padding: 0.2rem 0rem;
-    background-color: #00d;
-    color: #fff;
-    text-align: center;
-}
-
-.link-card-img {
-    width: fit-content;
-}
-.own-card-img {
-    min-width: 6.375rem;
-    max-width: 6.375rem;
-    height: 6.375rem;
-    object-fit: contain;
-}
-.own-card-img:active {
-    outline: 0.08rem solid #00f;
-}
-.link-title-product {
-    display: block;
-    color: #000;
-    font-size: 0.9375rem;
-    font-weight: 600;
-    text-decoration: none;
-}
-.link-title-product:hover {
-    color: #00f;
-}
-.link-title-product:active {
-    color: #00f;
-    text-decoration: underline;
-}
-.stock-store, .out-of-stock {
-    display: inline;
-    margin-left: 0.2rem;
-    font-size: 0.8125rem;
-    color: #0b0;
-}
-.out-of-stock {
-    color: #f00;
-}
-.btn-add-cart {
-    padding: 0.2rem 0.4rem;
-}
-/* loading to cart */
-.loader-add-to-cart {
-    display: none;
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: 0;
-    right: 0;
-    width: 100%;
-    height: 100%;
-    background-color: #0009;
-}
-.loader-add-to-cart img {
-    display: block;
-    width: 25%;
-    margin: auto;
-}
-
-/* Pagination of store */
-.link-page {
-    margin: 0rem 0.15rem;
-    padding: 0.3rem 0.5rem;
-    text-decoration: none;
-    border: 0.05rem solid #00f;
-    border-radius: 0.8rem;
-    cursor: pointer;
-}
-.link-page:active {
-    background-color: #00f;
-    color: #fff;
-}
-.current-pages {
-    margin: 0rem 0.3rem;
-    padding: 0.3rem;
-    background-color: #00f;
-    color: #fff;
-    border-radius: 0.8rem;
-}
-
-@media screen and (min-width: 576px) {
-    /* own classes */
-    .btn-add-cart {
-        display: block;
-        margin-right: 70%;
-    }
-}
-
-@media screen and (min-width: 768px) {
-    /* own classes */
-    .own-card-img {
-        min-width: 8rem;
-        height: 8rem;
-    }
-    .btn-add-cart {
-        margin-right: 55%;
-    }
-}
-
-@media screen and (min-width: 1024px) {
-    /* bootstrap classes */
-    .card-subtitle {
-        font-size: 1.5rem;
-    }
-
-    /* own classes */
-    .own-card-img {
-        width: 10rem;
-        height: 10rem;
-    }
-    .link-title-product {
-        font-size: 1.2rem;
-    }
-    .stock-store, .out-of-stock {
-        font-size: 1rem;
-    }
-    .btn-add-cart {
-        margin-top: 0.2rem;
-        margin-right: 68%;
-    }
-}
+.ks-catalog { min-height: 70vh; padding-block: clamp(2rem, 4vw, 3.5rem) 4rem; }
+.ks-catalog-intro { margin-bottom: 2rem; }
+.ks-catalog-intro .ks-eyebrow { margin: 0 0 .45rem; }
+.ks-catalog-intro .ks-section-copy { max-width: 40rem; }
+.ks-catalog-back { display: inline-block; margin-top: 1rem; font-weight: 700; text-decoration: none; }
+.ks-catalog-back:hover { text-decoration: underline; }
+.ks-catalog-layout { display: grid; grid-template-columns: 235px minmax(0, 1fr); align-items: start; gap: clamp(1.5rem, 3vw, 2.5rem); }
+.ks-catalog-results { min-width: 0; }
+.ks-catalog-count { margin: 0 0 .85rem; color: var(--ks-muted); font-size: .88rem; font-weight: 600; }
+.ks-catalog .ks-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.ks-pagination { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .6rem; margin-top: 2rem; }
+.ks-pagination a, .ks-pagination span { display: inline-flex; min-height: 42px; align-items: center; padding: .5rem .8rem; border: 1px solid var(--ks-border); border-radius: 9px; background: #fff; color: var(--ks-primary-dark); font-weight: 650; text-decoration: none; }
+.ks-pagination a:hover { border-color: var(--ks-primary); background: var(--ks-primary-soft); }
+.ks-pagination span { background: var(--ks-primary-dark); color: #fff; }
+@media (max-width: 1120px) { .ks-catalog .ks-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 900px) { .ks-catalog-layout { grid-template-columns: 1fr; gap: 1.25rem; } }
+@media (max-width: 520px) { .ks-catalog-intro { margin-bottom: 1.25rem; } }

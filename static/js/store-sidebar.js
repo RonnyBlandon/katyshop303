@@ -1,35 +1,25 @@
-/* We show and hide the dropdown menu of categories */
+(() => {
+  const filter = document.querySelector('.ks-category-filter');
+  const input = document.querySelector('.ks-category-search');
+  if (!filter || !input) return;
 
-const dropdownMenu = document.querySelector('.dropdown-categories');
-const dropdownToggle = document.querySelector('.dropdown-toggle');
+  const mobile = window.matchMedia('(max-width: 900px)');
+  if (mobile.matches) filter.open = false;
+  mobile.addEventListener('change', (event) => { filter.open = !event.matches; });
+  filter.querySelector('summary')?.addEventListener('click', (event) => {
+    if (!mobile.matches) event.preventDefault();
+  });
 
-dropdownToggle.addEventListener('click', () => {
-	dropdownMenu.classList.toggle('show');
-});
-
-window.addEventListener('click', (event) => {
-	if (!dropdownToggle.contains(event.target) && !dropdownMenu.contains(event.target)) {
-		dropdownMenu.classList.remove('show');
-	}
-});
-
-/* search engine by category */
-const searchInputs = document.querySelectorAll('.search-category-movil, .search-category-desktop');
-const categoryLists = document.querySelectorAll('.dropdown-categories li, .list-category li');
-
-searchInputs.forEach(function (searchInput) {
-	searchInput.addEventListener('keyup', function (event) {
-		const searchTerm = event.target.value.toLowerCase();
-
-		categoryLists.forEach(function (category) {
-			const categoryName = category.textContent.toLowerCase();
-
-			if (categoryName.includes(searchTerm)) {
-				category.style.display = 'block';
-			} else {
-				category.style.display = 'none';
-			}
-		});
-	});
-});
-
+  const categories = [...filter.querySelectorAll('.ks-category-list-items li')];
+  const noMatch = filter.querySelector('.ks-category-no-match');
+  input.addEventListener('input', () => {
+    const term = input.value.trim().toLocaleLowerCase();
+    let visible = 0;
+    for (const item of categories) {
+      const match = item.textContent.toLocaleLowerCase().includes(term);
+      item.hidden = !match;
+      if (match) visible++;
+    }
+    if (noMatch) noMatch.hidden = visible !== 0;
+  });
+})();

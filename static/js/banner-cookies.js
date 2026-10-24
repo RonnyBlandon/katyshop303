@@ -1,59 +1,27 @@
-const buttonAcceptCookies = document.getElementById('btn-accept-cookies');
-const backgroundCookies = document.getElementById('background-cookies');
-const bannerCookies = document.getElementById('banner-cookies');
-const arrowHide = document.querySelector('.arrow-hide');
+(() => {
+  const background = document.getElementById('background-cookies');
+  const banner = document.getElementById('banner-cookies');
+  const accept = document.getElementById('btn-accept-cookies');
+  const minimize = banner?.querySelector('.arrow-hide');
+  if (!background || !banner || !accept || !minimize) return;
 
-// Cookie acceptance logic
-dataLayer = [];
+  window.dataLayer = window.dataLayer || [];
+  if (localStorage.getItem('cookies-accepted')) {
+    window.dataLayer.push({event: 'cookies-accepted'});
+  } else {
+    background.classList.add('active');
+  }
 
-if(!localStorage.getItem('cookies-accepted')){
-	backgroundCookies.classList.add('active');
-} else {
-	dataLayer.push({'event': 'cookies-accepted'});
-}
+  accept.addEventListener('click', () => {
+    localStorage.setItem('cookies-accepted', 'true');
+    background.classList.remove('active');
+    window.dataLayer.push({event: 'cookies-accepted'});
+  });
 
-buttonAcceptCookies.addEventListener('click', () => {
-	backgroundCookies.classList.remove('active');
-
-	localStorage.setItem('cookies-accepted', true);
-
-	dataLayer.push({'event': 'cookies-accepted'});
-});
-
-
-// Hide the content of the cookie notice for better visibility on the page
-arrowHide.addEventListener('click', () => {
-	if (bannerCookies.classList.contains('hidden')) {
-		bannerCookies.childNodes.forEach(function (currentValue) {
-			// since some nodeChilds do not have the style attribute we use an if
-			if (currentValue.style) {
-				// Only the images are visible, the rest is hidden
-				if (currentValue.tagName != 'IMG') {
-					currentValue.style.display = 'block';
-				};
-				if (currentValue.classList.contains('arrow-hide')) {
-					currentValue.style.rotate = '0deg';
-				};
-			};
-		});
-		bannerCookies.style.padding = '1.2em';
-		bannerCookies.style.paddingTop = '3.75em';
-		bannerCookies.classList.remove('hidden');
-		
-	} else {
-		bannerCookies.childNodes.forEach(function (currentValue) {
-			// since some nodeChilds do not have the style attribute we use an if
-			if (currentValue.style) {
-				// Only the images are visible, the rest is hidden
-				if (currentValue.tagName != 'IMG') {
-					currentValue.style.display = 'none';
-				};
-				if (currentValue.classList.contains('arrow-hide')) {
-					currentValue.style.rotate = '180deg';
-				};
-			};
-		});
-		bannerCookies.style.padding = '1em';
-		bannerCookies.classList.add('hidden');
-	}
-});	
+  minimize.addEventListener('click', () => {
+    const collapsed = banner.classList.toggle('is-minimized');
+    minimize.setAttribute('aria-expanded', String(!collapsed));
+    minimize.setAttribute('aria-label', collapsed
+      ? minimize.dataset.expandLabel : minimize.dataset.minimizeLabel);
+  });
+})();

@@ -1,40 +1,13 @@
-/* Here are all the styles of the store sidebar pages */
-
-/* bootstrap classes */
-.dropdown-menu {
-    right: 0;
-}
-
-/* own classes */
-/* sidebar of store */
-.box-sidebar {
-    background-color: #0d0;
-    text-align: right;
-    border-top: 0.125rem solid #000;
-    border-bottom: 0.125rem solid #000;
-}
-.btn-dropdown {
-    margin: 0.3rem 0rem;
-}
-.store-sidebar {
-    display: none;
-}
-.store-sidebar li{
-    font-size: 0.875rem;
-}
-.title-sidebar {
-    font-size: 1.75rem;
-}
-
-@media screen and (min-width: 768px) {
-    /* own classes */
-    .box-sidebar {
-        border-radius: 1rem;
-    } 
-    .btn-dropdown {
-        display: none;
-    }
-    .store-sidebar {
-        display: block;
-    }
-}
+.ks-category-filter { overflow: hidden; border: 1px solid var(--ks-border); border-radius: var(--ks-radius); background: #fff; }
+.ks-category-filter summary { display: flex; align-items: center; justify-content: space-between; gap: .5rem; padding: 1rem 1.1rem; color: var(--ks-text); font-size: 1rem; font-weight: 750; cursor: pointer; list-style: none; }
+.ks-category-filter summary::-webkit-details-marker { display: none; }
+.ks-category-filter summary span { font-size: 1.35rem; }
+.ks-category-filter[open] summary span { transform: rotate(180deg); }
+.ks-category-filter-body { padding: 0 1rem 1rem; }
+.ks-category-search { width: 100%; min-height: 42px; padding: .5rem .7rem; border: 1px solid #b9c7dd; border-radius: 9px; color: var(--ks-text); }
+.ks-category-list-items { max-height: 400px; overflow: auto; margin: .8rem 0 0; padding: 0; list-style: none; }
+.ks-category-list-items li + li { margin-top: .1rem; }
+.ks-category-list-items a { display: block; padding: .65rem .7rem; border-radius: 8px; color: var(--ks-muted); font-size: .93rem; text-decoration: none; }
+.ks-category-list-items a:hover, .ks-category-list-items a[aria-current="page"] { background: var(--ks-primary-soft); color: var(--ks-primary-dark); }
+.ks-category-no-match { margin: .75rem 0 0; color: var(--ks-muted); font-size: .9rem; }
+@media (min-width: 901px) { .ks-category-filter summary { cursor: default; } .ks-category-filter summary span { display: none; } }

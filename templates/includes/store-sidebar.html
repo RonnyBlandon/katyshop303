@@ -1,31 +1,16 @@
-{% load static %}
 {% load i18n %}
-<!--Store Side Bar-->
-
-<div class="box-sidebar bg-info container-fluid col-md-4 col-lg-3 my-md-3">
-    <!--Sidebar in mobile-->
-    <div class="btn-dropdown dropdown">
-        <button class="btn btn-primary dropdown-toggle" type="button">{% trans 'Categories' %}</button>
-        <ul class="dropdown-categories dropdown-menu">
-            <form class="d-flex px-2" role="search"> {% csrf_token %}
-				<input class="search-category-movil form-control" type="search" placeholder="{% trans 'Search by category' %}" aria-label="Search">
-			</form>
-            {% for category in categories %}
-            <li><a class="dropdown-item" href="{% url 'product_app:category' category.slug %}">{{ category.name }}</a></li>
-            {% endfor %}
-        </ul>
+<aside class="ks-catalog-sidebar" aria-label="{% trans 'Categories' %}">
+  <details class="ks-category-filter" open>
+    <summary>{% trans 'Categories' %}<span aria-hidden="true">⌄</span></summary>
+    <div class="ks-category-filter-body">
+      <label class="visually-hidden" for="category-search">{% trans 'Search by category' %}</label>
+      <input id="category-search" class="ks-category-search" type="search" placeholder="{% trans 'Search by category' %}">
+      <ul class="ks-category-list-items">
+        {% for category in categories %}
+          <li><a href="{% url 'product_app:category' category.slug %}"{% if category.pk == current_category.pk %} aria-current="page"{% endif %}>{{ category.name }}</a></li>
+        {% endfor %}
+      </ul>
+      <p class="ks-category-no-match" hidden>{% trans 'No matching categories.' %}</p>
     </div>
-
-    <!--Sidebar in tablets and desktop-->
-    <nav class="store-sidebar overflow-auto">
-        <h3 class="title-sidebar text-center">{% trans 'Categories' %}</h3>
-        <ul class="list-category list-group mb-2 text-start">
-            <form class="d-flex px-2" role="search"> {% csrf_token %}
-				<input class="search-category-desktop form-control mb-3" type="search" placeholder="{% trans 'Search by category' %}" aria-label="Search">
-			</form>
-            {% for category in categories %}
-            <li><a class="list-group-item" href="{% url 'product_app:category' category.slug %}">{{ category.name }}</a></li>
-            {% endfor %}
-        </ul>
-    </nav>
-</div>  
+  </details>
+</aside>

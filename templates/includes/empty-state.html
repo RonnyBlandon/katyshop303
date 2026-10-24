@@ -1,0 +1,7 @@
+{% load i18n %}
+<div class="ks-empty-state" role="status">
+  <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="27" cy="27" r="17"/><path d="m40 40 14 14M17 27h20"/></svg>
+  <h2>{{ empty_title }}</h2>
+  <p>{{ empty_message }}</p>
+  <a class="ks-button ks-button--primary" href="{{ empty_link }}">{% trans 'Browse all products' %}</a>
+</div>

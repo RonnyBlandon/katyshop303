@@ -1,117 +1,101 @@
-{% load static %}
-{% load i18n %}
+{% load static i18n %}
+<header class="ks-site-header">
+  <div class="ks-header-main ks-container">
+    <a class="navbar-logo" href="{% url 'home_app:home' %}" aria-label="KatyShop303 — {% trans 'Start' %}">
+      <img src="{% static 'img/logo.png' %}" alt="KatyShop303" width="428" height="227">
+    </a>
+    <form class="ks-search" method="get" action="{% url 'product_app:store' %}" role="search">
+      <label class="visually-hidden" for="kword">{% trans 'Search product' %}</label>
+      <input id="kword" name="kword" type="search" value="{{ request.GET.kword|default:'' }}" placeholder="{% trans 'Search product' %}" autocomplete="off">
+      <button type="submit" aria-label="{% trans 'Search' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 5 5"/></svg>
+        <span>{% trans 'Search' %}</span>
+      </button>
+    </form>
+    <div class="ks-header-actions">
+      {% if user.is_authenticated %}
+        <a class="ks-header-action ks-account" href="{% url 'user_app:user_orders' %}" id="my-account" aria-label="{% trans 'My account' %}">
+      {% else %}
+        <a class="ks-header-action ks-account" href="{% url 'user_app:user_login' %}" id="my-account" aria-label="{% trans 'My account' %}">
+      {% endif %}
+          <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"/><path d="M4.5 21v-1.5a7.5 7.5 0 0 1 15 0V21"/></svg>
+          <span>{% trans 'My account' %}</span>
+        </a>
+      <button class="ks-header-action cart" type="button" aria-controls="mini-cart" aria-expanded="false" aria-label="{% trans 'Cart' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h2l2.1 11h12.8L21 7H5"/><circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/></svg>
+        <span>{% trans 'Cart' %}</span>
+        <span class="quantity-items" aria-label="{% trans 'Items in cart' %}">{{ quantity_items|default:0 }}</span>
+      </button>
+      <button class="ks-menu-toggle" type="button" aria-controls="ks-primary-nav" aria-expanded="false" aria-label="{% trans 'Open menu' %}">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+      </button>
+    </div>
+  </div>
+  <nav class="ks-nav" aria-label="{% trans 'Main navigation' %}">
+    <div class="ks-container ks-nav-links" id="ks-primary-nav">
+      <a id="start" href="{% url 'home_app:home' %}">{% trans 'Start' %}</a>
+      <a id="store" href="{% url 'product_app:store' %}">{% trans 'Shop' %}</a>
+      <a id="contact" href="{% url 'home_app:contact' %}">{% trans 'Contact' %}</a>
+      <a id="points-rules" href="{% url 'home_app:points_rules' %}">{% trans 'Points rules' %}</a>
+    </div>
+  </nav>
+</header>
 
-<!--Main-menu-->
-
-<nav class="menu navbar navbar-expand-lg bg-body-tertiary">
-	<div class="container-fluid">
-		<a class="navbar-logo me-4" href="{% url 'home_app:home' %}"><img src="{% static 'img/logo.png' %}"
-				alt="Logo"></a>
-		<button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#navbarSupportedContent"
-			aria-controls="navbarSupportedContent" aria-expanded="false" aria-label="Toggle navigation">
-			<span class="navbar-toggler-icon"></span>
-		</button>
-		<div class="collapse navbar-collapse" id="navbarSupportedContent">
-			<ul class="nav nav-pills me-auto mb-2 mb-lg-0">
-				<li class="nav-item m-1">
-					<a class="menu-page1 nav-link" id="start" aria-current="page"
-						href="{% url 'home_app:home' %}">{% trans 'Start' %}</a>
-				</li>
-				<li class="nav-item m-1">
-					<a class="menu-page2 nav-link" id="store" href="{% url 'product_app:store' %}">{% trans 'Shop' %}</a>
-				</li>
-				<li class="nav-item m-1">
-					<a class="menu-page3 nav-link" id="contact" href="{% url 'home_app:contact' %}">{% trans 'Contact' %}</a>
-				</li>
-
-				{% if not user.is_anonymous %}
-				<li class="nav-item m-1">
-					<a class="nav-link" id="my-account" href="{% url 'user_app:user_orders' %}">{% trans 'My account' %}</a>
-				</li>
-				{% else %}
-				<li class="nav-item m-1">
-					<a class="nav-link" id="my-account" href="{% url 'user_app:user_login' %}">{% trans 'My account' %}</a>
-				</li>
-				{% endif %}
-
-				<li class="nav-item m-1">
-					<a class="nav-link" id="points-rules" href="{% url 'home_app:points_rules' %}">{% trans 'Points rules' %}</a>
-				</li>
-				<li class="nav-item m-1">
-					<a class="cart nav-link position-relative" href="{% url 'cart_app:cart' %}">
-						<img class="cart-shopping" src="{% static 'img/cart_shopping.svg' %}" alt="cart">
-						<span class="quantity-items position-absolute top-0 start-100 translate-middle badge rounded-pill bg-danger">
-							{% if quantity_items > 0 %}
-							{{ quantity_items }}
-							{% else %}
-							0
-							{% endif %}
-						</span>
-					</a>
-				</li>
-			</ul>
-			<form class="d-flex" method="get" action="{% url 'product_app:store' %}" role="search"> {% csrf_token %}
-				<input class="input-search form-control me-2" id="kword" name="kword" type="search" placeholder="{% trans 'Search product' %}" aria-label="Search">
-				<button class="btn-search btn btn-outline-success" type="submit">{% trans 'search' %}</button>
-			</form>
-		</div>
-	</div>
-</nav>
-
-<!--List Cart-->
 <form id="cart-csrf" hidden>{% csrf_token %}</form>
-<div class="container-mini-cart">
-	<div class="box-cart">
-		<div class="d-flex justify-content-center">
-			<h2>{% trans 'Cart' %}</h2>
-			<img class="mini-cart-close position-absolute" src="{% static 'img/x-close2.svg' %}" alt="close cart">
-		</div>
-		<ul>
-			{% if request.user.is_authenticated %}
-			{% for item in cart_items %}
-			<li class="box-cart__li d-flex border-bottom my-1 justify-content-center align-items-center">
-				<a class="link-item" href="{% url 'product_app:product' item.product.slug %}"><img class="img-product-mini-cart"
-					src="{{ item.product.product_image.all.first.image.url }}" alt="product"></a>
-				<div class="box-cart__div">
-					<a class="link-item d-block" href="{% url 'product_app:product' item.product.slug %}">{{ item.product.name }}</a>
-					<span class="text-success">{{ item.amount }} x ${{ item.product.price }}</span>
-				</div>
-				<img class="product-remove" src="{% static 'img/x-circle.svg' %}" data-product-id="{% url 'cart_app:delete_mini_cart' item.product.id %}" alt="product_remove">
-			</li>
-			{% endfor %}
-			{% else %}
-			{% for item in cart_items %}
-			<li class="box-cart__li d-flex border-bottom my-1 justify-content-center align-items-center">
-				<a class="link-item" href="{% url 'product_app:product' item.slug %}"><img class="img-product-mini-cart"
-					src="{{ item.product_image.all.first.image.url }}" alt="product"></a>
-				<div class="box-cart__div">
-					<a class="link-item d-block" href="{% url 'product_app:product' item.slug %}">{{ item.name }}</a>
-					<span class="text-success">{{ item.amount }} x ${{ item.price }}</span>
-				</div>
-				<img class="product-remove" src="{% static 'img/x-circle.svg' %}" data-product-id="{% url 'cart_app:delete_mini_cart' item.id %}" alt="product_remove">
-			</li>
-			{% endfor %}
-			{% endif %}
-		</ul>
-		{% if cart_items %}
-		<p class="subtotal-preview-cart p-3 d-flex justify-content-between align-items-center bg-body-secondary m-0 border-top border-bottom">
-			<strong>SUBTOTAL:</strong>
-			<strong class="cart-preview-subtotal text-success">$ {{ cart_subtotal }}</strong>
-		</p>
-		<div class="btn-cart-or-checkout py-3 d-flex justify-content-around">
-			<a class="view-cart" href="{% url 'cart_app:cart' %}"><strong>{% trans 'VIEW CART' %}</strong></a>
-			{% if request.user.is_authenticated %}
-			<a class="checkout-mini-cart" href="{% url 'order_app:checkout' %}"><strong>{% trans 'CHECKOUT' %}</strong></a>
-			{% else %}
-			<a class="checkout-mini-cart" href="{% url 'user_app:user_login_checkout' %}"><strong>{% trans 'CHECKOUT' %}</strong></a>
-			{% endif %}
-		</div>
-		{% else %}
-		<p class="p-3">{% trans 'There are no products in the cart.' %}</p>
-		{% endif %}
-	</div>
+<div class="container-mini-cart" id="mini-cart" aria-hidden="true">
+  <div class="ks-mini-cart-backdrop"></div>
+  <aside class="box-cart" role="dialog" aria-modal="true" aria-label="{% trans 'Cart preview' %}">
+    <div class="ks-mini-cart-heading">
+      <h2>{% trans 'Cart' %}</h2>
+      <button class="mini-cart-close" type="button" aria-label="{% trans 'Close cart preview' %}">&times;</button>
+    </div>
+    <ul class="ks-mini-cart-list">
+      {% if request.user.is_authenticated %}
+        {% for item in cart_items %}
+          <li class="box-cart__li">
+            <a class="link-item ks-mini-cart-image" href="{% url 'product_app:product' item.product.slug %}">
+              {% with image=item.product.product_image.all.first %}
+                {% if image %}<img class="img-product-mini-cart" src="{{ image.image.url }}" alt="{{ item.product.name }}">{% else %}<img class="img-product-mini-cart" src="{% static 'img/empty-product.svg' %}" alt="">{% endif %}
+              {% endwith %}
+            </a>
+            <div class="box-cart__div">
+              <a class="link-item" href="{% url 'product_app:product' item.product.slug %}">{{ item.product.name }}</a>
+              <span>{{ item.amount }} × ${{ item.product.price }}</span>
+            </div>
+            <button class="product-remove" type="button" data-product-id="{% url 'cart_app:delete_mini_cart' item.product.id %}" aria-label="{% blocktrans with name=item.product.name %}Remove {{ name }} from cart{% endblocktrans %}">&times;</button>
+          </li>
+        {% endfor %}
+      {% else %}
+        {% for item in cart_items %}
+          <li class="box-cart__li">
+            <a class="link-item ks-mini-cart-image" href="{% url 'product_app:product' item.slug %}">
+              {% with image=item.product_image.all.first %}
+                {% if image %}<img class="img-product-mini-cart" src="{{ image.image.url }}" alt="{{ item.name }}">{% else %}<img class="img-product-mini-cart" src="{% static 'img/empty-product.svg' %}" alt="">{% endif %}
+              {% endwith %}
+            </a>
+            <div class="box-cart__div">
+              <a class="link-item" href="{% url 'product_app:product' item.slug %}">{{ item.name }}</a>
+              <span>{{ item.amount }} × ${{ item.price }}</span>
+            </div>
+            <button class="product-remove" type="button" data-product-id="{% url 'cart_app:delete_mini_cart' item.id %}" aria-label="{% blocktrans with name=item.name %}Remove {{ name }} from cart{% endblocktrans %}">&times;</button>
+          </li>
+        {% endfor %}
+      {% endif %}
+    </ul>
+    {% if cart_items %}
+      <div class="ks-mini-cart-subtotal"><strong>{% trans 'Subtotal' %}</strong><strong>$<span class="cart-preview-subtotal">{{ cart_subtotal }}</span></strong></div>
+      <div class="btn-cart-or-checkout">
+        <a class="view-cart ks-button ks-button--outline" href="{% url 'cart_app:cart' %}">{% trans 'VIEW CART' %}</a>
+        {% if request.user.is_authenticated %}
+          <a class="checkout-mini-cart ks-button ks-button--primary" href="{% url 'order_app:checkout' %}">{% trans 'CHECKOUT' %}</a>
+        {% else %}
+          <a class="checkout-mini-cart ks-button ks-button--primary" href="{% url 'user_app:user_login_checkout' %}">{% trans 'CHECKOUT' %}</a>
+        {% endif %}
+      </div>
+    {% else %}
+      <p class="ks-mini-cart-empty">{% trans 'There are no products in the cart.' %}</p>
+      <a class="ks-button ks-button--primary ks-mini-cart-shop" href="{% url 'product_app:store' %}">{% trans 'Shop' %}</a>
+    {% endif %}
+  </aside>
 </div>
-
-
-<script src="{% static 'js/bootstrap_js/bootstrap.js' %}"></script>
 <script src="{% static 'js/header.js' %}"></script>

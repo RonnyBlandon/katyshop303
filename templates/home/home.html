@@ -1,76 +1,72 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load i18n %}
-
-{% block title %} home {% endblock title %}
-
-{% block css %} {% static 'css/home.css' %} {% endblock css %}
-
+{% load static i18n %}
+{% block title %}{% trans 'KatyShop303 — Discover products' %}{% endblock title %}
+{% block css %}{% static 'css/home.css' %}{% endblock css %}
 {% block content %}
 {% include 'includes/header.html' %}
+<main id="main-content">
+  <section class="ks-home-hero">
+    <div class="ks-container ks-hero-grid">
+      <div class="ks-hero-copy">
+        <p class="ks-eyebrow">KatyShop303</p>
+        <h1>{% trans 'Find something made for you.' %}</h1>
+        <p>{% trans 'Explore the catalog, compare products and choose at your own pace.' %}</p>
+        <div class="ks-hero-actions">
+          <a class="ks-button ks-button--primary" href="{% url 'product_app:store' %}">{% trans 'Explore the shop' %}</a>
+          <a class="ks-button ks-button--outline" href="{% url 'home_app:points_rules' %}">{% trans 'How points work' %}</a>
+        </div>
+      </div>
+      <div class="ks-hero-visual">
+        {% if featured_products %}
+          {% with first=featured_products.0 %}
+            <a href="{% url 'product_app:product' first.slug %}" class="ks-hero-product">
+              {% with image=first.product_image.all.first %}
+                {% if image %}<img src="{{ image.image.url }}" alt="{{ first.name }}">{% else %}<img src="{% static 'img/empty-product.svg' %}" alt="" >{% endif %}
+              {% endwith %}
+              <span class="ks-hero-product-name">{{ first.name }}</span>
+              <strong>${{ first.price }}</strong>
+            </a>
+          {% endwith %}
+        {% else %}
+          <div class="ks-hero-brand"><img src="{% static 'img/logo.png' %}" alt="KatyShop303"></div>
+        {% endif %}
+      </div>
+    </div>
+  </section>
 
-<div class="box-carousel">
-	<div id="carouselExampleInterval" class="carousel container-fluid col-lg-10 carousel-fade slide"
-		data-bs-ride="carousel">
-		<div class="carousel-indicators">
-			<button type="button" data-bs-target="#carouselExampleInterval" data-bs-slide-to="0" class="active"
-				aria-current="true" aria-label="Slide 1"></button>
-			<button type="button" data-bs-target="#carouselExampleInterval" data-bs-slide-to="1"
-				aria-label="Slide 2"></button>
-		</div>
-		<div class="carousel-inner">
-			<div class="carousel-item active" data-bs-interval="4000">
-				<img src="{% static 'img/pretty-girl.jpg' %}" class="d-block w-100" alt="pretty-girl">
-				<div class="carousel-caption">
-					<h5>{% trans 'Earn points with KatySop303' %}</h5>
-					<p>{% trans 'Redeem them later for discounts on your future purchases.' %}</p>
-					<a href="{% url 'home_app:points_rules' %}">{% trans 'Points Rules' %}</a>
-				</div>
-			</div>
-			<div class="carousel-item" data-bs-interval="4000">
-				<img src="{% static 'img/products-publish.png' %}" class="d-block w-100" alt="products-publish">
-				<div class="carousel-caption d-md-block">
-					<h5 class="color">{% trans 'Improve your immune system' %}</h5>
-					<a href="{% url 'home_app:home' %}">{% trans 'Go shopping' %}</a>
-				</div>
-			</div>
-		</div>
-		<button class="carousel-control-prev" type="button" data-bs-target="#carouselExampleInterval"
-			data-bs-slide="prev">
-			<span class="carousel-control-prev-icon" aria-hidden="true"></span>
-			<span class="visually-hidden">Previous</span>
-		</button>
-		<button class="carousel-control-next" type="button" data-bs-target="#carouselExampleInterval"
-			data-bs-slide="next">
-			<span class="carousel-control-next-icon" aria-hidden="true"></span>
-			<span class="visually-hidden">Next</span>
-		</button>
-	</div>
-</div>
+  {% if featured_categories %}
+  <section class="ks-home-categories ks-container" aria-labelledby="home-categories">
+    <div class="ks-section-heading">
+      <div><p class="ks-eyebrow">{% trans 'Browse' %}</p><h2 class="ks-section-title" id="home-categories">{% trans 'Explore by category' %}</h2></div>
+      <a href="{% url 'product_app:store' %}">{% trans 'View all products' %} <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="ks-category-list">
+      {% for category in featured_categories %}
+        <a href="{% url 'product_app:category' category.slug %}">{{ category.name }} <span aria-hidden="true">→</span></a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
 
-<div class="box-cards">
-	<div class="card">
-		<img src="{% static 'img/padlock.png' %}" class="card-img-top" alt="padlock">
-		<div class="card-body">
-			<h5 class="card-title">{% trans 'Secure online shopping' %}</h5>
-			<p class="card-text">{% trans 'Your data and transactions are safe with us, our entire website is encrypted with SSL security certificate.' %}</p>
-		</div>
-	</div>
-	<div class="card"">
-		<img src="{% static 'img/package-delivery.png' %}" class="card-img-top" alt="package-delivery">
-		<div class="card-body">
-			<h5 class="card-title">{% trans 'Free shipping on all products' %}</h5>
-			<p class="card-text">{% trans "At Katy Shop 303 we know that you don't like shipping costs, and that's why you we ship free." %}</p>
-		</div>
-	</div>
-	<div class="card">
-		<img src="{% static 'img/alarm.png' %}" class="card-img-top" alt="alarm">
-		<div class="card-body">
-			<h5 class="card-title">{% trans 'Shipments between 3/7 days' %}</h5>
-			<p class="card-text">{% trans 'Place your order and receive it comfortably at home in less than a week.' %}</p>
-		</div>
-	</div>
-</div>
-
+  <section class="ks-home-featured ks-container" aria-labelledby="home-featured">
+    <div class="ks-section-heading">
+      <div><p class="ks-eyebrow">{% trans 'From our catalog' %}</p><h2 class="ks-section-title" id="home-featured">{% trans 'Products to discover' %}</h2></div>
+      <a href="{% url 'product_app:store' %}">{% trans 'View all products' %} <span aria-hidden="true">→</span></a>
+    </div>
+    {% if featured_products %}
+      <div class="ks-product-grid">
+        {% for product in featured_products %}
+          {% include 'includes/product-card.html' %}
+        {% endfor %}
+      </div>
+    {% else %}
+      {% trans 'The catalog is being prepared.' as empty_title %}
+      {% trans 'There are no products available right now. Please check back later.' as empty_message %}
+      {% url 'product_app:store' as empty_link %}
+      {% include 'includes/empty-state.html' %}
+    {% endif %}
+  </section>
+</main>
+<script src="{% static 'js/store.js' %}"></script>
 {% include 'includes/footer.html' %}
 {% endblock content %}

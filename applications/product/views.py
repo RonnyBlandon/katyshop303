@@ -12,16 +12,18 @@ class StoreView(ListView):
     ordering = '-modified'
 
     def get_queryset(self):
-        # Get search string from session variable
-        kword = self.request.GET.get("kword")
+        kword = (self.request.GET.get("kword") or '').strip()
         products = Product.objects.search_product_trgm(kword)
         if products is None:
-            return Product.objects.all().order_by('-created')
+            if kword:
+                return Product.objects.none()
+            return Product.objects.filter(active=True).order_by('-created')
         return products
 
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['categories'] = Category.objects.all()
+        context['search_term'] = (self.request.GET.get('kword') or '').strip()
         return context
 
 
@@ -49,4 +51,5 @@ class CategoryView(DetailView):
         page = self.request.GET.get('page')
         context['products'] = paginator.get_page(page)
         context['categories'] = Category.objects.all()
+        context['current_category'] = self.object
         return context

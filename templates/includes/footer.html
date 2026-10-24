@@ -1,37 +1,38 @@
-{% load static %}
-{% load i18n %}
-
-<!--Footer-->
-
-<div class="box-footer">
-    <footer class="footer">
-        <a class="footer__link" href="{% url 'home_app:privacy_policy' %}">{% trans 'Privacy Policy' %}</a>
-        <a class="footer__link" href="{% url 'home_app:terms' %}">{% trans 'Terms and Conditions' %}</a>
-        <div class="box-language">
-            <h5 class="pb-1">{% trans 'Lenguage' %}:</h5>
-            <form id="languageForm" action="{% url 'set_language' %}" method="post">{% csrf_token %}
-                <input name="next" type="hidden" value="{{ redirect_to }}">
-                <select id="languageSelect" name="language">
-                    {% get_current_language as LANGUAGE_CODE %}
-                    {% get_available_languages as LANGUAGES %}
-                    {% get_language_info_list for LANGUAGES as languages %}
-                    {% for language in languages %}
-                        <option value="{{ language.code }}"{% if language.code == LANGUAGE_CODE %} selected{% endif %}>
-                            {{ language.name_local }}
-                        </option>
-                    {% endfor %}
-                </select>
-            </form>
-        </div>
-        <div class="footer__container">
-            <h5>2026 KatyShop303</h5>
-            <h5>{% trans 'Created by' %} Ronny Blandon</h5>
-            <div class="linkedin">
-                <img src="{% static 'img/Linkedin.svg' %}" alt="Linkedin">
-                <a href="https://www.linkedin.com/in/ronnyblandon/">Linkedin</a>
-            </div>
-        </div>
-    </footer>
-</div>
-
+{% load static i18n %}
+<footer class="box-footer">
+  <div class="footer ks-container">
+    <div class="ks-footer-brand">
+      <img src="{% static 'img/logo.png' %}" alt="KatyShop303" width="428" height="227">
+      <p>{% trans 'Explore our catalog and manage your orders in one place.' %}</p>
+    </div>
+    <nav class="ks-footer-links" aria-label="{% trans 'Footer navigation' %}">
+      <h2>{% trans 'Information' %}</h2>
+      <a class="footer__link" href="{% url 'home_app:contact' %}">{% trans 'Contact' %}</a>
+      <a class="footer__link" href="{% url 'home_app:points_rules' %}">{% trans 'Points rules' %}</a>
+      <a class="footer__link" href="{% url 'home_app:privacy_policy' %}">{% trans 'Privacy Policy' %}</a>
+      <a class="footer__link" href="{% url 'home_app:terms' %}">{% trans 'Terms and Conditions' %}</a>
+    </nav>
+    <div class="box-language">
+      <label for="languageSelect">{% trans 'Language' %}</label>
+      <form id="languageForm" action="{% url 'set_language' %}" method="post">{% csrf_token %}
+        <input name="next" type="hidden" value="{{ request.get_full_path }}">
+        <select id="languageSelect" name="language">
+          {% get_current_language as LANGUAGE_CODE %}
+          {% get_available_languages as LANGUAGES %}
+          {% get_language_info_list for LANGUAGES as languages %}
+          {% for language in languages %}
+            <option value="{{ language.code }}"{% if language.code == LANGUAGE_CODE %} selected{% endif %}>{{ language.name_local }}</option>
+          {% endfor %}
+        </select>
+      </form>
+    </div>
+  </div>
+  <div class="footer__container">
+    <div class="ks-container ks-footer-bottom">
+      <span>© 2026 KatyShop303</span>
+      <span>{% trans 'Created by' %} Ronny Blandon</span>
+      <a href="https://www.linkedin.com/in/ronnyblandon/" rel="noopener noreferrer">LinkedIn</a>
+    </div>
+  </div>
+</footer>
 <script src="{% static 'js/footer.js' %}"></script>
