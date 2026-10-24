@@ -306,6 +306,70 @@ class PaypalReturnTests(TestCase):
         self.provider.resume_order.assert_not_called()
         self.provider.capture_order.assert_not_called()
 
+    def test_processing_page_has_order_context_and_safe_fallback_in_both_languages(self):
+        details_url = reverse('user_app:order_details', args=[self.order.pk])
+        for language, title, fallback in (
+                ('es', 'Procesando tu pago', 'consulta el estado de tu pedido'),
+                ('en', 'Processing your payment', 'check your order status')):
+            with self.subTest(language=language):
+                response = self.client.get(
+                    self.url + '?token=' + self.attempt.external_order_id,
+                    HTTP_ACCEPT_LANGUAGE=language)
+                self.assertContains(response, title)
+                self.assertContains(response, fallback)
+                self.assertContains(response, details_url)
+                self.assertContains(response, '10.00')
+                self.assertContains(response, 'USD')
+                self.assertContains(response, 'css/paypal-flow.css')
+                self.assertNotContains(response, 'Capture approved payment')
+        self.provider.resume_order.assert_not_called()
+        self.provider.capture_order.assert_not_called()
+
+    def test_result_states_keep_financial_claims_distinct_in_both_languages(self):
+        details_url = reverse('user_app:order_details', args=[self.order.pk])
+        for language, pending, review in (
+                ('es', 'Pago pendiente de verificación', 'Pedido en revisión'),
+                ('en', 'Payment verification in progress', 'Order needs review')):
+            with self.subTest(language=language):
+                response = self.client.get(self.result_url, HTTP_ACCEPT_LANGUAGE=language)
+                self.assertContains(response, pending)
+                self.assertContains(response, details_url)
+                self.assertNotContains(response, 'Continue shopping')
+                self.assertNotContains(response, 'Seguir comprando')
+                self.assertNotContains(response, 'Total paid')
+                self.assertNotContains(response, 'Total pagado')
+                self.attempt.status = 'Review'
+                self.attempt.save(update_fields=['status'])
+                response = self.client.get(self.result_url, HTTP_ACCEPT_LANGUAGE=language)
+                self.assertContains(response, review)
+                self.assertContains(response, 'role="alert"')
+                self.assertNotContains(response, 'Purchase confirmed')
+                self.assertNotContains(response, 'Compra confirmada')
+                self.attempt.status = 'Pending'
+                self.attempt.save(update_fields=['status'])
+
+    def test_confirmed_result_shows_server_amount_and_safe_navigation(self):
+        self.post_return()
+        for language, title, paid_label, detail_label in (
+                ('es', '¡Compra confirmada!', 'Total pagado',
+                 'Ver detalles de mi pedido'),
+                ('en', 'Purchase confirmed', 'Total paid',
+                 'View my order details')):
+            with self.subTest(language=language):
+                response = self.client.get(self.result_url, HTTP_ACCEPT_LANGUAGE=language)
+                self.assertContains(response, title)
+                self.assertContains(response, paid_label)
+                self.assertContains(response, detail_label)
+                self.assertContains(response, f'#{self.order.pk}')
+                self.assertContains(response, '10.00')
+                self.assertContains(response, 'USD')
+                self.assertContains(response, reverse('user_app:order_details',
+                                                      args=[self.order.pk]))
+                self.assertContains(response, reverse('product_app:store'))
+                self.assertNotContains(response, self.attempt.external_order_id)
+                self.assertNotContains(response, 'CAPTURE-RETURN-SYNTHETIC')
+        self.provider.capture_order.assert_called_once()
+
     def test_invalid_and_missing_tokens_never_contact_paypal(self):
         for url in (self.url, self.url + '?token=WRONG'):
             self.assertEqual(self.client.get(url).status_code, 400)

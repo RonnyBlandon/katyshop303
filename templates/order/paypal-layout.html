@@ -1,0 +1,16 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block css %}{% static 'css/paypal-flow.css' %}{% endblock css %}
+
+{% block content %}
+<div class="ks-paypal-shell">
+  {% include 'includes/header.html' %}
+  <main class="ks-paypal-main" id="main-content">
+    <div class="ks-paypal-container">
+      {% block paypal_content %}{% endblock paypal_content %}
+    </div>
+  </main>
+  {% include 'includes/footer.html' %}
+</div>
+{% endblock content %}

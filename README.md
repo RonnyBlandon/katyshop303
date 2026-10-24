@@ -129,3 +129,9 @@ Stripe, Google reCAPTCHA en host público y SMTP requieren servicios externos y 
 La tercera compra ficticia PayPal Sandbox autorizada (pedido local #3, USD 15.00) confirmó el retorno actualizado: GET mostró la pantalla de procesamiento, el navegador envió un POST interno con CSRF y recibió «Compra confirmada», sin botón adicional. PayPal Orders v2 informó orden y captura `COMPLETED`; PostgreSQL registró un único intento `Paid`, un evento `paid`, una disminución de inventario y un movimiento de puntos. Repetir solo el GET de retorno no volvió a capturar ni cambió esos registros. El servidor se inició con `--noreload`, se verificó un único proceso en el puerto 8000 y los estáticos respondieron HTTP 200.
 
 El diagnóstico de modernización se conserva como documento local privado y se incluye únicamente en el ZIP de auditoría.
+
+### F-07: presentación del retorno PayPal
+
+Las pantallas de procesamiento, compra confirmada, pago pendiente y pedido en revisión comparten `templates/order/paypal-layout.html`, el resumen del pedido y `static/css/paypal-flow.css`. La interfaz usa los colores del logotipo, un indicador de actividad que respeta `prefers-reduced-motion`, mensajes en español e inglés y enlaces al pedido. «Seguir comprando» aparece solo tras una confirmación. La pantalla de procesamiento conserva el POST automático con CSRF y ofrece un enlace informativo al pedido si no avanza; no contiene un botón manual de captura. La lógica financiera y las rutas no cambiaron.
+
+Se inspeccionaron en navegador los cuatro estados con datos sintéticos, en 360–390, 768 y 1366–1440 px; la hoja CSS respondió HTTP 200. El envío automático se probó en una base PostgreSQL temporal con proveedor simulado, sin contactar servicios de pago. La revisión visual de procesamiento utilizó una vista previa local de la misma plantilla con el envío desactivado solo para mantenerla visible durante la inspección.

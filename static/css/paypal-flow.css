@@ -1,0 +1,299 @@
+.ks-paypal-shell {
+  --ks-paypal-blue: #244f9c;
+  --ks-paypal-blue-dark: #183b78;
+  --ks-paypal-ink: #17243b;
+  --ks-paypal-muted: #526078;
+  --ks-paypal-line: #dce4ef;
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100svh;
+  color: var(--ks-paypal-ink);
+}
+
+.ks-paypal-shell .menu {
+  background: #fff !important;
+  border-bottom: 1px solid var(--ks-paypal-line);
+}
+
+.ks-paypal-shell .menu .nav-link {
+  color: var(--ks-paypal-blue-dark);
+}
+
+.ks-paypal-shell .menu .nav-link:hover {
+  color: var(--ks-paypal-blue);
+}
+
+.ks-paypal-main {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  justify-content: center;
+  padding: clamp(2rem, 3vw, 3.5rem) 1rem;
+  background: radial-gradient(circle at 50% 0, #e8f0fd 0, #f5f8fc 42%, #f7f9fc 100%);
+}
+
+.ks-paypal-container {
+  width: min(100%, 46rem);
+}
+
+.ks-paypal-card {
+  position: relative;
+  overflow: hidden;
+  padding: clamp(24px, 3vw, 42px);
+  border: 1px solid var(--ks-paypal-line);
+  border-radius: 24px;
+  background: #fff;
+  box-shadow: 0 1.25rem 3.25rem rgba(23, 54, 105, .10);
+  text-align: center;
+}
+
+.ks-paypal-card::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: .35rem;
+  background: var(--ks-paypal-blue);
+  content: '';
+}
+
+.ks-paypal-card--confirmed::before {
+  background: #187a57;
+}
+
+.ks-paypal-card--review::before {
+  background: #a56216;
+}
+
+.ks-paypal-icon {
+  display: grid;
+  width: 76px;
+  height: 76px;
+  margin: 0 auto 22px;
+  place-items: center;
+  border-radius: 50%;
+}
+
+.ks-paypal-icon svg {
+  width: 44px;
+  height: 44px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 2.5;
+}
+
+.ks-paypal-icon--processing,
+.ks-paypal-icon--pending {
+  color: var(--ks-paypal-blue-dark);
+  background: #eaf1ff;
+}
+
+.ks-paypal-icon--confirmed {
+  color: #16694b;
+  background: #e3f4eb;
+}
+
+.ks-paypal-icon--review {
+  color: #8b5314;
+  background: #fff1d9;
+}
+
+.ks-paypal-spinner {
+  width: 40px;
+  height: 40px;
+  border: 3px solid #aac2ea;
+  border-top-color: var(--ks-paypal-blue);
+  border-radius: 50%;
+  animation: ks-paypal-spin .85s linear infinite;
+}
+
+@keyframes ks-paypal-spin {
+  to { transform: rotate(360deg); }
+}
+
+.ks-paypal-eyebrow {
+  margin: 0 0 12px;
+  color: var(--ks-paypal-blue-dark);
+  font-size: 13px;
+  font-weight: 750;
+  letter-spacing: .13em;
+  text-transform: uppercase;
+}
+
+.ks-paypal-card h1 {
+  margin: 0;
+  color: var(--ks-paypal-ink);
+  font-size: clamp(30px, 3.2vw, 46px);
+  font-weight: 750;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.ks-paypal-lead {
+  max-width: 32rem;
+  margin: 14px auto 0;
+  color: var(--ks-paypal-muted);
+  font-size: 17px;
+  line-height: 1.5;
+}
+
+.ks-paypal-summary {
+  margin: 26px 0 0;
+  padding: 8px 22px;
+  border: 1px solid var(--ks-paypal-line);
+  border-radius: 16px;
+  background: #f8faff;
+  text-align: left;
+}
+
+.ks-paypal-summary__row {
+  display: flex;
+  gap: 1rem;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 12px 0;
+}
+
+.ks-paypal-summary__row + .ks-paypal-summary__row {
+  border-top: 1px solid var(--ks-paypal-line);
+}
+
+.ks-paypal-summary dt {
+  color: var(--ks-paypal-muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+
+.ks-paypal-summary dd {
+  margin: 0;
+  color: var(--ks-paypal-ink);
+  font-size: 16px;
+  font-weight: 700;
+  text-align: right;
+  overflow-wrap: anywhere;
+}
+
+.ks-paypal-summary__row--total dd {
+  color: var(--ks-paypal-blue-dark);
+  font-size: 23px;
+  white-space: nowrap;
+}
+
+.ks-paypal-summary__row--total dd span {
+  font-size: 14px;
+  letter-spacing: .04em;
+}
+
+.ks-paypal-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  justify-content: center;
+  margin-top: 26px;
+}
+
+.ks-paypal-button {
+  display: inline-flex;
+  min-height: 48px;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 20px;
+  border: 2px solid var(--ks-paypal-blue);
+  border-radius: 11px;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.ks-paypal-button--primary {
+  color: #fff;
+  background: var(--ks-paypal-blue);
+}
+
+.ks-paypal-button--primary:hover {
+  color: #fff;
+  border-color: var(--ks-paypal-blue-dark);
+  background: var(--ks-paypal-blue-dark);
+}
+
+.ks-paypal-button--secondary {
+  color: var(--ks-paypal-blue-dark);
+  background: #fff;
+}
+
+.ks-paypal-button--secondary:hover {
+  color: #fff;
+  background: var(--ks-paypal-blue-dark);
+}
+
+.ks-paypal-button:focus-visible,
+.ks-paypal-help a:focus-visible,
+.ks-paypal-shell .footer a:focus-visible {
+  outline: 3px solid #ed6b22;
+  outline-offset: 3px;
+}
+
+.ks-paypal-help {
+  margin: 24px 0 0;
+  color: var(--ks-paypal-muted);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.ks-paypal-help a {
+  color: var(--ks-paypal-blue-dark);
+  font-weight: 700;
+  text-decoration-thickness: .1em;
+  text-underline-offset: .17em;
+}
+
+.ks-paypal-shell .footer,
+.ks-paypal-shell .footer__container {
+  background: var(--ks-paypal-blue-dark);
+}
+
+.ks-paypal-shell .footer__link {
+  color: var(--ks-paypal-blue-dark);
+}
+
+@media (max-width: 575px) {
+  .ks-paypal-main {
+    padding: 2rem .75rem;
+  }
+
+  .ks-paypal-card {
+    border-radius: 18px;
+  }
+
+  .ks-paypal-summary {
+    padding: 6px 16px;
+  }
+
+  .ks-paypal-summary__row {
+    gap: .5rem;
+  }
+
+  .ks-paypal-actions {
+    flex-direction: column;
+  }
+
+  .ks-paypal-button {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ks-paypal-spinner {
+    animation: none;
+  }
+
+  .ks-paypal-button {
+    transition: none;
+  }
+}

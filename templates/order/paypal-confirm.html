@@ -1,29 +1,43 @@
-{% extends 'base.html' %}
+{% extends 'order/paypal-layout.html' %}
 {% load i18n %}
-{% block content %}
-{% include 'includes/header.html' %}
+
+{% block title %}{% get_current_language as current_language %}{% if current_language|slice:':2' == 'es' %}Procesando pago · KatyShop303{% else %}Processing payment · KatyShop303{% endif %}{% endblock title %}
+
+{% block paypal_content %}
 {% get_current_language as current_language %}
-<main class="container py-5">
+<section class="ks-paypal-card ks-paypal-card--processing" aria-labelledby="paypal-title">
+  <div class="ks-paypal-icon ks-paypal-icon--processing" aria-hidden="true">
+    <span class="ks-paypal-spinner"></span>
+  </div>
+  <p class="ks-paypal-eyebrow">KatyShop303 / PayPal</p>
   {% if current_language|slice:':2' == 'es' %}
-    <h1>Procesando el pago de PayPal</h1>
-    <p role="status">Estamos verificando tu pago. Espera y no vuelvas a enviarlo.</p>
+    <h1 id="paypal-title">Procesando tu pago</h1>
+    <p class="ks-paypal-lead" role="status" aria-live="polite">Estamos verificando tu pago con PayPal. Esto puede tardar unos instantes.</p>
   {% else %}
-    <h1>Processing PayPal payment</h1>
-    <p role="status">We are verifying your payment. Please wait and do not submit it again.</p>
+    <h1 id="paypal-title">Processing your payment</h1>
+    <p class="ks-paypal-lead" role="status" aria-live="polite">We are verifying your PayPal payment. This may take a moment.</p>
   {% endif %}
-  <p>{% trans 'Order' %} #{{ attempt.order_id }} — ${{ attempt.expected_total }} {{ attempt.currency }}</p>
+
+  {% include 'order/includes/paypal-order-summary.html' %}
+
   <form id="paypal-processing" method="post">{% csrf_token %}
     <input type="hidden" name="token" value="{{ attempt.external_order_id }}">
   </form>
-  <script>
-    (() => {
-      const form = document.getElementById('paypal-processing');
-      if (form && !form.dataset.submitted) {
-        form.dataset.submitted = '1';
-        form.requestSubmit();
-      }
-    })();
-  </script>
-</main>
-{% include 'includes/footer.html' %}
-{% endblock content %}
+  <p class="ks-paypal-help">
+    {% if current_language|slice:':2' == 'es' %}
+      Si la página no avanza, <a href="{% url 'user_app:order_details' attempt.order_id %}">consulta el estado de tu pedido</a>. No vuelvas a pagar mientras lo verificamos.
+    {% else %}
+      If this page does not continue, <a href="{% url 'user_app:order_details' attempt.order_id %}">check your order status</a>. Please do not pay again while we verify it.
+    {% endif %}
+  </p>
+</section>
+<script>
+  (() => {
+    const form = document.getElementById('paypal-processing');
+    if (form && !form.dataset.submitted) {
+      form.dataset.submitted = '1';
+      form.requestSubmit();
+    }
+  })();
+</script>
+{% endblock paypal_content %}

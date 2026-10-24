@@ -1,0 +1,20 @@
+<dl class="ks-paypal-summary">
+  <div class="ks-paypal-summary__row">
+    <dt>{% if current_language|slice:':2' == 'es' %}Número de pedido{% else %}Order number{% endif %}</dt>
+    <dd>#{{ attempt.order_id }}</dd>
+  </div>
+  <div class="ks-paypal-summary__row">
+    <dt>{% if current_language|slice:':2' == 'es' %}Método de pago{% else %}Payment method{% endif %}</dt>
+    <dd>PayPal</dd>
+  </div>
+  <div class="ks-paypal-summary__row ks-paypal-summary__row--total">
+    <dt>
+      {% if state == 'confirmed' %}
+        {% if current_language|slice:':2' == 'es' %}Total pagado{% else %}Total paid{% endif %}
+      {% else %}
+        {% if current_language|slice:':2' == 'es' %}Importe del pedido{% else %}Order amount{% endif %}
+      {% endif %}
+    </dt>
+    <dd>${{ attempt.expected_total }} <span>{{ attempt.currency }}</span></dd>
+  </div>
+</dl>

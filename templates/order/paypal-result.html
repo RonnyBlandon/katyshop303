@@ -1,36 +1,60 @@
-{% extends 'base.html' %}
+{% extends 'order/paypal-layout.html' %}
 {% load i18n %}
-{% block content %}
-{% include 'includes/header.html' %}
+
+{% block title %}{% get_current_language as current_language %}{% if state == 'confirmed' %}{% if current_language|slice:':2' == 'es' %}Compra confirmada · KatyShop303{% else %}Purchase confirmed · KatyShop303{% endif %}{% elif state == 'review' %}{% if current_language|slice:':2' == 'es' %}Pedido en revisión · KatyShop303{% else %}Order needs review · KatyShop303{% endif %}{% else %}{% if current_language|slice:':2' == 'es' %}Pago en verificación · KatyShop303{% else %}Payment verification in progress · KatyShop303{% endif %}{% endif %}{% endblock title %}
+
+{% block paypal_content %}
 {% get_current_language as current_language %}
-<main class="container py-5">
+<section class="ks-paypal-card ks-paypal-card--{{ state }}" aria-labelledby="paypal-title">
   {% if state == 'confirmed' %}
+    <div class="ks-paypal-icon ks-paypal-icon--confirmed" aria-hidden="true">
+      <svg viewBox="0 0 48 48" focusable="false"><path d="m13 24 7 7 15-16" /></svg>
+    </div>
+    <p class="ks-paypal-eyebrow">KatyShop303 / PayPal</p>
     {% if current_language|slice:':2' == 'es' %}
-      <h1>Compra confirmada</h1>
-      <p role="status">Tu pago de PayPal se confirmó y recibimos tu pedido.</p>
+      <h1 id="paypal-title">¡Compra confirmada!</h1>
+      <p class="ks-paypal-lead" role="status">Tu pago de PayPal se confirmó y recibimos tu pedido.</p>
     {% else %}
-      <h1>Purchase confirmed</h1>
-      <p role="status">Your PayPal payment was confirmed and your order was received.</p>
+      <h1 id="paypal-title">Purchase confirmed</h1>
+      <p class="ks-paypal-lead" role="status">Your PayPal payment was confirmed and your order was received.</p>
     {% endif %}
   {% elif state == 'review' %}
+    <div class="ks-paypal-icon ks-paypal-icon--review" aria-hidden="true">
+      <svg viewBox="0 0 48 48" focusable="false"><path d="M24 12v15m0 8h.01M7.5 37.5l14-25a3 3 0 0 1 5 0l14 25a3 3 0 0 1-2.5 4.5h-28A3 3 0 0 1 7.5 37.5Z" /></svg>
+    </div>
+    <p class="ks-paypal-eyebrow">KatyShop303 / PayPal</p>
     {% if current_language|slice:':2' == 'es' %}
-      <h1>Pedido en revisión</h1>
-      <p role="alert">Tu pago necesita revisión. No vuelvas a pagar.</p>
+      <h1 id="paypal-title">Pedido en revisión</h1>
+      <p class="ks-paypal-lead" role="alert">Tu compra necesita una comprobación adicional. No vuelvas a pagar; revisaremos el resultado.</p>
     {% else %}
-      <h1>Order needs review</h1>
-      <p role="alert">Your payment needs manual review. Please do not pay again.</p>
+      <h1 id="paypal-title">Order needs review</h1>
+      <p class="ks-paypal-lead" role="alert">Your purchase needs an additional check. Please do not pay again; we will review the outcome.</p>
     {% endif %}
   {% else %}
+    <div class="ks-paypal-icon ks-paypal-icon--pending" aria-hidden="true">
+      <svg viewBox="0 0 48 48" focusable="false"><circle cx="24" cy="24" r="17" /><path d="M24 14v11l7 5" /></svg>
+    </div>
+    <p class="ks-paypal-eyebrow">KatyShop303 / PayPal</p>
     {% if current_language|slice:':2' == 'es' %}
-      <h1>Pago pendiente de verificación</h1>
-      <p role="status">Todavía no podemos confirmar el pago. No vuelvas a pagar mientras lo revisamos.</p>
+      <h1 id="paypal-title">Pago pendiente de verificación</h1>
+      <p class="ks-paypal-lead" role="status">Aún no podemos confirmar el pago. Consulta el estado de tu pedido y no vuelvas a pagar mientras lo verificamos.</p>
     {% else %}
-      <h1>Payment verification in progress</h1>
-      <p role="status">We cannot confirm the payment yet. Please do not pay again while it is being checked.</p>
+      <h1 id="paypal-title">Payment verification in progress</h1>
+      <p class="ks-paypal-lead" role="status">We cannot confirm the payment yet. Check your order status and please do not pay again while we verify it.</p>
     {% endif %}
   {% endif %}
-  <p>{% trans 'Order' %} #{{ attempt.order_id }} — ${{ attempt.expected_total }} {{ attempt.currency }}</p>
-  <a href="{% url 'user_app:order_details' attempt.order_id %}">{% if current_language|slice:':2' == 'es' %}Ver detalles del pedido{% else %}View order details{% endif %}</a>
-</main>
-{% include 'includes/footer.html' %}
-{% endblock content %}
+
+  {% include 'order/includes/paypal-order-summary.html' %}
+
+  <div class="ks-paypal-actions">
+    <a class="ks-paypal-button ks-paypal-button--primary" href="{% url 'user_app:order_details' attempt.order_id %}">
+      {% if current_language|slice:':2' == 'es' %}Ver detalles de mi pedido{% else %}View my order details{% endif %}
+    </a>
+    {% if state == 'confirmed' %}
+      <a class="ks-paypal-button ks-paypal-button--secondary" href="{% url 'product_app:store' %}">
+        {% if current_language|slice:':2' == 'es' %}Seguir comprando{% else %}Continue shopping{% endif %}
+      </a>
+    {% endif %}
+  </div>
+</section>
+{% endblock paypal_content %}
