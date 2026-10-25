@@ -1,41 +1,57 @@
-const csrfToken = document.querySelector('#cart-csrf input[name=csrfmiddlewaretoken]')?.value;
-
-async function updateCart(url, amountInput, change) {
-    const response = await fetch(url, {
-        method: 'POST',
-        headers: {'X-CSRFToken': csrfToken},
-        credentials: 'same-origin'
-    });
-    const data = await response.json();
-    if (!response.ok || !data.success) {
-        window.alert(data.error || 'Unable to update cart.');
-        return;
+(() => {
+  const csrf = document.querySelector('#cart-csrf input[name="csrfmiddlewaretoken"]')?.value;
+  const status = document.getElementById('cart-update-message');
+  const savedMessage = sessionStorage.getItem('ks-cart-updated');
+  if (savedMessage) {
+    sessionStorage.removeItem('ks-cart-updated');
+    if (status) {
+      status.textContent = savedMessage;
+      status.classList.add('is-success');
+      status.hidden = false;
     }
-    amountInput.value = data.item_amount;
-    const row = amountInput.closest('.list-cart');
-    row.querySelector('.subtotal-product').textContent = '$' + data.item_subtotal;
-    document.querySelector('.quantity-items').textContent = data.quantity_items;
-    document.querySelector('.proceed-to-pay-quantity').textContent = data.quantity_items;
-    document.getElementById('subtotal').textContent = '$' + data.cart_subtotal;
-    document.getElementById('total').textContent = '$' + data.cart_total;
-    const discount = document.querySelector('.discount');
-    if (discount) discount.textContent = '$' + data.cart_discount;
-}
-
-document.querySelectorAll('.increase-product[data-url-increase]').forEach(button => {
-    button.addEventListener('click', () => {
-        const input = button.previousElementSibling;
-        if (Number(input.value) < Number(input.max || 10)) {
-            updateCart(button.dataset.urlIncrease, input, 1);
+  }
+  const report = (message) => {
+    if (!status) return;
+    status.textContent = message;
+    status.classList.remove('is-success');
+    status.hidden = false;
+    status.scrollIntoView({block: 'nearest'});
+  };
+  document.querySelectorAll('.ks-cart-quantity').forEach((controls) => {
+    const input = controls.querySelector('.amount-product');
+    controls.querySelectorAll('button[data-url-increase], button[data-url-decrease]').forEach((button) => {
+      button.addEventListener('click', async () => {
+        if (controls.dataset.busy === 'true' || !csrf) return;
+        const url = button.dataset.urlIncrease || button.dataset.urlDecrease;
+        controls.dataset.busy = 'true';
+        controls.querySelectorAll('button').forEach((control) => { control.disabled = true; });
+        let response;
+        try {
+          response = await fetch(url, {method: 'POST', credentials: 'same-origin',
+            headers: {'X-CSRFToken': csrf, 'Accept': 'application/json'}});
+        } catch (error) {
+          report(controls.dataset.networkMessage);
+          controls.dataset.busy = 'false';
+          controls.querySelectorAll('button').forEach((control) => { control.disabled = false; });
+          controls.querySelector('.decrease-product').disabled = Number(input.value) <= 1;
+          controls.querySelector('.increase-product').disabled = Number(input.value) >= Number(input.max);
+          return;
         }
-    });
-});
-
-document.querySelectorAll('.decrease-product[data-url-decrease]').forEach(button => {
-    button.addEventListener('click', () => {
-        const input = button.nextElementSibling;
-        if (Number(input.value) > 1) {
-            updateCart(button.dataset.urlDecrease, input, -1);
+        try {
+          const data = await response.json().catch(() => null);
+          if (!response.ok || !data?.success) {
+            report(data?.error || controls.dataset.errorMessage);
+            return;
+          }
+          sessionStorage.setItem('ks-cart-updated', controls.dataset.successMessage);
+          window.location.reload();
+        } finally {
+          controls.dataset.busy = 'false';
+          const value = Number(input.value);
+          controls.querySelector('.decrease-product').disabled = value <= 1;
+          controls.querySelector('.increase-product').disabled = value >= Number(input.max);
         }
+      });
     });
-});
+  });
+})();

@@ -1,0 +1,34 @@
+{% load static i18n %}
+<article class="ks-cart-item" data-product-id="{{ product.pk }}">
+  {% with image=product.display_images.0 %}
+    {% if product.active %}<a class="ks-cart-item-image" href="{% url 'product_app:product' product.slug %}">{% else %}<div class="ks-cart-item-image">{% endif %}
+      {% if image %}<img src="{{ image.image.url }}" alt="{{ product.name }}" loading="lazy">{% else %}<img src="{% static 'img/empty-product.svg' %}" alt="" loading="lazy">{% endif %}
+    {% if product.active %}</a>{% else %}</div>{% endif %}
+  {% endwith %}
+  <div class="ks-cart-item-info">
+    {% if product.active %}<h2><a href="{% url 'product_app:product' product.slug %}">{{ product.name }}</a></h2>{% else %}<h2>{{ product.name }}</h2>{% endif %}
+    <p class="ks-cart-unit">{% trans 'Unit price' %}: <strong>${{ product.price }}</strong></p>
+    {% if not product.active or not product.stock or product.amount_stock != None and product.amount_stock <= 0 %}
+      <p class="ks-cart-stock is-unavailable">{% trans 'Product is unavailable.' %}</p>
+    {% elif product.amount_stock != None and amount > product.amount_stock %}
+      <p class="ks-cart-stock is-unavailable">{% trans 'Quantity exceeds available stock.' %}</p>
+    {% elif product.amount_stock == None %}
+      <p class="ks-cart-stock is-available">{% trans 'In stock' %}</p>
+    {% else %}
+      <p class="ks-cart-stock is-available">{% blocktrans with amount_stock=product.amount_stock %}{{ amount_stock }} left in stock{% endblocktrans %}</p>
+    {% endif %}
+    <div class="ks-cart-item-actions">
+      {% if product.active and product.stock and product.amount_stock == None or product.active and product.stock and product.amount_stock > 0 %}
+        <div class="ks-cart-quantity" role="group" aria-label="{% blocktrans with name=product.name %}Quantity for {{ name }}{% endblocktrans %}" data-success-message="{% trans 'Cart updated.' %}" data-error-message="{% trans 'Unable to update cart.' %}" data-network-message="{% trans 'Connection lost. Your cart may not have changed; reload to check.' %}">
+          <button class="decrease-product" type="button" data-url-decrease="{% url 'cart_app:subtract_cart' product.pk %}" aria-label="{% blocktrans with name=product.name %}Decrease quantity of {{ name }}{% endblocktrans %}" {% if amount <= 1 %}disabled{% endif %}>−</button>
+          <input class="amount-product" type="number" value="{{ amount }}" min="1" max="{% if product.amount_stock == None %}10{% else %}{{ product.amount_stock }}{% endif %}" aria-label="{% blocktrans with name=product.name %}Quantity for {{ name }}{% endblocktrans %}" readonly>
+          <button class="increase-product" type="button" data-url-increase="{% url 'cart_app:add_cart' product.pk %}" aria-label="{% blocktrans with name=product.name %}Increase quantity of {{ name }}{% endblocktrans %}" {% if product.amount_stock != None and amount >= product.amount_stock or product.amount_stock == None and amount >= 10 %}disabled{% endif %}>+</button>
+        </div>
+      {% else %}
+        <span class="ks-cart-fixed-quantity">{% trans 'Quantity' %}: {{ amount }}</span>
+      {% endif %}
+      <form method="post" action="{% url 'cart_app:delete_cart' product.pk %}">{% csrf_token %}<button class="ks-cart-remove" type="submit" aria-label="{% blocktrans with name=product.name %}Remove {{ name }} from cart{% endblocktrans %}">{% trans 'Remove' %}</button></form>
+    </div>
+  </div>
+  <div class="ks-cart-line-total"><span>{% trans 'Item subtotal' %}</span><strong class="subtotal-product">${{ line_total }}</strong></div>
+</article>

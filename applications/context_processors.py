@@ -1,7 +1,7 @@
 from decimal import Decimal, ROUND_DOWN
 from django.db.models import Prefetch, prefetch_related_objects
 
-from applications.cart.integrity import validated_guest_items
+from applications.cart.integrity import available_limit, validated_guest_items
 from applications.cart.models import Cart
 from applications.points.models import PointsSetting, UserPoint
 from applications.product.models import ProductImage
@@ -13,6 +13,9 @@ def user_cart(request):
         items = list(cart.cart_items.select_related('product').prefetch_related(
             Prefetch('product__product_image', queryset=ProductImage.objects.order_by('pk'),
                      to_attr='display_images')).order_by('-id')) if cart else []
+        identifiers = [item.product_id for item in items]
+        cart_can_checkout = bool(items) and len(identifiers) == len(set(identifiers)) and all(
+            0 < item.amount <= available_limit(item.product) for item in items)
         for item in items:
             if item.amount > 0:
                 item.subtotal = item.product.price * item.amount
@@ -31,6 +34,8 @@ def user_cart(request):
         return {'cart_id': cart.pk if cart else None, 'cart_subtotal': display_subtotal,
                 'cart_discount': display_discount, 'cart_total': display_total,
                 'cart_items': items, 'quantity_items': sum(item.amount for item in items),
+                'cart_can_checkout': cart_can_checkout,
+                'cart_points_to_redeem': cart.points_to_redeem if cart else 0,
                 'order_points': round(display_total * earning_rate),
                 'user_points': available_points, 'max_discount': max_discount,
                 'point_redemption_rate': rate, 'earning_points_rate': earning_rate}
@@ -53,4 +58,5 @@ def user_cart(request):
         subtotal += product.accumulated
         quantity += amount
     return {'cart_subtotal': subtotal, 'cart_total': subtotal,
-            'cart_items': products, 'quantity_items': quantity}
+            'cart_items': products, 'quantity_items': quantity,
+            'cart_can_checkout': bool(products), 'cart_points_to_redeem': 0}

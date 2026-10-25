@@ -1980,3 +1980,154 @@ msgstr "Reducir cantidad"
 
 msgid "Increase quantity"
 msgstr "Aumentar cantidad"
+
+# F-10: carrito y checkout.
+msgid "Your cart"
+msgstr "Tu carrito"
+
+msgid "Review your items before checkout."
+msgstr "Revisa tus productos antes de pagar."
+
+msgid "Continue shopping"
+msgstr "Seguir comprando"
+
+msgid "Products in your cart"
+msgstr "Productos en tu carrito"
+
+msgid "Order summary"
+msgstr "Resumen del pedido"
+
+msgid "Total"
+msgstr "Total"
+
+msgid "Remove discount"
+msgstr "Quitar descuento"
+
+msgid "Review unavailable items before checkout."
+msgstr "Revisa los productos no disponibles antes de pagar."
+
+msgid "Your cart is empty"
+msgstr "Tu carrito está vacío"
+
+msgid "Explore the shop and add a product to get started."
+msgstr "Explora la tienda y agrega un producto para comenzar."
+
+msgid "%(points)s points applied to this order"
+msgstr "%(points)s puntos aplicados a este pedido"
+
+msgid "This order may earn %(points)s reward points after payment."
+msgstr "Este pedido puede ganar %(points)s puntos después del pago."
+
+msgid "Unit price"
+msgstr "Precio unitario"
+
+msgid "Product is unavailable."
+msgstr "El producto no está disponible."
+
+msgid "Quantity exceeds available stock."
+msgstr "La cantidad supera las existencias disponibles."
+
+msgid "Unable to update cart."
+msgstr "No se pudo actualizar el carrito."
+
+msgid "Connection lost. Your cart may not have changed; reload to check."
+msgstr "Se perdió la conexión. Es posible que el carrito no haya cambiado; recarga para comprobarlo."
+
+msgid "Item subtotal"
+msgstr "Subtotal del producto"
+
+msgid "Quantity for %(name)s"
+msgstr "Cantidad de %(name)s"
+
+msgid "Decrease quantity of %(name)s"
+msgstr "Reducir la cantidad de %(name)s"
+
+msgid "Increase quantity of %(name)s"
+msgstr "Aumentar la cantidad de %(name)s"
+
+msgid "Checkout"
+msgstr "Finalizar compra"
+
+msgid "Review your delivery details and choose a payment method."
+msgstr "Revisa la dirección de entrega y elige un método de pago."
+
+msgid "Where should we send your order?"
+msgstr "¿Dónde enviamos tu pedido?"
+
+msgid "Additional address details"
+msgstr "Detalles adicionales de dirección"
+
+msgid "Optional"
+msgstr "Opcional"
+
+msgid "Postal Code"
+msgstr "Código postal"
+
+msgid "Add a note only if your order needs one."
+msgstr "Añade una nota solo si tu pedido la necesita."
+
+msgid "Reward points"
+msgstr "Puntos de recompensa"
+
+msgid "Points used now are separate from points earned after payment."
+msgstr "Los puntos canjeados ahora son distintos de los que ganarás después del pago."
+
+msgid "Available points"
+msgstr "Puntos disponibles"
+
+msgid "Points applied"
+msgstr "Puntos aplicados"
+
+msgid "Discount applied"
+msgstr "Descuento aplicado"
+
+msgid "Apply points"
+msgstr "Aplicar puntos"
+
+msgid "Points to use"
+msgstr "Puntos que deseas usar"
+
+msgid "Enter a valid number of points."
+msgstr "Introduce una cantidad válida de puntos."
+
+msgid "Connection lost. Reload to check your discount."
+msgstr "Se perdió la conexión. Recarga para comprobar tu descuento."
+
+msgid "The discount could not be applied."
+msgstr "No se pudo aplicar el descuento. Revisa tus puntos y el carrito."
+
+msgid "Discount updated."
+msgstr "Descuento actualizado."
+
+msgid "Payment methods are currently unavailable."
+msgstr "Los métodos de pago no están disponibles en este momento."
+
+msgid "Selected method"
+msgstr "Método seleccionado"
+
+msgid "Choose a method above"
+msgstr "Elige un método arriba"
+
+msgid "Preparing secure payment…"
+msgstr "Preparando el pago seguro…"
+
+msgid "Review your cart before paying."
+msgstr "Revisa tu carrito antes de pagar."
+
+msgid "Back to cart"
+msgstr "Volver al carrito"
+
+msgid "Add a product before continuing to checkout."
+msgstr "Agrega un producto antes de continuar al pago."
+
+msgid "At least %(rate)s points are needed for a discount."
+msgstr "Se necesitan al menos %(rate)s puntos para obtener un descuento."
+
+msgid "Discount removed."
+msgstr "Descuento eliminado."
+
+msgid "Choose a country"
+msgstr "Elige un país"
+
+msgid "Choose a state"
+msgstr "Elige un estado"

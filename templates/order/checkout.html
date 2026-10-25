@@ -1,131 +1,74 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load i18n %}
-
-{% block title %} checkout {% endblock title %}
-
-{% block css %} {% static 'css/cart.css' %} {% endblock css %}
-{% block css2 %} {% static 'css/checkout.css' %} {% endblock css2 %}
-
+{% load static i18n %}
+{% block title %}{% trans 'Checkout' %} — KatyShop303{% endblock title %}
+{% block css %}{% static 'css/checkout.css' %}?v=f10{% endblock css %}
 {% block content %}
 {% include 'includes/header.html' %}
-
-<!-- POINTS FORM -->
-<div class="box-form-points mx-2 mx-md-auto mx-lg-2 col-md-8 col-lg-7">
-    <form id="form-points" class="px-3 col-12 col-md-10 col-lg-7">{% csrf_token %}
-        <p>{% trans 'How many points would you like to apply?' %}</p>
-        <input id="redemption-points" type="number" data-user_points="{{ user_points }}" data-point_redemption_rate="{{ point_redemption_rate }}">
-        <div class="form-points-buttons">
-            <button type="button" class="btn-make-discount btn btn-primary">{% trans 'Accept' %}</button>
-            <button type="button" class="btn-cancel-points">{% trans 'Cancel' %}</button>
+<main id="main-content" class="ks-checkout-page">
+  <div class="ks-container">
+    <nav class="ks-checkout-breadcrumb" aria-label="{% trans 'Breadcrumb' %}"><a href="{% url 'cart_app:cart' %}">{% trans 'Your cart' %}</a><span aria-hidden="true">/</span><span aria-current="page">{% trans 'Checkout' %}</span></nav>
+    <div class="ks-checkout-heading"><p class="ks-eyebrow">KatyShop303</p><h1>{% trans 'Checkout' %}</h1><p>{% trans 'Review your delivery details and choose a payment method.' %}</p></div>
+    {% if messages %}<ul class="messages" aria-live="polite">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
+    {% if form.non_field_errors %}<div class="ks-checkout-form-errors" role="alert">{{ form.non_field_errors }}</div>{% endif %}
+    {% if cart_items %}
+      <form id="ks-checkout-form" class="ks-checkout-layout" method="post">
+        {% csrf_token %}<input type="hidden" name="checkout_key" value="{{ checkout_key }}">
+        <div class="ks-checkout-main">
+          <section class="ks-checkout-card" aria-labelledby="ks-shipping-title">
+            <div class="ks-checkout-section-heading"><span>01</span><div><h2 id="ks-shipping-title">{% trans 'Shipping Address' %}</h2><p>{% trans 'Where should we send your order?' %}</p></div></div>
+            <div class="ks-checkout-fields">
+              <div class="ks-checkout-field"><label for="{{ form.name.id_for_label }}">{% trans 'Name' %}</label>{{ form.name }}{{ form.name.errors }}</div>
+              <div class="ks-checkout-field"><label for="{{ form.last_name.id_for_label }}">{% trans 'Last name' %}</label>{{ form.last_name }}{{ form.last_name.errors }}</div>
+              <div class="ks-checkout-field"><label for="{{ form.country.id_for_label }}">{% trans 'Country' %}</label>{{ form.country }}{{ form.country.errors }}</div>
+              <div class="ks-checkout-field div-select-state"><label for="{{ form.state.id_for_label }}">{% trans 'State' %}</label>{{ form.state }}{{ form.state.errors }}</div>
+              <div class="ks-checkout-field"><label id="label-city" for="{{ form.city.id_for_label }}" data-city-label="{% trans 'City' %}" data-municipality-label="{% trans 'Municipality' %}">{% trans 'City' %}</label>{{ form.city }}{{ form.city.errors }}</div>
+              <div class="ks-checkout-field ks-checkout-field-wide"><label for="{{ form.address_1.id_for_label }}">{% trans 'Address' %}</label>{{ form.address_1 }}{{ form.address_1.errors }}</div>
+              <div class="ks-checkout-field"><label for="{{ form.address_2.id_for_label }}">{% trans 'Additional address details' %} <span>{% trans 'Optional' %}</span></label>{{ form.address_2 }}{{ form.address_2.errors }}</div>
+              <div class="ks-checkout-field"><label for="{{ form.postal_code.id_for_label }}">{% trans 'Postal Code' %}</label>{{ form.postal_code }}{{ form.postal_code.errors }}</div>
+            </div>
+          </section>
+          <section class="ks-checkout-card" aria-labelledby="ks-notes-title">
+            <div class="ks-checkout-section-heading"><span>02</span><div><h2 id="ks-notes-title">{% trans 'Additional Information' %}</h2><p>{% trans 'Add a note only if your order needs one.' %}</p></div></div>
+            <div class="ks-checkout-field"><label for="{{ form.additional_info.id_for_label }}">{% trans 'Order notes: (optional)' %}</label>{{ form.additional_info }}{{ form.additional_info.errors }}</div>
+          </section>
+          <section class="ks-checkout-card" aria-labelledby="ks-points-title">
+            <div class="ks-checkout-section-heading"><span>03</span><div><h2 id="ks-points-title">{% trans 'Reward points' %}</h2><p>{% trans 'Points used now are separate from points earned after payment.' %}</p></div></div>
+            <dl class="ks-checkout-points-list"><div><dt>{% trans 'Available points' %}</dt><dd>{{ user_points }}</dd></div><div><dt>{% trans 'Points applied' %}</dt><dd>{{ cart_points_to_redeem }}</dd></div><div><dt>{% trans 'Discount applied' %}</dt><dd>${{ cart_discount }}</dd></div></dl>
+            {% if cart_discount > 0 %}<button id="remove-discount" type="button" class="ks-checkout-text-button" data-url="{% url 'points_app:remove_discount_checkout' %}">{% trans 'Remove discount' %}</button>{% endif %}
+            {% if user_points >= point_redemption_rate and point_redemption_rate > 0 and cart_discount == 0 %}
+              <button id="btn-apply-points" type="button" class="ks-button ks-button--outline" aria-controls="ks-points-panel" aria-expanded="false">{% trans 'Apply points' %}</button>
+              <div id="ks-points-panel" class="ks-points-panel" hidden>
+                <label for="redemption-points">{% trans 'Points to use' %}</label>
+                <input id="redemption-points" type="number" min="{{ point_redemption_rate }}" max="{{ user_points }}" inputmode="numeric" step="1">
+                <p>{% blocktrans with rate=point_redemption_rate %}At least {{ rate }} points are needed for a discount.{% endblocktrans %}</p>
+                <div class="ks-points-actions"><button class="ks-button ks-button--primary btn-make-discount" type="button" data-url-template="{% url 'points_app:redeem_points' 999999999 %}">{% trans 'Apply' %}</button><button class="ks-checkout-text-button btn-cancel-points" type="button">{% trans 'Cancel' %}</button></div>
+              </div>
+            {% endif %}
+            <p class="ks-checkout-earn">{% blocktrans with points=order_points %}This order may earn {{ points }} reward points after payment.{% endblocktrans %}</p>
+            <p id="ks-points-message" class="ks-checkout-inline-error" role="alert" data-invalid-message="{% trans 'Enter a valid number of points.' %}" data-network-message="{% trans 'Connection lost. Reload to check your discount.' %}" data-server-message="{% trans 'The discount could not be applied.' %}" data-updated-message="{% trans 'Discount updated.' %}" hidden></p>
+          </section>
         </div>
-    </form>
-</div>
-<div class="loader-discount">
-    <img src="{% static 'img/load-cart.gif' %}" alt="load-cart">
-</div>
-
-<form class="container-checkout container-fluid mt-2 col-md-10 col-lg-12" method="post"> {% csrf_token %}
-    <input type="hidden" name="checkout_key" value="{{ checkout_key }}">
-    {{ form.errors }}
-    <!-- Section information earn points-->
-    <div class="info-earn-points col-lg-7">
-        <p><img src="{% static 'img/circle-info-solid.svg' %}" alt="Exclamation_mark">{% blocktrans %}COMPLETE YOUR ORDER AND EARN
-            <strong class="order-points" data-earning_points_rate="{{ earning_points_rate }}">{{ order_points }}</strong>
-            POINTS FOR A DISCOUNT ON A FUTURE PURCHASE.{% endblocktrans %}
-        </p>
-    </div>
-    <!-- Section points discount-->
-    <div class="info-earn-points apply-points col-lg-7">
-        <p><img src="{% static 'img/circle-info-solid.svg' %}" alt="Exclamation_mark">
-            {% blocktrans %}YOU HAVE <strong id="user-points">{{ user_points }}</strong> POINTS FOR A <strong class="text-success">${{ max_discount }}</strong> 
-            DISCOUNT ON THIS ORDER!{% endblocktrans %}</p>
-        <button type="button" class="btn btn-primary ms-1" id="btn-apply-points">{% trans 'Apply' %}</button>
-    </div>
-    <!-- Section shipping address -->
-
-    <div class="box-shipping p-2 col-lg-7">
-        <h4 class="text-center">{% trans 'Shipping Address' %}</h4>
-        <div class="shipping p-md-2 d-flex flex-wrap gap-3">
-            <div class="col-12 col-lg-5">
-                <label class="form-label">{% trans 'Name' %}:</label>
-                {{ form.name }}
-            </div>
-            <div class="col-12 col-lg-5">
-                <label class="form-label">{% trans 'Last name' %}:</label>
-                {{ form.last_name }}
-            </div>
-            <div class="col-12 col-lg-5">
-                {{form.country.erros}}
-                <label class="form-label">{% trans 'Country' %}:</label>
-                {{ form.country }}
-            </div>
-            <div class="div-select-state col-12 col-lg-5">
-                {{form.state.errors}}
-                <label class="form-label">{% trans 'State' %}:</label>
-                {{ form.state }}
-            </div>
-            <div class="col-12 col-lg-5">
-                <label id="label-city" class="form-label">{% trans 'City' %}:</label>
-                {{form.city}}
-            </div>
-            <div class="col-12 col-lg-8">
-                <label class="form-label">{% trans 'Address' %}:</label>
-                {{form.address_1}}
-                {{form.address_2}}
-            </div>
-            <div class="col-12 col-lg-5">
-                {{form.postal_code.errors}}
-                <label class="form-label">{% trans 'Postal Code' %}:</label>
-                {{form.postal_code}}
-            </div>
-        </div>
-    </div>
-    <!--Section Additional Information-->
-    <div class="box-additional-info p-2 col-lg-7">
-        <h4 class="text-center">{% trans 'Additional Information' %}</h4>
-        <label class="form-label">{% trans 'Order notes: (optional)' %}</label>
-        {{ form.additional_info }}
-    </div>
-    <!--Section Payment-->
-    <div class="payment-method col-lg-4">
-        <div class="details-payment me-0">
-            {% for item in cart_items %}
-            <div class="products d-flex align-items-center justify-content-between">
-                <p class="product-name m-0">{{ item.product.name }} x {{ item.amount }}</p>
-                <span>${{ item.subtotal }}</span>
-            </div>
-            {% endfor %}
-            <p class="d-flex align-items-center justify-content-between m-0">
-                <strong>Subtotal(productos {{ quantity_items }})</strong><span>${{ cart_subtotal }}</span>
-            </p>
-            <p class="box-discount m-0">
-                <strong>{% trans 'Discount' %} <span id="remove-discount">{% trans '[Remove]' %}</span></strong>
-                <span class="discount fw-bold">${{ cart_discount }}</span>
-            </p>
-            <p class="d-flex align-items-center justify-content-between m-0"><strong>Total</strong><span
-                class="total fw-bold">${{ cart_total }}</span>
-            </p>
-        </div>
-
-        <div class="div-payment">
-            <h3 class="text-center">{% trans 'Payment methods' %}</h3>
-            <label class="label-radio-payment">
-                {{ form.payment_method }}
-            </label>
-            <label class="input-checkbox">
-                <h6>
-                    <input type="checkbox" name="terms_and_conditions" value="True" required>
-                    {% trans 'I have read and agree to the' %} <a href="{% url 'home_app:terms' %}">{% trans 'terms and conditions' %}</a>
-                    {% trans 'of Katyshop303.' %}
-                </h6>
-            </label>
-            <button class="button-payment" type="submit">{% trans 'Pay now' %}</button>
-        </div>
-    </div>
-</form>
-
-<script type="module" src="{% static 'js/checkout.js' %}"></script>
-
+        <aside class="ks-checkout-sidebar">
+          <section class="ks-checkout-card" aria-labelledby="ks-order-summary-title">
+            <div class="ks-checkout-section-heading"><span>04</span><div><h2 id="ks-order-summary-title">{% trans 'Order summary' %}</h2></div></div>
+            <ul class="ks-checkout-products">{% for item in cart_items %}<li><span>{{ item.product.name }} <small>× {{ item.amount }}</small></span><strong>${{ item.subtotal }}</strong></li>{% endfor %}</ul>
+            <dl class="ks-checkout-totals"><div><dt>{% trans 'Subtotal' %}</dt><dd>${{ cart_subtotal }}</dd></div><div><dt>{% trans 'Discount' %}</dt><dd>−${{ cart_discount }}</dd></div><div class="ks-checkout-total"><dt>{% trans 'Total' %}</dt><dd>${{ cart_total }} <small>USD</small></dd></div></dl>
+          </section>
+          <section class="ks-checkout-card ks-checkout-payment" aria-labelledby="ks-payment-title">
+            <div class="ks-checkout-section-heading"><span>05</span><div><h2 id="ks-payment-title">{% trans 'Payment methods' %}</h2></div></div>
+            {% if payment_methods_available %}<div class="ks-checkout-payment-options">{{ form.payment_method }}</div>{{ form.payment_method.errors }}{% else %}<p class="ks-checkout-unavailable" role="alert">{% trans 'Payment methods are currently unavailable.' %}</p>{% endif %}
+            <p class="ks-checkout-selected">{% trans 'Selected method' %}: <strong id="ks-selected-method">{% trans 'Choose a method above' %}</strong></p>
+            <div class="ks-checkout-terms"><label for="{{ form.terms_and_conditions.id_for_label }}">{{ form.terms_and_conditions }}<span>{% trans 'I have read and agree to the' %} <a href="{% url 'home_app:terms' %}" target="_blank" rel="noopener noreferrer">{% trans 'terms and conditions' %}</a> {% trans 'of Katyshop303.' %}</span></label>{{ form.terms_and_conditions.errors }}</div>
+            {% if cart_can_checkout and payment_methods_available %}<button class="ks-button ks-button--primary ks-checkout-pay" type="submit" data-processing-label="{% trans 'Preparing secure payment…' %}">{% trans 'Pay now' %}</button>{% else %}<p class="ks-checkout-unavailable" role="alert">{% trans 'Review your cart before paying.' %}</p>{% endif %}
+            <a class="ks-checkout-back" href="{% url 'cart_app:cart' %}">{% trans 'Back to cart' %}</a>
+          </section>
+        </aside>
+      </form>
+    {% else %}
+      <div class="ks-empty-state ks-checkout-empty"><h2>{% trans 'Your cart is empty' %}</h2><p>{% trans 'Add a product before continuing to checkout.' %}</p><a class="ks-button ks-button--primary" href="{% url 'product_app:store' %}">{% trans 'Explore the shop' %}</a></div>
+    {% endif %}
+  </div>
+</main>
+<script defer src="{% static 'js/checkout.js' %}?v=f10"></script>
 {% include 'includes/footer.html' %}
 {% endblock content %}

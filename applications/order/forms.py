@@ -1,5 +1,10 @@
+import os
+
 from django import forms
+from django.conf import settings
+from django.core.exceptions import ImproperlyConfigured
 from django.utils.translation import gettext_lazy as _
+from katyshop303.settings.base import get_secret
 # Imports forms
 from applications.user.forms import UserAddressForm
 
@@ -28,3 +33,47 @@ class CheckoutForm(UserAddressForm):
         choices=PAYMENT_METHODS,
         widget=forms.RadioSelect()
     )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        module = settings.SETTINGS_MODULE
+        if module == 'katyshop303.settings.postgres_test':
+            choices = self.PAYMENT_METHODS  # Synthetic provider responses in automated tests.
+        else:
+            choices = []
+            paypal_environment = getattr(settings, 'PAYPAL_ENVIRONMENT', '')
+            sandbox_ready = (module != 'katyshop303.settings.postgres_sandbox' or
+                             os.environ.get('KATYSHOP303_SANDBOX_PROVIDER_CALLS') == '1')
+            if (module in ('katyshop303.settings.prod', 'katyshop303.settings.postgres_sandbox')
+                    and paypal_environment in ('sandbox', 'live') and sandbox_ready):
+                names = (('PAYPAL_SANDBOX_CLIENT_ID', 'PAYPAL_SANDBOX_CLIENT_SECRET',
+                          'PAYPAL_SANDBOX_MERCHANT_ID') if paypal_environment == 'sandbox' else
+                         ('PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET', 'PAYPAL_LIVE_MERCHANT_ID'))
+                try:
+                    values = [get_secret(name) for name in names]
+                    if all(isinstance(value, str) and value.strip() for value in values):
+                        choices.append(self.PAYMENT_METHODS[0])
+                except ImproperlyConfigured:
+                    pass
+            stripe_environment = getattr(settings, 'STRIPE_ENVIRONMENT', '')
+            if (module in ('katyshop303.settings.prod', 'katyshop303.settings.postgres_sandbox')
+                    and stripe_environment in ('test', 'live') and sandbox_ready):
+                try:
+                    key = get_secret(f'STRIPE_{stripe_environment.upper()}_PRIVATE_KEY')
+                    if isinstance(key, str) and key.startswith(f'sk_{stripe_environment}_'):
+                        choices.append(self.PAYMENT_METHODS[1])
+                except ImproperlyConfigured:
+                    pass
+        self.fields['payment_method'].choices = choices
+        self.fields['country'].empty_label = _('Choose a country')
+        self.fields['state'].empty_label = _('Choose a state')
+        for name, autocomplete in {
+            'name': 'given-name', 'last_name': 'family-name', 'country': 'country-name',
+            'state': 'address-level1', 'city': 'address-level2', 'address_1': 'address-line1',
+            'address_2': 'address-line2', 'postal_code': 'postal-code',
+        }.items():
+            self.fields[name].widget.attrs['autocomplete'] = autocomplete
+        if self.is_bound:
+            for name in self.errors:
+                if name in self.fields:
+                    self.fields[name].widget.attrs['aria-invalid'] = 'true'

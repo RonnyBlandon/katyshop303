@@ -1,138 +1,41 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load i18n %}
-
-{% block title %} cart {% endblock title %}
-
-{% block css %} {% static 'css/cart.css' %} {% endblock css %}
-
+{% load static i18n %}
+{% block title %}{% trans 'Your cart' %} — KatyShop303{% endblock title %}
+{% block css %}{% static 'css/cart.css' %}?v=f10{% endblock css %}
 {% block content %}
 {% include 'includes/header.html' %}
-
-<!-- Success or error messages -->
-{% if messages %}
-<ul class="messages">
-    {% for message in messages %}
-    <li{% if message.tags %} class="{{ message.tags }}" {% endif %}>{{ message }}</li>
-    {% endfor %}
-</ul>
-{% endif %}
-
-<div class="container-cart container-fluid col-lg-11 d-md-flex flex-md-column">
-    <!-- Section information earn points-->
-    <div class="info-earn-points col-md-8 col-lg-7">
-        <p><img src="{% static 'img/circle-info-solid.svg' %}" alt="Exclamation_mark">{% blocktrans %}COMPLETE YOUR ORDER AND EARN
-            <strong class="order-points" data-earning_points_rate="{{ earning_points_rate }}">{{ order_points }}</strong>
-            POINTS FOR A DISCOUNT ON A FUTURE PURCHASE.{% endblocktrans %}
-        </p>
-    </div>
-    <!--Loader Discount-->
-    <div class="loader-discount">
-        <img src="{% static 'img/load-cart.gif' %}" alt="load-cart">
-    </div>
-    <!-- Section proceed to pay-->
-    <div class="box-proceed-to-pay">
-        <div class="proceed-to-pay col-md-4 col-lg-4 me-lg-5 me-0">
-            <div class="proceed-to-pay-content">
-                <p class="d-flex justify-content-between m-0">
-                    <strong>{% trans 'Products:' %}</strong>
-                    <strong class="proceed-to-pay-quantity">{{ quantity_items }}</strong>
-                </p>
-                <p class="d-flex justify-content-between m-0">
-                    <strong>Subtotal:</strong>
-                    <span id="subtotal" class="proceed-to-pay-subtotal">${{ cart_subtotal }}</span>
-                </p>
-                {% if cart_discount > 0 %}
-                <p class="box-discount m-0">
-                    <strong>{% trans 'Discount' %} <form method="post" action="{% url 'points_app:remove_discount_cart' %}" class="d-inline">{% csrf_token %}<button id="remove-discount" type="submit">{% trans '[Remove]' %}</button></form>:</strong>
-                    <span class="proceed-to-pay-subtotal discount">${{ cart_discount }}</span>
-                </p>
-                {% endif %}
-                <p class="d-flex justify-content-between m-0">
-                    <strong>Total:</strong>
-                    <span id="total" class="proceed-to-pay-subtotal">${{ cart_total }}</span>
-                </p>
-            </div>
-            {% if cart_items %}
-            <a class="btn btn-primary mt-2" href="{% url 'order_app:checkout' %}">{% trans 'Proceed to pay' %}</a>
-            {% endif %}
-        </div>
-    </div>
-    <!-- Section cart product list-->
-{% if cart_items %}
-    {% if request.user.is_authenticated %}
-    {% for item in cart_items %}
-    <div class="list-cart col-md-8 col-lg-7">
-        <a class="link-img-product" href="{% url 'product_app:product' item.product.slug %}"><img class="img-product-cart"
-                src="{{ item.product.product_image.all.first.image.url }}" alt="image {{ item.product.name }}"></a>
-        <div class="content-product-cart">
-            <a class="link-product" href="{% url 'product_app:product' item.product.slug %}">{{ item.product.name }}</a>
-            <p class="h5 card-subtitle text-success"><strong class="subtotal-product">${{ item.subtotal }}</strong></p>
-            {% if item.product.stock == True and item.product.amount_stock > 0 %}
-            <p class="stock-cart text-success">{% blocktrans with amount_stock=item.product.amount_stock %}{{ amount_stock }} left in stock{% endblocktrans %}</p>
-            <div class="d-flex flex-wrap">
-                <div class="product-quantity">
-                    <button class="decrease-product" data-url-decrease="{% url 'cart_app:subtract_cart' item.product.id %}">-</button>
-                    <input type="number" class="amount-product" value="{{ item.amount }}" min="1" max="{{ item.product.amount_stock }}" readonly>
-                    <button class="increase-product" data-url-increase="{% url 'cart_app:add_cart' item.product.id %}">+</button>
-                </div>
-                <form method="post" action="{% url 'cart_app:delete_cart' item.product.id %}">{% csrf_token %}<button class="delete-product-cart" type="submit">{% trans 'Delete' %}</button></form>
-            </div>
-            {% elif item.product.stock == True and item.product.amount_stock == None %}
-            <p class="stock-cart text-success">{% trans 'In stock' %}</p>
-            <div class="d-flex flex-wrap">
-                <div class="product-quantity">
-                    <button class="decrease-product" data-url-decrease="{% url 'cart_app:subtract_cart' item.product.id %}">-</button>
-                    <input type="number" class="amount-product" value="{{ item.amount }}" min="1" max="10" readonly>
-                    <button class="increase-product" data-url-increase="{% url 'cart_app:add_cart' item.product.id %}">+</button>
-                </div>
-                <form method="post" action="{% url 'cart_app:delete_cart' item.product.id %}">{% csrf_token %}<button class="delete-product-cart" type="submit">{% trans 'Delete' %}</button></form>
-            </div>
-            {% else %}
-            <p class="out-of-stock">{% trans 'Out of stock' %}</p>
-            <form method="post" action="{% url 'cart_app:delete_cart' item.product.id %}">{% csrf_token %}<button class="delete-product-cart" type="submit">{% trans 'Delete' %}</button></form>
-        {% endif %}
-        </div>
-    </div>
-            {% endfor %}
+<main id="main-content" class="ks-cart-page">
+  <div class="ks-container">
+    <div class="ks-cart-heading"><div><p class="ks-eyebrow">KatyShop303</p><h1>{% trans 'Your cart' %}</h1><p>{% trans 'Review your items before checkout.' %}</p></div><a href="{% url 'product_app:store' %}">{% trans 'Continue shopping' %}</a></div>
+    {% if messages %}<ul class="messages" aria-live="polite">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
+    <p id="cart-update-message" class="ks-cart-message" role="status" hidden></p>
+    {% if cart_items %}
+      <div class="ks-cart-layout">
+        <section class="ks-cart-items" aria-label="{% trans 'Products in your cart' %}">
+          {% if request.user.is_authenticated %}
+            {% for item in cart_items %}{% include 'cart/includes/cart-item.html' with product=item.product amount=item.amount line_total=item.subtotal %}{% endfor %}
+          {% else %}
+            {% for item in cart_items %}{% include 'cart/includes/cart-item.html' with product=item amount=item.amount line_total=item.accumulated %}{% endfor %}
+          {% endif %}
+        </section>
+        <aside class="ks-cart-summary" aria-labelledby="ks-cart-summary-title">
+          <h2 id="ks-cart-summary-title">{% trans 'Order summary' %}</h2>
+          <dl>
+            <div><dt>{% trans 'Products' %}</dt><dd>{{ quantity_items }}</dd></div>
+            <div><dt>{% trans 'Subtotal' %}</dt><dd>${{ cart_subtotal }}</dd></div>
+            {% if cart_discount > 0 %}<div><dt>{% trans 'Discount' %}</dt><dd>−${{ cart_discount }}</dd></div>{% endif %}
+            <div class="ks-cart-summary-total"><dt>{% trans 'Total' %}</dt><dd>${{ cart_total }} <small>USD</small></dd></div>
+          </dl>
+          {% if cart_discount > 0 %}<p class="ks-cart-points-used">{% blocktrans with points=cart_points_to_redeem %}{{ points }} points applied to this order{% endblocktrans %}</p><form method="post" action="{% url 'points_app:remove_discount_cart' %}">{% csrf_token %}<button class="ks-cart-remove-discount" type="submit">{% trans 'Remove discount' %}</button></form>{% endif %}
+          {% if cart_can_checkout %}<a class="ks-button ks-button--primary ks-cart-checkout" href="{% url 'order_app:checkout' %}">{% trans 'Proceed to pay' %}</a>{% else %}<p class="ks-cart-warning" role="alert">{% trans 'Review unavailable items before checkout.' %}</p>{% endif %}
+          {% if request.user.is_authenticated and order_points > 0 %}<p class="ks-cart-earning">{% blocktrans with points=order_points %}This order may earn {{ points }} reward points after payment.{% endblocktrans %}</p>{% endif %}
+        </aside>
+      </div>
     {% else %}
-    {% for item in cart_items %}
-    <div class="list-cart col-md-8">
-        <a class="link-img-product" href="{% url 'product_app:product' item.slug %}"><img class="img-product-cart"
-                src="{{ item.product_image.all.first.image.url }}" alt="image {{ item.name }}"></a>
-        <div class="content-product-cart">
-            <a class="link-product" href="{% url 'product_app:product' item.slug %}">{{ item.name }}</a>
-            <p class="h5 card-subtitle text-success"><strong class="subtotal-product">${{ item.accumulated }}</strong></p>
-            {% if item.stock == True and item.amount_stock > 0 %}
-            <p class="stock-cart text-success">{% blocktrans with amount_stock=item.product.amount_stock %}{{ amount_stock }} left in stock{% endblocktrans %}</p>
-            <div class="d-flex flex-wrap">
-                <div class="product-quantity">
-                    <button class="decrease-product" data-url-decrease="{% url 'cart_app:subtract_cart' item.id %}">-</button>
-                    <input type="number" class="amount-product" value="{{ item.amount }}" min="1" max="{{ item.amount_stock }}" readonly>
-                    <button class="increase-product" data-url-increase="{% url 'cart_app:add_cart' item.id %}">+</button>
-                </div>
-                <form method="post" action="{% url 'cart_app:delete_cart' item.id %}">{% csrf_token %}<button class="delete-product-cart" type="submit">{% trans 'Delete' %}</button></form>
-            </div>
-            {% elif item.stock == True and item.amount_stock == None %}
-            <p class="stock-cart text-success">{% trans 'In stock' %}</p>
-            <div class="d-flex flex-wrap">
-                <div class="product-quantity">
-                    <button class="decrease-product" data-url-decrease="{% url 'cart_app:subtract_cart' item.id %}">-</button>
-                    <input type="number" class="amount-product" value="{{ item.amount }}" min="1" max="10" readonly>
-                    <button class="increase-product" data-url-increase="{% url 'cart_app:add_cart' item.id %}">+</button>
-                </div>
-                <form method="post" action="{% url 'cart_app:delete_cart' item.id %}">{% csrf_token %}<button class="delete-product-cart" type="submit">{% trans 'Remove' %}</button></form>
-            </div>
-            {% endif %}
-        </div>
-    </div>
-    {% endfor %}
+      <div class="ks-empty-state ks-cart-empty"><h2>{% trans 'Your cart is empty' %}</h2><p>{% trans 'Explore the shop and add a product to get started.' %}</p><a class="ks-button ks-button--primary" href="{% url 'product_app:store' %}">{% trans 'Explore the shop' %}</a></div>
     {% endif %}
-{% else %}
-    <h3 class="col-md-8 text-center text-lg-start">{% trans 'Add products to your cart.' %}</h3>
-{% endif %}
-</div>
-    <script src="{% static 'js/cart.js' %}"></script>
-
-    {% include 'includes/footer.html' %}
-    {% endblock content %}
+  </div>
+</main>
+<script defer src="{% static 'js/cart.js' %}?v=f10"></script>
+{% include 'includes/footer.html' %}
+{% endblock content %}

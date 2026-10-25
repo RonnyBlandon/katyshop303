@@ -1,10 +1,12 @@
 from decimal import Decimal
 
+from django.contrib import messages
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.db import transaction
 from django.http import JsonResponse
 from django.shortcuts import redirect
 from django.urls import reverse_lazy
+from django.utils.translation import gettext_lazy as _
 from django.views.generic import View
 
 from applications.cart.integrity import apply_discount, available_limit
@@ -54,4 +56,5 @@ class RemoveDiscountView(LoginRequiredMixin, View):
             balance = UserPoint.objects.filter(id_user=request.user).first()
             return JsonResponse({'total': str(cart.total),
                                  'user_points': balance.points if balance else 0})
+        messages.success(request, _('Discount removed.'))
         return redirect('cart_app:cart')

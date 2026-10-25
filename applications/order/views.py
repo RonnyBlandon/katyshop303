@@ -173,6 +173,8 @@ class CheckoutView(LoginRequiredMixin, FormView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context['checkout_key'] = self.request.session.get('checkout_key', '')
+        context['payment_methods_available'] = bool(
+            context['form'].fields['payment_method'].choices)
         return context
 
     def get_initial(self):
