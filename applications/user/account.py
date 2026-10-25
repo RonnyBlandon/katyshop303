@@ -22,11 +22,11 @@ def account_orders(queryset):
 def present_order(order):
     status = order.latest_payment_status
     order.payment_tone = 'neutral'
-    if order.status == 'Review' or order.has_review_attempt or order.has_review_event:
+    if order.status == 'Refunded' and not order.has_review_attempt:
+        order.payment_label = _('Refunded')
+    elif order.status == 'Review' or order.has_review_attempt or order.has_review_event:
         order.payment_label = _('Payment requires review')
         order.payment_tone = 'warning'
-    elif order.status == 'Refunded':
-        order.payment_label = _('Refunded')
     elif order.has_paid_attempt or (order.transaction_id and order.status in ('On hold', 'Shipped')):
         order.payment_label = _('Payment completed')
         order.payment_tone = 'success'

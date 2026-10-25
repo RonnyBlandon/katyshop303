@@ -1,6 +1,11 @@
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.tokens import default_token_generator
-from django.db import transaction
+from django.db import transaction, connection, IntegrityError
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.utils.decorators import method_decorator
+from django.utils.http import url_has_allowed_host_and_scheme
+import hashlib
 from django.db.models import Prefetch
 from django.utils.functional import cached_property
 from django.core.exceptions import ValidationError
@@ -15,6 +20,7 @@ from django.utils.http import urlsafe_base64_decode, urlsafe_base64_encode
 from django.utils.translation import gettext_lazy as _
 # import of file functions
 from .functions import code_generator, create_html_mail, notification_admin_by_mail
+from .authentication import activation_tokens, valid_activation, deliver_account_mail
 from applications.cart.shopping_cart import ShoppingCartCookies
 #import models
 from .models import User, Address, Country, State
@@ -200,53 +206,55 @@ class UserPointView(LoginRequiredMixin, ListView):
         return queryset
 
 
-class UserRegisterView(FormView):
+@method_decorator(never_cache, name='dispatch')
+class AuthPageMixin:
+    def dispatch(self, request, *args, **kwargs):
+        response = super().dispatch(request, *args, **kwargs)
+        response['Referrer-Policy'] = 'same-origin'
+        return response
+
+
+def activation_mail(request, user):
+    path = reverse('user_app:user_verification', kwargs={
+        'id': user.pk, 'code': activation_tokens.make_token(user)})
+    return create_html_mail(user_email=user.email, subject=_('Verify your email'),
+        template_name='send_email/email-verification-user.html', context={
+            'absolute_url': request.build_absolute_uri(path),
+            'message_context': _('Confirm your email to finish setting up your account.'),
+            'btn_text': _('Verify Email')})
+
+
+class UserRegisterView(AuthPageMixin, FormView):
     template_name = 'user/register.html'
     form_class = UserRegisterForm
-    success_url = reverse_lazy('users_app:user_login')
+    success_url = reverse_lazy('user_app:user_thank_you')
 
     def form_valid(self, form):
-        # We generate the email verification code for the newly registered user
-        validation_code = code_generator()
-        
-        name = form.cleaned_data['name']
-        last_name = form.cleaned_data['last_name']
         email = form.cleaned_data['email']
-        user = User.objects.create_user(
-            name,
-            last_name,
-            email,
-            form.cleaned_data['password'],
-            validation_code=validation_code
-        )
-        
-        # user cart is created
-        Cart.objects.create_cart(subtotal=0.00, total=0.00, user=user)
-
-        # We send the account verification code to the user's email
-        mail = create_html_mail(
-            user_email=user.email, 
-            subject="VERIFICATION CODE", 
-            template_name="send_email/email-verification-user.html", 
-            context={
-                "path_url": f"/verification-code/{user.id}/{validation_code}/",
-                "message_context": _("You need to confirm your email to be able to log in."), 
-                "btn_text": _("Verify Email")
-            }
-        )
-        mail.send(fail_silently=False)
-        # We send an email notifying the administrator's email that a user account has been created.
-        affair_admin = "NUEVA CUENTA DE USUARIO."
-        message_admin = f"Se ha creado una nueva cuenta de usuario sin verificar. \n\n ID: {user.id} \n Name: {name} {last_name} \n Email: {email}"
-        notification_admin_by_mail(affair_admin, message_admin)
-
-        # We will redirect to the login page
-        return HttpResponseRedirect(
-            reverse('user_app:user_thank_you')
-        )
+        try:
+            with transaction.atomic():
+                # Serialize normalized registrations, including mixed-case repeats.
+                if connection.vendor == 'postgresql':
+                    key = int.from_bytes(hashlib.sha256(email.encode()).digest()[:8], signed=True)
+                    with connection.cursor() as cursor:
+                        cursor.execute('SELECT pg_advisory_xact_lock(%s)', [key])
+                if User.objects.filter(email__iexact=email).exists():
+                    form.add_error('email', _('An account with this email already exists.'))
+                    return self.form_invalid(form)
+                user = User.objects.create_user(form.cleaned_data['name'], form.cleaned_data['last_name'],
+                    email, form.cleaned_data['password'], validation_code=code_generator())
+                Cart.objects.create_cart(subtotal=0, total=0, user=user)
+        except IntegrityError:
+            form.add_error('email', _('An account with this email already exists.'))
+            return self.form_invalid(form)
+        if not deliver_account_mail(activation_mail(self.request, user)):
+            messages.warning(self.request, _('Email delivery is temporarily unavailable. Please try resending in a minute.'))
+        notification_admin_by_mail('NUEVA CUENTA DE USUARIO.',
+                                   f'Se ha creado una cuenta sin verificar. ID: {user.pk}')
+        return super().form_valid(form)
 
 
-class UserLoginView(FormView):
+class UserLoginView(AuthPageMixin, FormView):
     template_name = 'user/login.html'
     form_class = UserLoginForm
     success_url = reverse_lazy('user_app:user_orders')
@@ -257,36 +265,38 @@ class UserLoginView(FormView):
         return kwargs
 
     def get(self, request, *args, **kwargs):
-        if "page" in self.kwargs:
-            if self.kwargs["page"] == "checkout":
-                messages.add_message(request, messages.SUCCESS, message=_("Please log in."))
+        if self.kwargs.get('page') == 'checkout':
+            request.session['auth_return'] = reverse('order_app:checkout')
         return super().get(request, *args, **kwargs)
-    
+
+    def get_success_url(self):
+        target = (self.request.POST.get('next') or self.request.GET.get('next') or
+                  self.request.session.get('auth_return', ''))
+        if self.kwargs.get('page') == 'checkout':
+            return reverse('order_app:checkout')
+        if target and url_has_allowed_host_and_scheme(target, {self.request.get_host()},
+                                                       require_https=self.request.is_secure()):
+            return target
+        return super().get_success_url()
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['next'] = self.request.POST.get('next', self.request.GET.get('next', ''))
+        context['checkout_login'] = self.kwargs.get('page') == 'checkout' or bool(self.request.session.get('auth_return'))
+        return context
 
     def form_valid(self, form):
-        user = authenticate(
-            email=form.cleaned_data['email'],
-            password=form.cleaned_data['password']
-        )
-
-        # we check and update the cart
+        user = form.user_cache
         cart = ShoppingCartCookies(self.request)
         try:
             cart.cookie_cart_to_database(user.id)
         except ValidationError as exc:
             form.add_error(None, exc)
             return self.form_invalid(form)
-
-        if "page" in self.kwargs:
-            if self.kwargs["page"] == "checkout":
-                login(self.request, user)
-                response = redirect("order_app:checkout")
-                response.delete_cookie("cart")
-                return response
-            
         login(self.request, user)
-        response = super(UserLoginView, self).form_valid(form)
-        response.delete_cookie("cart")
+        response = super().form_valid(form)
+        self.request.session.pop('auth_return', None)
+        response.delete_cookie('cart')
         return response
 
 
@@ -300,90 +310,68 @@ class LogoutView(View):
         )
 
 
-class CodeVerificationView(View):
-    # We rewrite this function to pass the pk to the Form from the View
-    def get(self, request, *args, **kwargs):
+class CodeVerificationView(AuthPageMixin, TemplateView):
+    template_name = 'user/activation.html'
 
-        try:
-            user = User.objects.filter(
-                id=self.kwargs['id'],
-                validation_code=self.kwargs['code']
-            )
+    def token_user(self, lock=False):
+        users = User.objects.select_for_update() if lock else User.objects
+        user = users.filter(pk=self.kwargs['id']).first()
+        return user if user and valid_activation(user, self.kwargs['code']) else None
 
-            if not user:
-                messages.add_message(request=self.request, level=messages.ERROR, message=_('The account activation link is invalid.'))
-                return HttpResponseRedirect(
-                    reverse('user_app:user_login')
-                )
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['valid_link'] = bool(self.token_user())
+        return context
 
-            id_user = user[0].id
-            name = user[0].name
-            last_name = user[0].last_name
-            email = user[0].email
-            validation_code = code_generator()
-            user = user.update(is_active=True, validation_code=validation_code)
-            messages.add_message(request=self.request, level=messages.SUCCESS, message=_('The account has been activated successfully, you can now login.'))
-
-            # We send an email notifying the administrator's email that a user account has been verified.
-            affair_admin = "SE HA VERIFICADO UNA CUENTA DE USUARIO"
-            message_admin = f"Se verificó la cuenta del usuario. \n\n ID: {id_user} \n Name: {name} {last_name} \n Email: {email}"
-            notification_admin_by_mail(affair_admin, message_admin)
-        
-        except Exception as err:
-            print("Failed to get user in CodeVerificationView the error is: ", err)
-            messages.add_message(request=self.request, level=messages.ERROR, message=_('The account activation link is invalid.'))
-
-        return HttpResponseRedirect(
-                reverse('user_app:user_login')
-            )
+    def post(self, request, *args, **kwargs):
+        with transaction.atomic():
+            user = self.token_user(lock=True)
+            if user:
+                user.is_active = True
+                user.validation_code = code_generator()
+                user.save(update_fields=['is_active', 'validation_code', 'modified'])
+        if user:
+            notification_admin_by_mail('SE HA VERIFICADO UNA CUENTA DE USUARIO',
+                                       f'Se verificó una cuenta de usuario. ID: {user.pk}')
+            messages.success(request, _('The account has been activated successfully, you can now login.'))
+            return redirect('user_app:user_login')
+        return self.get(request, *args, **kwargs)
 
 
-class UserThankYouView(TemplateView):
-    template_name = 'user/thanks-for-register.html'
+class UserThankYouView(AuthPageMixin, TemplateView):
+    template_name = 'user/Thanks-for-register.html'
 
 
-class UserVerificationResendView(FormView):
+class UserVerificationResendView(AuthPageMixin, FormView):
     template_name = 'user/resend-user-verification.html'
     form_class = UserVerificationResendForm
     success_url = reverse_lazy('user_app:user_resend_email')
 
     def form_valid(self, form):
-        # We generate the verification code to the email of the user who forgot his password
-        validation_code = code_generator()
-
-        email = form.cleaned_data['email']
-        user = User.objects.filter(email=email)
-        # We update the new code to the user in the database
-        id_user = user[0].id
-        email_user = user[0].email
-        user.update(validation_code=validation_code)
-
-        # We send the account verification code to the user's email
-        mail = create_html_mail(
-            user_email=email_user, 
-            subject=_("VERIFICATION CODE"), 
-            template_name="send_email/email-verification-user.html", 
-            context={
-                "path_url": f"/verification-code/{id_user}/{validation_code}/",
-                "message_context": _("You need to confirm your email to be able to log in."), 
-                "btn_text": _("Verify Email")
-            }
-        )
-        mail.send(fail_silently=False)
-        messages.add_message(request=self.request, level=messages.SUCCESS, message=_('A new account activation link has been sent to the email "%(email_user)s".') % {'email_user': email_user})
-
-        # We redirect the user to the verification screen to change the password
-        return HttpResponseRedirect(self.get_success_url())
+        mail = None
+        with transaction.atomic():
+            users = list(User.objects.select_for_update().filter(email__iexact=form.cleaned_data['email']))
+            if len(users) == 1:
+                user = users[0]
+                if not user.is_active and (timezone.now() - user.modified).total_seconds() >= 60:
+                    user.validation_code = code_generator()
+                    user.save(update_fields=['validation_code', 'modified'])
+                    mail = activation_mail(self.request, user)
+        if mail:
+            deliver_account_mail(mail)
+        messages.success(self.request, _('If this email needs verification, an activation link has been sent. Please wait a minute before trying again.'))
+        return super().form_valid(form)
 
 
-class RecoverAccountView(FormView):
+class RecoverAccountView(AuthPageMixin, FormView):
     template_name = 'user/forgot-password.html'
     form_class = EmailPasswordForm
     success_url = reverse_lazy('user_app:user_login')
 
     def form_valid(self, form):
         email = form.cleaned_data['email']
-        user = User.objects.filter(email=email, is_active=True).first()
+        users = list(User.objects.filter(email__iexact=email, is_active=True))
+        user = users[0] if len(users) == 1 else None
         if user:
             uidb64 = urlsafe_base64_encode(force_bytes(user.pk))
             token = default_token_generator.make_token(user)
@@ -401,16 +389,21 @@ class RecoverAccountView(FormView):
                     'btn_text': _("Change Password"),
                 },
             )
-            mail.send(fail_silently=False)
+            deliver_account_mail(mail)
         messages.success(self.request, _('If this email is registered, a password reset link has been sent.'))
         return super().form_valid(form)
 
 
 # This view is to change the password of users who are not logged in
-class ChangePasswordView(FormView):
+class ChangePasswordView(AuthPageMixin, FormView):
     template_name = 'user/change-password.html'
     form_class = ChangePasswordForm
     success_url = reverse_lazy('user_app:user_login')
+
+    def get_form_kwargs(self):
+        kwargs = super().get_form_kwargs()
+        kwargs['user'] = self.get_token_user()
+        return kwargs
 
     def get_token_user(self, lock=False):
         try:
@@ -432,7 +425,7 @@ class ChangePasswordView(FormView):
             response = self.invalid_link()
         else:
             response = super().dispatch(request, *args, **kwargs)
-        response['Referrer-Policy'] = 'no-referrer'
+        response['Referrer-Policy'] = 'same-origin'
         response['Cache-Control'] = 'no-store'
         return response
 
@@ -445,9 +438,8 @@ class ChangePasswordView(FormView):
             user.save()
         messages.add_message(request=self.request, level=messages.SUCCESS, message=_('The password has been changed successfully. Sign in.'))
 
-        # We send an email notifying the administrator's email that a user account has been created.
         affair_admin = "USUARIO HA CAMBIADO SU CONTRASEÑA."
-        message_admin = f"Un usuario ha cambiado su contraseña. \n\n ID: {user.id} \n Name: {user.name} {user.last_name} \n Email: {user.email}"
+        message_admin = f"Un usuario ha cambiado su contraseña. ID: {user.pk}"
         notification_admin_by_mail(affair_admin, message_admin)
 
         return super(ChangePasswordView, self).form_valid(form)

@@ -1,39 +1,9 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends 'user/auth-layout.html' %}
 {% load i18n %}
-
-{% block title %} recover-password {% endblock title %}
-
-{% block css %} {% static 'css/register.css' %} {% endblock css %}
-
-{% block content %}
-{% include 'includes/header.html' %}
-
-<!-- Success or error messages -->
-
-{% if messages %}
-<ul class="messages">
-    {% for message in messages %}
-    <li{% if message.tags %} class="{{ message.tags }}" {% endif %}>{{ message.message }}</li>  
-    {% endfor %}
-</ul>
-{% endif %}
-
-<!--Form to recover account-->
-    
-<div class="container-form">
-    <form class="form-register" method="post"> {% csrf_token %}
-        <div class="form__container">
-            <p>{% trans 'To resend the account activation link, enter your email.' %}</p>
-        </div>
-        {{ form.non_field_errors }}
-        <label class="form-register__label"><img src="{% static 'img/icono-contraseña.svg' %}" alt="icon-password">
-            {{form.email}}</label>
-
-
-        <input class="form-register__input-submit" type="submit" value="{% trans 'Recover account' %}">
-    </form>
-</div class="container-form">
-
-{% include 'includes/footer.html' %}
-{% endblock content %}
+{% block auth_title %}{% trans 'Verify your email' %}{% endblock %}
+{% block auth_heading %}{% trans 'Need a new activation link?' %}{% endblock %}
+{% block auth_intro %}{% trans 'Enter the email you used to create your account.' %}{% endblock %}
+{% block auth_content %}
+{% trans 'Send activation link' as submit_label %}{% include 'user/includes/auth-form.html' %}
+<p class="ks-auth-hint">{% trans 'Check your inbox and spam folder. Please wait a minute between requests.' %}</p><p class="ks-auth-links"><a href="{% url 'user_app:user_login' %}">{% trans 'Back to sign in' %}</a></p>
+{% endblock %}

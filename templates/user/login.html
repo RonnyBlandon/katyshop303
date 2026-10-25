@@ -1,53 +1,10 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends 'user/auth-layout.html' %}
 {% load i18n %}
-
-{% block title %} Login {% endblock title %}
-
-{% block css %} {% static 'css/register.css' %} {% endblock css %}
-
-{% block content %}
-{% include 'includes/header.html' %}
-
-<!-- Success or error messages -->
-
-{% if messages %}
-<ul class="messages">
-    {% for message in messages %}
-    <li{% if message.tags %} class="{{ message.tags }}" {% endif %}>{{ message.message }}</li>  
-    {% endfor %}
-</ul>
-{% endif %}
-
-<!--Registration Form-->
-    
-<div class="container-form">
-    <form class="form-register" method="post"> {% csrf_token %}
-        {{ form.non_field_errors }}
-        <div class="form__container">
-            <h2>{% trans 'Login.' %}</h2>
-            <p>{% trans 'Fill in the details to login.' %}</p>
-        </div>
-    
-        <label class="form-register__label"><img src="{% static 'img/icono-user.svg' %}" alt="icon-user">
-        {{form.email}}</label>
-
-        <label class="form-register__label"><img src="{% static 'img/icono-contraseña.svg' %}" alt="icon-password">
-        {{form.password}}</label>
-
-        {{form.captcha}}
-    
-        <input class="form-register__input-submit" type="submit" value="{% trans 'Send' %}">
-    
-        <div class="form__container-2">
-            <p>{% trans 'You do not have an account?' %} <a href="{% url 'user_app:user_register' %}">{% trans 'Sign up' %}</a></p>
-        </div>
-
-        <div class="form__container-2">
-            <p><a href="{% url 'user_app:recover_password' %}">{% trans 'Did you forget your password?' %}</a></p>
-        </div>
-    </form>
-</div class="container-form">
-
-{% include 'includes/footer.html' %}
-{% endblock content %}
+{% block auth_title %}{% trans 'Sign in' %}{% endblock %}
+{% block auth_heading %}{% trans 'Welcome back' %}{% endblock %}
+{% block auth_intro %}{% trans 'Sign in to manage your account and continue shopping.' %}{% endblock %}
+{% block auth_content %}
+{% if checkout_login %}<p class="ks-auth-notice">{% trans 'Sign in to continue to checkout. Your cart will come with you.' %}</p>{% endif %}
+{% trans 'Sign in' as submit_label %}{% include 'user/includes/auth-form.html' %}
+<div class="ks-auth-links"><a href="{% url 'user_app:recover_password' %}">{% trans 'Forgot your password?' %}</a><p>{% trans 'New to KatyShop303?' %} <a href="{% url 'user_app:user_register' %}">{% trans 'Create an account' %}</a></p><a href="{% url 'user_app:user_resend_email' %}">{% trans 'Need to verify your email?' %}</a></div>
+{% endblock %}

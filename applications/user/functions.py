@@ -1,21 +1,24 @@
 """Extra python functions for the users application."""
-import random
+import secrets
 import string
 import re
-from django.core.mail import EmailMultiAlternatives, send_mail
+from django.core.mail import EmailMultiAlternatives
 from django.template.loader import get_template
+from django.utils.html import strip_tags
 from katyshop303.settings.base import get_secret
+from .authentication import deliver_account_mail
 
 # Function that generates user validation codes when you activate your account or every time you want 
 # to change your forgotten password
 def code_generator(size=6, chars=string.ascii_uppercase + string.digits):
-    return ''.join(random.choice(chars) for _ in range(size))
+    return ''.join(secrets.choice(chars) for _ in range(size))
 
 
 def notification_admin_by_mail(affair: str, message: str):
     # We send an event notification email
     email_remitente = get_secret("EMAIL")
-    send_mail(affair, message, email_remitente, [email_remitente,])
+    return deliver_account_mail(EmailMultiAlternatives(
+        subject=affair, body=message, from_email=email_remitente, to=[email_remitente]))
 
 
 #Funtion to send the emails with html format to the user
@@ -25,7 +28,7 @@ def create_html_mail(user_email, subject, template_name, context):
 
     message = EmailMultiAlternatives(
         subject=subject,
-        body='',
+        body=strip_tags(content) + '\n' + context.get('absolute_url', ''),
         from_email=get_secret("EMAIL"),
         to=[
             user_email

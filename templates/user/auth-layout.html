@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+{% block title %}{% block auth_title %}{% trans 'Your account' %}{% endblock %} · KatyShop303{% endblock %}
+{% block css %}{% static 'css/auth.css' %}?v=f12.1{% endblock %}
+{% block content %}
+{% include 'includes/header.html' %}
+<main class="ks-auth ks-container" id="auth-content">
+  <aside class="ks-auth-story" aria-labelledby="auth-story-title">
+    <p class="ks-eyebrow">KatyShop303 / {% trans 'Your account' %}</p>
+    <div class="ks-auth-symbol" aria-hidden="true"><svg viewBox="0 0 64 64"><path d="M17 24h30l4 31H13zM23 25v-8a9 9 0 0 1 18 0v8"/><path d="m24 39 6 6 12-13"/></svg></div>
+    <h2 id="auth-story-title">{% trans 'A little closer to your next find.' %}</h2>
+    <p>{% trans 'Your orders, saved details and points, together in one place.' %}</p>
+    <ol class="ks-auth-benefits"><li>{% trans 'Follow your orders' %}</li><li>{% trans 'Keep your details handy' %}</li><li>{% trans 'See your points balance' %}</li></ol>
+    <a class="ks-auth-shop" href="{% url 'product_app:store' %}">{% trans 'Continue shopping' %} <span aria-hidden="true">↗</span></a>
+  </aside>
+  <section class="ks-auth-card" aria-labelledby="auth-heading">
+    {% if messages %}<ul class="messages" aria-live="polite">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
+    <header class="ks-auth-heading"><p class="ks-eyebrow">{% block auth_step %}{% trans 'Welcome to KatyShop303' %}{% endblock %}</p><h1 id="auth-heading">{% block auth_heading %}{% endblock %}</h1><p>{% block auth_intro %}{% endblock %}</p></header>
+    {% block auth_content %}{% endblock %}
+  </section>
+</main>
+{% include 'includes/footer.html' %}
+<script src="{% static 'js/auth.js' %}?v=f12" defer></script>
+{% endblock %}

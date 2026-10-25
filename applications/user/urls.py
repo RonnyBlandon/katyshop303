@@ -52,7 +52,7 @@ urlpatterns = [
         name='user_points'
         ),
     path(
-        'verification-code/<id>/<code>/', 
+        'verification-code/<int:id>/<str:code>/',
         views.CodeVerificationView.as_view(), 
         name='user_verification'
         ),

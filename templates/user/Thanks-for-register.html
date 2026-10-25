@@ -1,25 +1,9 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends 'user/auth-layout.html' %}
 {% load i18n %}
-
-{% block title %} thanks-for-registering {% endblock title %}
-
-{% block css2 %} {% static 'css/thanks.css' %} {% endblock css2 %}
-
-{% block content %}
-{% include 'includes/header.html' %}
-
-<div class="container-thanks">
-    <div class="box-thanks">
-        <img src="{% static 'img/thank_you.png' %}" alt="thank you">
-        <p>
-            {% blocktrans %}Thank you for registering on KatyShop303.<br> 
-            To log in you must activate your account with the link that we have sent to your email.<br>
-            If you can't find the email in your main inbox, check your spam folder.{% endblocktrans %}
-        </p>        
-        <a href="{% url 'user_app:user_resend_email' %}"><strong>{% trans 'Resend email' %}</strong></a>
-    </div>
-</div>
-
-{% include 'includes/footer.html' %}
-{% endblock content %}
+{% block auth_title %}{% trans 'Check your email' %}{% endblock %}
+{% block auth_heading %}{% trans 'One more step' %}{% endblock %}
+{% block auth_intro %}{% trans 'Your account needs email verification before you can sign in.' %}{% endblock %}
+{% block auth_content %}
+<div class="ks-auth-notice"><h2>{% trans 'Check your inbox' %}</h2><p>{% blocktrans %}Open the activation email from KatyShop303 and confirm your address. If you cannot find it, check your spam folder.{% endblocktrans %}</p></div>
+<div class="ks-auth-links"><a class="ks-button ks-button--primary" href="{% url 'user_app:user_login' %}">{% trans 'Continue to sign in' %}</a><a href="{% url 'user_app:user_resend_email' %}">{% trans 'Send a new activation link' %}</a></div>
+{% endblock %}

@@ -1,0 +1,6 @@
+{% extends 'user/auth-layout.html' %}
+{% load i18n %}
+{% block auth_title %}{% trans 'Verify your email' %}{% endblock %}
+{% block auth_heading %}{% if valid_link %}{% trans 'Ready to activate your account?' %}{% else %}{% trans 'This link is no longer available' %}{% endif %}{% endblock %}
+{% block auth_intro %}{% if valid_link %}{% trans 'Confirm your email to finish setting up your account.' %}{% else %}{% trans 'The link may have expired or already been used. Request a new one to continue.' %}{% endif %}{% endblock %}
+{% block auth_content %}{% if valid_link %}<form method="post" class="ks-auth-form" data-auth-form>{% csrf_token %}<button class="ks-button ks-button--primary" type="submit" data-pending="{% trans 'Please wait…' %}">{% trans 'Activate my account' %}</button></form>{% endif %}<div class="ks-auth-links"><a href="{% url 'user_app:user_resend_email' %}">{% trans 'Send a new activation link' %}</a><a href="{% url 'user_app:user_login' %}">{% trans 'Back to sign in' %}</a></div>{% endblock %}

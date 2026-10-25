@@ -3,11 +3,18 @@ from django.contrib.auth.models import BaseUserManager
 
 class UserManager(BaseUserManager, models.Manager):
 
+    def get_by_natural_key(self, email):
+        try:
+            return self.get(email__iexact=email.strip())
+        except self.model.MultipleObjectsReturned:
+            # Historical case variants must be reconciled explicitly, never guessed.
+            raise self.model.DoesNotExist from None
+
     def _create_user(self, name, last_name, email, password, is_staff, is_superuser, is_active, **extra_fields):
         user = self.model(
             name=name,
             last_name=last_name,
-            email=email,
+            email=self.normalize_email(email.strip()).casefold(),
             is_staff=is_staff,
             is_superuser=is_superuser,
             is_active=is_active,

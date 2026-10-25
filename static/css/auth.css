@@ -1,0 +1,34 @@
+.ks-auth { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); max-width:1080px; gap:clamp(2rem,5vw,5rem); padding-block:clamp(2rem,5vw,4rem); align-items:center; }
+.ks-auth-story { padding:2rem 0; }
+.ks-auth-symbol { display:grid; place-items:center; width:88px; height:88px; margin:2rem 0; border:1px solid #c4d4ee; border-radius:24px; background:var(--ks-primary-soft); transform:rotate(-5deg); }
+.ks-auth-symbol svg { width:54px; fill:none; stroke:var(--ks-primary); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round; transform:rotate(5deg); }
+.ks-auth-story h2 { max-width:12em; margin:0 0 1rem; font-size:clamp(2rem,3.6vw,3rem); line-height:1.12; font-weight:750; letter-spacing:-.035em; }
+.ks-auth-story > p:not(.ks-eyebrow) { color:var(--ks-muted); max-width:30em; font-size:1.05rem; }
+.ks-auth-benefits { list-style:none; padding:0; margin:1.7rem 0; display:grid; gap:.85rem; counter-reset:benefit; }
+.ks-auth-benefits li { display:flex; gap:.75rem; align-items:center; color:var(--ks-muted); }
+.ks-auth-benefits li::before { counter-increment:benefit; content:'0' counter(benefit); font-size:.75rem; font-weight:750; color:var(--ks-primary); border-bottom:1px solid #b5c8e7; padding:.3rem 0; }
+.ks-auth-shop { display:inline-flex; gap:1rem; align-items:center; min-height:44px; font-weight:650; text-underline-offset:4px; }
+.ks-auth-card { min-width:0; padding:clamp(1.35rem,3vw,2.5rem); background:var(--ks-surface); border:1px solid var(--ks-border); border-radius:var(--ks-radius-lg); box-shadow:var(--ks-shadow); }
+.ks-auth-heading { margin-bottom:1.7rem; }
+.ks-auth-heading h1 { font-size:clamp(1.75rem,3vw,2.2rem); line-height:1.15; letter-spacing:-.025em; font-weight:750; margin:.5rem 0 .85rem; }
+.ks-auth-heading > p:last-child { color:var(--ks-muted); margin:0; }
+.ks-auth-form { display:grid; gap:1.1rem; }
+.ks-auth-field { min-width:0; }
+.ks-auth-field label { display:block; margin-bottom:.4rem; font-size:.9rem; font-weight:650; }
+.ks-auth-field input { width:100%; min-width:0; min-height:48px; padding:.7rem .85rem; border:1px solid #7a8aa3; border-radius:var(--ks-radius-sm); background:#fff; color:var(--ks-text); font-size:1rem; }
+.ks-auth-field input[aria-invalid=true] { border-color:var(--ks-danger); }
+.ks-auth :where(input,button,a):focus-visible, .ks-auth-errors:focus { outline:3px solid var(--ks-primary); outline-offset:3px; box-shadow:none; }
+.ks-auth .errorlist { padding-left:1.15rem; margin:.45rem 0 0; font-size:.88rem; color:var(--ks-danger); }
+.ks-auth-errors { background:#fff0ef; border:1px solid #d7a2a2; border-radius:var(--ks-radius-sm); padding:1rem; margin-bottom:1.25rem; color:var(--ks-danger); }
+.ks-auth-errors h2, .ks-auth-notice h2 { font-size:1rem; font-weight:700; margin:0 0 .5rem; }
+.ks-auth-errors p, .ks-auth-notice p { margin:0; }
+.ks-auth-hint { color:var(--ks-muted); font-size:.85rem; line-height:1.6; margin:.5rem 0 0; }
+.ks-auth-links { display:flex; flex-direction:column; align-items:flex-start; gap:.8rem; margin:1.5rem 0 0; padding-top:1.25rem; border-top:1px solid var(--ks-border); font-size:.9rem; }
+.ks-auth-links p { margin:0; }
+.ks-auth-links a { text-underline-offset:3px; font-weight:650; padding-block:.35rem; }
+.ks-auth-notice { padding:1rem; background:var(--ks-primary-soft); color:var(--ks-primary-dark); border-radius:var(--ks-radius-sm); margin-bottom:1.25rem; }
+.ks-auth-card .messages { width:100%; margin:0 0 1.4rem; }
+.ks-auth-reveal { background:none; border:0; color:var(--ks-primary-dark); padding:.3rem 0; min-height:44px; justify-self:start; text-decoration:underline; text-underline-offset:3px; font-size:.85rem; }
+.ks-auth-form > .ks-button { width:100%; min-height:48px; }
+.ks-auth-form[aria-busy=true] > .ks-button { opacity:.7; }
+@media(max-width:767px) { .ks-auth { grid-template-columns:minmax(0,1fr); gap:1rem; max-width:560px; padding-block:1.5rem 2.5rem; } .ks-auth-story { padding:0 .25rem; } .ks-auth-story h2 { max-width:100%; font-size:1.65rem; } .ks-auth-story .ks-auth-symbol, .ks-auth-benefits, .ks-auth-shop, .ks-auth-story > p:not(.ks-eyebrow) { display:none; } .ks-auth-story h2 { display:none; } .ks-auth-story .ks-eyebrow { margin:0 0 .25rem; } }

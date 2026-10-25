@@ -2340,3 +2340,174 @@ msgid "%(count)s order"
 msgid_plural "%(count)s orders"
 msgstr[0] "%(count)s pedido"
 msgstr[1] "%(count)s pedidos"
+
+msgid "Your account"
+msgstr "Tu cuenta"
+
+msgid "A little closer to your next find."
+msgstr "Un paso más cerca de tu próximo descubrimiento."
+
+msgid "Your orders, saved details and points, together in one place."
+msgstr "Tus pedidos, datos guardados y puntos, juntos en un solo lugar."
+
+msgid "Follow your orders"
+msgstr "Consulta tus pedidos"
+
+msgid "Keep your details handy"
+msgstr "Ten tus datos a mano"
+
+msgid "See your points balance"
+msgstr "Consulta tu saldo de puntos"
+
+msgid "Welcome to KatyShop303"
+msgstr "Te damos la bienvenida a KatyShop303"
+
+msgid "Sign in to manage your account and continue shopping."
+msgstr "Accede a tu cuenta y sigue comprando."
+
+msgid "Check the fields below and try again."
+msgstr "Revisa los campos e inténtalo de nuevo."
+
+msgid "Show passwords"
+msgstr "Mostrar contraseñas"
+
+msgid "Hide passwords"
+msgstr "Ocultar contraseñas"
+
+msgid "Use at least 8 characters with an uppercase letter, a lowercase letter and a number. No spaces. Avoid common passwords and your personal details."
+msgstr "Usa al menos 8 caracteres con una mayúscula, una minúscula y un número. Sin espacios. Evita contraseñas comunes y tus datos personales."
+
+msgid "Please wait…"
+msgstr "Espera un momento…"
+
+msgid "Sign in to continue to checkout. Your cart will come with you."
+msgstr "Inicia sesión para continuar con la compra. Conservaremos tu carrito."
+
+msgid "Forgot your password?"
+msgstr "¿Olvidaste tu contraseña?"
+
+msgid "New to KatyShop303?"
+msgstr "¿Es tu primera visita a KatyShop303?"
+
+msgid "Create an account"
+msgstr "Crear una cuenta"
+
+msgid "Need to verify your email?"
+msgstr "¿Necesitas verificar tu correo?"
+
+msgid "Make yourself at home"
+msgstr "Este es tu espacio"
+
+msgid "Create your account, then confirm your email to get started."
+msgstr "Crea tu cuenta y confirma tu correo para empezar."
+
+msgid "Already have an account?"
+msgstr "¿Ya tienes una cuenta?"
+
+msgid "Reset your password"
+msgstr "Restablecer tu contraseña"
+
+msgid "Enter your email and we will help you get back to your account."
+msgstr "Introduce tu correo y te ayudaremos a recuperar el acceso a tu cuenta."
+
+msgid "Send reset link"
+msgstr "Enviar enlace de recuperación"
+
+msgid "If your account is eligible, you will receive an email with the next steps. Check your spam folder too."
+msgstr "Si tu cuenta cumple los requisitos, recibirás un correo con los siguientes pasos. Revisa también la carpeta de spam."
+
+msgid "Back to sign in"
+msgstr "Volver al inicio de sesión"
+
+msgid "Verify your email"
+msgstr "Verifica tu correo"
+
+msgid "Need a new activation link?"
+msgstr "¿Necesitas un nuevo enlace de activación?"
+
+msgid "Enter the email you used to create your account."
+msgstr "Introduce el correo con el que creaste tu cuenta."
+
+msgid "Send activation link"
+msgstr "Enviar enlace de activación"
+
+msgid "Check your inbox and spam folder. Please wait a minute between requests."
+msgstr "Revisa tu bandeja de entrada y la carpeta de spam. Espera un minuto entre solicitudes."
+
+msgid "Choose a new password"
+msgstr "Elige una nueva contraseña"
+
+msgid "A fresh start"
+msgstr "Un nuevo comienzo"
+
+msgid "Choose a strong password that you do not use elsewhere."
+msgstr "Elige una contraseña segura que no utilices en otros sitios."
+
+msgid "Save new password"
+msgstr "Guardar nueva contraseña"
+
+msgid "Check your email"
+msgstr "Revisa tu correo"
+
+msgid "One more step"
+msgstr "Solo falta un paso"
+
+msgid "Your account needs email verification before you can sign in."
+msgstr "Debes verificar tu correo antes de iniciar sesión."
+
+msgid "Check your inbox"
+msgstr "Revisa tu bandeja de entrada"
+
+msgid "Open the activation email from KatyShop303 and confirm your address. If you cannot find it, check your spam folder."
+msgstr "Abre el correo de activación de KatyShop303 y confirma tu dirección. Si no lo encuentras, revisa la carpeta de spam."
+
+msgid "Continue to sign in"
+msgstr "Ir al inicio de sesión"
+
+msgid "Send a new activation link"
+msgstr "Enviar un nuevo enlace de activación"
+
+msgid "Ready to activate your account?"
+msgstr "¿Todo listo para activar tu cuenta?"
+
+msgid "This link is no longer available"
+msgstr "Este enlace ya no está disponible"
+
+msgid "Confirm your email to finish setting up your account."
+msgstr "Confirma tu correo para terminar de configurar tu cuenta."
+
+msgid "The link may have expired or already been used. Request a new one to continue."
+msgstr "El enlace puede haber vencido o haberse utilizado. Solicita uno nuevo para continuar."
+
+msgid "Activate my account"
+msgstr "Activar mi cuenta"
+
+msgid "This link is temporary and can only be used once."
+msgstr "Este enlace es temporal y solo puede utilizarse una vez."
+
+msgid "If you did not request this email, you can ignore it."
+msgstr "Si no solicitaste este correo, puedes ignorarlo."
+
+msgid "If the button does not work, copy this link into your browser:"
+msgstr "Si el botón no funciona, copia este enlace en tu navegador:"
+
+msgid "First name"
+msgstr "Nombre"
+
+msgid "Confirm new password"
+msgstr "Confirmar nueva contraseña"
+
+msgid "Enter and confirm your new password."
+msgstr "Introduce y confirma tu nueva contraseña."
+
+msgid "Email delivery is temporarily unavailable. Please try resending in a minute."
+msgstr "El envío de correo no está disponible temporalmente. Intenta reenviarlo dentro de un minuto."
+
+msgid "If this email needs verification, an activation link has been sent. Please wait a minute before trying again."
+msgstr "Si este correo necesita verificación, se ha enviado un enlace de activación. Espera un minuto antes de volver a intentarlo."
+
+msgid "Confirm password"
+msgstr "Confirmar contraseña"
+
+msgid "If this email is registered, a password reset link has been sent."
+msgstr "Si este correo está registrado, se ha enviado un enlace para restablecer la contraseña."
