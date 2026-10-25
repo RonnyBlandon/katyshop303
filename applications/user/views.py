@@ -1,6 +1,8 @@
 from django.contrib.auth import login, logout, authenticate
 from django.contrib.auth.tokens import default_token_generator
 from django.db import transaction
+from django.db.models import Prefetch
+from django.utils.functional import cached_property
 from django.core.exceptions import ValidationError
 from django.http import HttpResponseRedirect
 from django.shortcuts import redirect
@@ -16,7 +18,8 @@ from .functions import code_generator, create_html_mail, notification_admin_by_m
 from applications.cart.shopping_cart import ShoppingCartCookies
 #import models
 from .models import User, Address, Country, State
-from applications.order.models import Order
+from applications.order.models import Order, OrderAddress, Tracking
+from .account import account_orders, present_order, safe_tracking_url
 from applications.cart.models import Cart
 from applications.points.models import PointsHistory
 # import forms
@@ -92,12 +95,32 @@ class UserAddressView(LoginRequiredMixin, FormView):
     login_url = reverse_lazy('user_app:user_login')
     success_url = reverse_lazy('user_app:user_address')
 
+    def get_form(self, form_class=None):
+        form = super().get_form(form_class)
+        form.fields['country'].empty_label = _('Choose a country')
+        form.fields['state'].empty_label = _('Choose a state')
+        for name, autocomplete in {'country': 'country-name', 'state': 'address-level1',
+                                   'city': 'address-level2', 'address_1': 'address-line1',
+                                   'address_2': 'address-line2', 'postal_code': 'postal-code'}.items():
+            form.fields[name].widget.attrs['autocomplete'] = autocomplete
+        return form
+
+    @cached_property
+    def saved_addresses(self):
+        return list(Address.objects.filter(id_user=self.request.user).select_related(
+            'country', 'state').order_by('pk'))
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['saved_addresses'] = self.saved_addresses
+        return context
+
     def get_initial(self):
         initial = super().get_initial()
-        address = Address.objects.filter(id_user=self.request.user.id).first()
+        address = self.saved_addresses[0] if self.saved_addresses else None
         if address:
             initial['country'] = address.country.name
-            initial['state'] = address.state
+            initial['state'] = address.state.name if address.state else None
             initial['city'] = address.city
             initial['address_1'] = address.address_1
             initial['address_2'] = address.address_2
@@ -109,31 +132,38 @@ class UserAddressView(LoginRequiredMixin, FormView):
         country = Country.objects.get(name=form.cleaned_data['country'])
         state = form.cleaned_data['state']
         if state:
-            if not country == "Puerto Rico":
-                state = State.objects.get(name=state)
+            state = State.objects.get(name=state, country=country)
 
-        if not Address.objects.filter(id_user=self.request.user.id):
+        if not self.saved_addresses:
             Address.objects.create_address_user(self.request.user, country, state, form.cleaned_data['city'], 
             form.cleaned_data['address_1'], form.cleaned_data['address_2'], form.cleaned_data['postal_code']
         )
         else:
-            Address.objects.update_address_user(self.request.user.id, country, state, form.cleaned_data['city'], 
-                form.cleaned_data['address_1'], form.cleaned_data['address_2'], form.cleaned_data['postal_code']
-            )
+            # The existing editor targets the first address. Preserve other saved rows.
+            Address.objects.filter(pk=self.saved_addresses[0].pk, id_user=self.request.user).update(
+                country=country, state=state, city=form.cleaned_data['city'],
+                address_1=form.cleaned_data['address_1'], address_2=form.cleaned_data['address_2'],
+                postal_code=form.cleaned_data['postal_code'])
 
         messages.add_message(request=self.request, level=messages.SUCCESS, message=_('The data has been saved successfully.'))
         return super(UserAddressView, self).form_valid(form)
 
 
-class UserOrderView(ListView):
+class UserOrderView(LoginRequiredMixin, ListView):
     template_name = 'order/orders.html'
     model = Order
     paginate_by = 20
     ordering = '-created'
+    login_url = reverse_lazy('user_app:user_login')
 
     def get_queryset(self):
-        queryset = Order.objects.filter(id_user=self.request.user.id).order_by('-created')
-        return queryset
+        return account_orders(Order.objects.filter(id_user=self.request.user)).order_by('-created', '-pk')
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        for order in context['order_list']:
+            present_order(order)
+        return context
 
 
 class OrderDetailsView(LoginRequiredMixin, DetailView):
@@ -142,17 +172,31 @@ class OrderDetailsView(LoginRequiredMixin, DetailView):
     login_url = reverse_lazy('user_app:user_login')
 
     def get_queryset(self):
-        return super().get_queryset().filter(id_user=self.request.user)
+        return account_orders(super().get_queryset().filter(id_user=self.request.user)).prefetch_related(
+            Prefetch('order_items', to_attr='display_items'),
+            Prefetch('order_address', queryset=OrderAddress.objects.select_related(
+                'country', 'state').order_by('pk'), to_attr='display_addresses'),
+            Prefetch('order_tracking', queryset=Tracking.objects.select_related(
+                'shipping_company').order_by('-shipping_date', '-pk'), to_attr='display_tracking'))
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        present_order(self.object)
+        for tracking in self.object.display_tracking:
+            tracking.safe_url = safe_tracking_url(tracking.tracking_link)
+        return context
 
 
-class UserPointView(ListView):
+class UserPointView(LoginRequiredMixin, ListView):
     template_name = 'points/points.html'
     model = PointsHistory
     paginate_by = 20
     ordering = '-date'
+    login_url = reverse_lazy('user_app:user_login')
 
     def get_queryset(self):
-        queryset = PointsHistory.objects.filter(user_points__id_user=self.request.user.id).order_by('-date')
+        queryset = PointsHistory.objects.filter(user_points__id_user=self.request.user).select_related(
+            'id_order').order_by('-date', '-pk')
         return queryset
 
 
@@ -247,8 +291,9 @@ class UserLoginView(FormView):
 
 
 class LogoutView(View):
+    http_method_names = ['post', 'options']
 
-    def get(self, request, *args, **kwargs):
+    def post(self, request, *args, **kwargs):
         logout(request)
         return HttpResponseRedirect(
             reverse('user_app:user_login')

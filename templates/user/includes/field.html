@@ -1,0 +1,6 @@
+{% load i18n %}
+<div class="ks-account-field{% if wide %} ks-account-field--wide{% endif %}">
+  <label for="{{ field.id_for_label }}">{{ label }}{% if not field.field.required %} <span>({% trans 'optional' %})</span>{% endif %}</label>
+  {{ field }}
+  {{ field.errors }}
+</div>

@@ -2131,3 +2131,212 @@ msgstr "Elige un país"
 
 msgid "Choose a state"
 msgstr "Elige un estado"
+
+msgid "Skip account navigation"
+msgstr "Saltar navegación de cuenta"
+
+msgid "Welcome back"
+msgstr "Bienvenido de nuevo"
+
+msgid "Account navigation"
+msgstr "Navegación de cuenta"
+
+msgid "Addresses"
+msgstr "Direcciones"
+
+msgid "optional"
+msgstr "opcional"
+
+msgid "Please review your information"
+msgstr "Revisa tus datos"
+
+msgid "Pagination"
+msgstr "Paginación"
+
+msgid "Your profile"
+msgstr "Tu perfil"
+
+msgid "Keep your personal and contact information up to date."
+msgstr "Mantén al día tus datos personales y de contacto."
+
+msgid "Personal information"
+msgstr "Datos personales"
+
+msgid "Fields without an optional label are required."
+msgstr "Los campos sin la indicación opcional son obligatorios."
+
+msgid "Your sign-in email is read-only here."
+msgstr "Aquí solo puedes consultar tu correo de acceso."
+
+msgid "Telephone number"
+msgstr "Número de teléfono"
+
+msgid "Leave these fields blank to keep your current password."
+msgstr "Deja estos campos vacíos para conservar tu contraseña actual."
+
+msgid "Save changes"
+msgstr "Guardar cambios"
+
+msgid "Your addresses"
+msgstr "Tus direcciones"
+
+msgid "Review your saved address before your next purchase."
+msgstr "Revisa tu dirección guardada antes de tu próxima compra."
+
+msgid "Address being edited"
+msgstr "Dirección que estás editando"
+
+msgid "Saved address"
+msgstr "Dirección guardada"
+
+msgid "No saved address yet. Add your address below."
+msgstr "Aún no tienes una dirección guardada. Agrégala a continuación."
+
+msgid "Edit your address"
+msgstr "Editar tu dirección"
+
+msgid "Add your address"
+msgstr "Agregar tu dirección"
+
+msgid "Changes here do not change addresses on previous orders."
+msgstr "Estos cambios no modifican las direcciones de pedidos anteriores."
+
+msgid "Street address"
+msgstr "Dirección de calle"
+
+msgid "Apartment, suite or unit"
+msgstr "Apartamento, suite o unidad"
+
+msgid "Save address"
+msgstr "Guardar dirección"
+
+msgid "Your orders"
+msgstr "Tus pedidos"
+
+msgid "Follow your purchases and find every order detail in one place."
+msgstr "Consulta tus compras y los detalles de cada pedido en un solo lugar."
+
+msgid "View order #%(number)s"
+msgstr "Ver pedido #%(number)s"
+
+msgid "View details"
+msgstr "Ver detalles"
+
+msgid "Your order history starts here"
+msgstr "Tu historial de pedidos comienza aquí"
+
+msgid "Once you place an order, you can review its details and status here."
+msgstr "Cuando hagas un pedido, podrás consultar aquí sus detalles y estado."
+
+msgid "Back to orders"
+msgstr "Volver a pedidos"
+
+msgid "Order status"
+msgstr "Estado del pedido"
+
+msgid "Awaiting order processing. This order has not been marked as shipped."
+msgstr "En espera de procesamiento. Este pedido aún no está marcado como enviado."
+
+msgid "This order has been marked as shipped."
+msgstr "Este pedido está marcado como enviado."
+
+msgid "This order requires review. Please contact us before making another payment."
+msgstr "Este pedido requiere revisión. Contáctanos antes de realizar otro pago."
+
+msgid "This order is awaiting payment confirmation."
+msgstr "Este pedido está esperando la confirmación del pago."
+
+msgid "Payment"
+msgstr "Pago"
+
+msgid "Payment method"
+msgstr "Método de pago"
+
+msgid "Not recorded"
+msgstr "Sin registrar"
+
+msgid "Items in your order"
+msgstr "Productos de tu pedido"
+
+msgid "No item information is available for this order."
+msgstr "No hay información de productos disponible para este pedido."
+
+msgid "Shipment tracking"
+msgstr "Seguimiento del envío"
+
+msgid "Shipping date"
+msgstr "Fecha de envío"
+
+msgid "Tracking number"
+msgstr "Número de seguimiento"
+
+msgid "Track shipment"
+msgstr "Seguir envío"
+
+msgid "(opens in a new tab)"
+msgstr "(abre en una pestaña nueva)"
+
+msgid "No tracking information has been added yet."
+msgstr "Todavía no se ha agregado información de seguimiento."
+
+msgid "Points discount"
+msgstr "Descuento por puntos"
+
+msgid "Delivery address"
+msgstr "Dirección de entrega"
+
+msgid "No address information is available for this order."
+msgstr "No hay información de dirección disponible para este pedido."
+
+msgid "Need help with your order?"
+msgstr "¿Necesitas ayuda con tu pedido?"
+
+msgid "Your points"
+msgstr "Tus puntos"
+
+msgid "Check your balance and review your points activity."
+msgstr "Consulta tu saldo y los movimientos de tus puntos."
+
+msgid "Points activity"
+msgstr "Movimientos de puntos"
+
+msgid "No points activity yet"
+msgstr "Aún no hay movimientos de puntos"
+
+msgid "Your points movements will appear here when they are recorded."
+msgstr "Los movimientos de tus puntos aparecerán aquí cuando se registren."
+
+msgid "Payment requires review"
+msgstr "El pago requiere revisión"
+
+msgid "Payment completed"
+msgstr "Pago completado"
+
+msgid "Payment failed"
+msgstr "Pago fallido"
+
+msgid "Payment cancelled"
+msgstr "Pago cancelado"
+
+msgid "Payment expired"
+msgstr "Pago vencido"
+
+msgid "Payment pending"
+msgstr "Pago pendiente"
+
+msgid "Payment information unavailable"
+msgstr "Información de pago no disponible"
+
+msgid "Please choose a state for the selected country."
+msgstr "Elige un estado del país seleccionado."
+
+msgid "Pending"
+msgstr "Pendiente"
+
+msgid "Review"
+msgstr "Revisión"
+
+msgid "%(count)s order"
+msgid_plural "%(count)s orders"
+msgstr[0] "%(count)s pedido"
+msgstr[1] "%(count)s pedidos"

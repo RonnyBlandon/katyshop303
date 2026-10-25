@@ -32,7 +32,7 @@ urlpatterns = [
         name='user_orders'
         ),
     path(
-        'my-account/orders/<pk>/', 
+        'my-account/orders/<int:pk>/',
         views.OrderDetailsView.as_view(), 
         name='order_details'
         ),

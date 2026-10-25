@@ -1,37 +1,17 @@
-{% load static %}
 {% load i18n %}
-<!--User menu-->
-
-<div class="nav-user-show">
-    <img class="user-menu-show" src="{% static 'img/user-menu.svg' %}" alt="user menu">
-    <h4 class="title-page m-0 text-white">{% trans 'Orders' %}</h4>
-</div>
-
-<div class="box-nav-user col-lg-3">
-    <div class="nav-user">
-        <div class="nav-user__name">
-            <img src="{% static 'img/profile.svg' %}" alt="profile">
-            <h5 class="text-white">{{user.name}} {{user.last_name}}</h5>
-        </div>
-        <li>
-            <a class="nav-user__a" href="{% url 'user_app:user_orders' %}" id="user-orders">{% trans 'Orders' %}</a>
-        </li>
-        <li>
-            <a class="nav-user__a" href="{% url 'user_app:user_profile' %}" id="user-profile">{% trans 'Profile' %}</a>
-        </li>
-        <li>
-            <a class="nav-user__a" href="{% url 'user_app:user_address' %}" id="user-address">{% trans 'Address' %}</a>
-        </li>
-        <li>
-            <a class="nav-user__a" href="{% url 'user_app:user_points' %}" id="user-points">{% trans 'My points' %}</a>
-        </li>
-        <li>
-            <a class="nav-user__a" href="{% url 'user_app:user_logout' %}">{% trans 'Logout' %}</a>
-        </li>
-    </div>
-    <div class="nav-user-close">
-        <img src="{% static 'img/closed-x.svg' %}" alt="close menu">
-    </div>
-</div>
-
-<script type="module" src="{% static 'js/user-menu.js' %}"></script>
+<aside class="ks-account-sidebar">
+  <div class="ks-account-identity">
+    <span class="ks-account-avatar" aria-hidden="true">{{ user.name|first|upper }}</span>
+    <div><p>{% trans 'Welcome back' %}</p><strong>{{ user.name }} {{ user.last_name }}</strong></div>
+  </div>
+  {% with current=request.resolver_match.url_name %}
+  <nav class="ks-account-nav" aria-label="{% trans 'Account navigation' %}">
+    <a href="{% url 'user_app:user_orders' %}" {% if current == 'user_orders' or current == 'order_details' %}aria-current="page"{% endif %}><span aria-hidden="true">01</span>{% trans 'Orders' %}</a>
+    <a href="{% url 'user_app:user_profile' %}" {% if current == 'user_profile' %}aria-current="page"{% endif %}><span aria-hidden="true">02</span>{% trans 'Profile' %}</a>
+    <a href="{% url 'user_app:user_address' %}" {% if current == 'user_address' %}aria-current="page"{% endif %}><span aria-hidden="true">03</span>{% trans 'Addresses' %}</a>
+    <a href="{% url 'user_app:user_points' %}" {% if current == 'user_points' %}aria-current="page"{% endif %}><span aria-hidden="true">04</span>{% trans 'My points' %}</a>
+  </nav>
+  {% endwith %}
+  <div class="ks-account-balance"><span>{% trans 'Available points' %}</span><strong>{{ user_points|default:0 }}</strong></div>
+  <form method="post" action="{% url 'user_app:user_logout' %}" class="ks-account-logout">{% csrf_token %}<button type="submit">{% trans 'Logout' %} <span aria-hidden="true">↗</span></button></form>
+</aside>

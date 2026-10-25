@@ -1,73 +1,27 @@
-{% extends 'base.html' %}
-{% load static %}
-{% load i18n %}
-
-{% block title %} user-dashboard {% endblock title %}
-
-{% block css %} {% static 'css/user-menu.css' %} {% endblock css %}
-{% block css2 %} {% static 'css/my-account.css' %} {% endblock css2 %}
-
-{% block content %}
-{% include 'includes/header.html' %}
-
-<div class="box-account container-fluid d-lg-flex">
-    {% include 'includes/user-menu.html' %}
-
-    <div class="box-account-section col-lg-8 col-lg-9">
-        <!-- Success or error messages -->
-
-        {% if messages %}
-        <ul class="messages">
-            {% for message in messages %}
-            <li{% if message.tags %} class="{{ message.tags }}" {% endif %}>{{ message.message }}</li>  
-            {% endfor %}
-        </ul>
-        {% endif %}
-
-        <form method="post" class="form-profile row g-3 needs-validation"> {% csrf_token %}
-            <div class="col-md-5">
-                {{form.country.erros}}
-                <label class="form-label">{% trans 'Country' %}</label>
-                {{form.country}}
-            </div>
-            {% if form.country.initial == "Puerto Rico"%}
-            <div class="div-select-state col-md-5" hidden>
-                {{form.state.errors}}
-                <label class="form-label">{% trans 'State' %}</label>
-                {{form.state}}
-            </div>
-            <div class="col-md-5">
-                <label id="label-city" class="form-label">{% trans 'Municipality' %}</label>
-                {{form.city}}
-            </div>
-            {% else %}
-            <div class="div-select-state col-md-5">
-                {{form.state.errors}}
-                <label class="form-label">{% trans 'State' %}</label>
-                {{form.state}}
-            </div>
-            <div class="col-md-5">
-                <label id="label-city" class="form-label">{% trans 'City' %}</label>
-                {{form.city}}
-            </div>
-            {% endif %}
-            <div class="col-md-8">
-                <label class="form-label">{% trans 'Address' %}</label>
-                {{form.address_1}}
-                {{form.address_2}}
-            </div>
-            <div class="col-md-5">
-                {{form.postal_code.errors}}
-                <label class="form-label">{% trans 'Postal code' %}</label>
-                {{form.postal_code}}
-            </div>
-            <div class="col-12">
-                <button class="btn btn-primary" type="submit">{% trans 'Save' %}</button>
-            </div>
-        </form>
+{% extends 'user/account-layout.html' %}
+{% load static i18n %}
+{% block account_title %}{% trans 'Addresses' %}{% endblock %}
+{% block account_heading %}{% trans 'Your addresses' %}{% endblock %}
+{% block account_intro %}{% trans 'Review your saved address before your next purchase.' %}{% endblock %}
+{% block account_content %}
+{% if saved_addresses %}<div class="ks-account-addresses">{% for address in saved_addresses %}
+<section class="ks-account-card"><p class="ks-eyebrow">{% if forloop.first %}{% trans 'Address being edited' %}{% else %}{% trans 'Saved address' %}{% endif %}</p><address>{{ address.address_1 }}<br>{% if address.address_2 %}{{ address.address_2 }}<br>{% endif %}{{ address.city }}{% if address.state %}, {{ address.state.name }}{% endif %}<br>{{ address.country.name }} · {{ address.postal_code }}</address></section>
+{% endfor %}</div>{% else %}<p class="ks-account-notice">{% trans 'No saved address yet. Add your address below.' %}</p>{% endif %}
+<form method="post" class="ks-account-form" novalidate>{% csrf_token %}
+  {% include 'user/includes/form-errors.html' %}
+  <section class="ks-account-card" aria-labelledby="address-heading">
+    <h2 id="address-heading">{% if saved_addresses %}{% trans 'Edit your address' %}{% else %}{% trans 'Add your address' %}{% endif %}</h2>
+    <p class="ks-account-copy">{% trans 'Changes here do not change addresses on previous orders.' %} {% trans 'Fields without an optional label are required.' %}</p>
+    <div class="ks-account-fields">
+      {% trans 'Country' as label %}{% include 'user/includes/field.html' with field=form.country label=label %}
+      <div class="ks-account-field" id="account-state-field"><label for="{{ form.state.id_for_label }}">{% trans 'State' %} <span id="account-state-optional">({% trans 'optional' %})</span></label>{{ form.state }}{{ form.state.errors }}</div>
+      <div class="ks-account-field"><label for="{{ form.city.id_for_label }}" id="label-city" data-city="{% trans 'City' %}" data-municipality="{% trans 'Municipality' %}">{% trans 'City' %}</label>{{ form.city }}{{ form.city.errors }}</div>
+      {% trans 'Postal code' as label %}{% include 'user/includes/field.html' with field=form.postal_code label=label %}
+      {% trans 'Street address' as label %}{% include 'user/includes/field.html' with field=form.address_1 label=label wide=True %}
+      {% trans 'Apartment, suite or unit' as label %}{% include 'user/includes/field.html' with field=form.address_2 label=label wide=True %}
     </div>
-</div>
-
-<script src="{% static 'js/my-account.js' %}"></script>
-{% include 'includes/footer.html' %}
-{% endblock content %}
+  </section>
+  <div class="ks-account-form-actions"><button class="ks-button ks-button--primary" type="submit">{% trans 'Save address' %}</button><a class="ks-button ks-button--outline" href="{% url 'user_app:user_address' %}">{% trans 'Cancel' %}</a></div>
+</form>
+{% endblock %}
+{% block account_scripts %}<script src="{% static 'js/account.js' %}?v=f11" defer></script>{% endblock %}

@@ -1,93 +1,23 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends 'user/account-layout.html' %}
 {% load i18n %}
-
-{% block title %} user-dashboard {% endblock title %}
-
-{% block css %} {% static 'css/user-menu.css' %} {% endblock css %}
-{% block css2 %} {% static 'css/my-account.css' %} {% endblock css2 %}
-
-{% block content %}
-{% include 'includes/header.html' %}
-
-<div class="box-account container-fluid d-lg-flex">
-    {% include 'includes/user-menu.html' %}
-
-    <div class="box-account-section col-lg-8 col-lg-9">
-        <!-- Success or error messages -->
-        {% if messages %}
-        <ul class="messages">
-            {% for message in messages %}
-            <li{% if message.tags %} class="{{ message.tags }}" {% endif %}>{{ message }}</li>
-            {% endfor %}
-        </ul>
-        {% endif %}
-
-        <h4 class="my-orders">{% trans 'Order history' %}</h4>
-        <div class="my-3 mx-md-3 mx-lg-auto">
-            {% if order_list %}
-            <div class="box-order-tables overflow-x-auto mx-auto">
-                <table class="order-table table table-striped text-center">
-                    <thead>
-                        <tr>
-                            <th>ID</th>
-                            <th>{% trans 'Date' %}</th>
-                            <th>{% trans 'State' %}</th>
-                            <th>Total</th>
-                            <th>{% trans 'Action' %}</th>
-                        </tr>
-                    </thead>
-                    {% for order in order_list %}
-                    <tr>
-                        <td>#{{ order.id }}</td>
-                        <td>{{ order.created|date:"Y-F-d" }}</td>
-                        <td>{% trans order.status %}</td>
-                        <td>${{ order.total }}</td>
-                        <td class="actions-cell">
-                            <a class="btn-order" href="{% url 'user_app:order_details' order.id %}">{% trans 'See' %}<img
-                                    src="{% static 'img/eye-fill.svg' %}" alt="view order details"></a>
-                            {% if order.status == 'Pending' and order.payment_attempt %}
-                            <a href="{% url 'order_app:retry_payment' order.payment_attempt.pk %}">{% trans 'Resume payment' %}</a>
-                            {% endif %}
-                            {% if order.order_tracking.first.tracking_link %}
-                            <a class="link-tracking" href="{{ order.order_tracking.first.tracking_link }}"
-                                target="_blank">Track</a>
-                            {% endif %}
-                        </td>
-                    </tr>
-                    {% endfor %}
-                    {% else %}
-                    <h5 class="text-center">{% trans 'There is no order history.' %}</h5>
-                    {% endif %}
-                </table>
-            </div>
-            <!--Pagination of orders-->
-            <div class="d-flex justify-content-center mt-4 mb-3">
-                <span class="step-links">
-                    {% if page_obj.has_previous and page_obj.number > 0 %}
-                    <a class="link-page" href="?kword={{ request.GET.kword }}&page=1">1</a>
-                    <a class="link-page" href="?kword={{ request.GET.kword }}&page={{ page_obj.previous_page_number }}">&laquo;</a>
-                    {% endif %}
-                    {% if page_obj.number > 0 %}
-                    <span class="current-pages">
-                        {% blocktrans with current_page=page_obj.number num_pages=page_obj.paginator.num_pages %} Page {{ current_page }} of {{ num_pages }} {% endblocktrans %}
-                    </span>
-                    {% else %}
-                    <span class="current-pages">
-                        {% trans 'Page 1 of 1' %}
-                    </span>
-                    {% endif %}
-
-                    {% if page_obj.has_next and page_obj.number > 0 %}
-                    <a class="link-page" href="?kword={{ request.GET.kword }}&page={{ page_obj.next_page_number }}">&raquo;</a>
-                    <a class="link-page"href="?kword={{ request.GET.kword }}&page={{ page_obj.paginator.num_pages }}">{{page_obj.paginator.num_pages }}</a>
-                    {% endif %}
-                </span>
-            </div>
-        </div>
-    </div>
+{% block account_title %}{% trans 'Orders' %}{% endblock %}
+{% block account_heading %}{% trans 'Your orders' %}{% endblock %}
+{% block account_intro %}{% trans 'Follow your purchases and find every order detail in one place.' %}{% endblock %}
+{% block account_content %}
+{% if order_list %}
+<div class="ks-account-list-heading"><h2>{% trans 'Order history' %}</h2><span>{% blocktrans count count=page_obj.paginator.count %}{{ count }} order{% plural %}{{ count }} orders{% endblocktrans %}</span></div>
+<div class="ks-order-list">
+{% for order in order_list %}
+<article class="ks-order-row" aria-labelledby="order-{{ order.pk }}">
+  <div><h3 id="order-{{ order.pk }}">{% trans 'Order' %} #{{ order.pk }}</h3><time datetime="{{ order.created|date:'c' }}">{{ order.created|date:'d M Y' }}</time></div>
+  <div class="ks-order-row-status"><span class="ks-status ks-status--{{ order.status_tone }}">{{ order.get_status_display }}</span><small>{{ order.payment_label }}</small></div>
+  <div class="ks-order-row-total"><span>{% trans 'Total' %}</span><strong>{{ order.total|floatformat:2 }} <small>{{ order.display_currency }}</small></strong></div>
+  <a class="ks-button ks-button--outline" href="{% url 'user_app:order_details' order.pk %}" aria-label="{% blocktrans with number=order.pk %}View order #{{ number }}{% endblocktrans %}">{% trans 'View details' %}<span aria-hidden="true">↗</span></a>
+</article>
+{% endfor %}
 </div>
-
-<script src="{% static 'js/my-account.js' %}"></script>
-{% include 'includes/footer.html' %}
-{% endblock content %}
+{% include 'user/includes/pagination.html' %}
+{% else %}
+<section class="ks-empty-state"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 7 9-4 9 4v12l-9 3-9-3V7Zm0 0 9 4 9-4M12 11v11M7 5l10 4"/></svg><h2>{% trans 'Your order history starts here' %}</h2><p>{% trans 'Once you place an order, you can review its details and status here.' %}</p><a class="ks-button ks-button--primary" href="{% url 'product_app:store' %}">{% trans 'Explore the shop' %}</a></section>
+{% endif %}
+{% endblock %}

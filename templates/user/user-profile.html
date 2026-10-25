@@ -1,70 +1,31 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends 'user/account-layout.html' %}
 {% load i18n %}
-
-{% block title %} user-dashboard {% endblock title %}
-
-{% block css %} {% static 'css/user-menu.css' %} {% endblock css %}
-{% block css2 %} {% static 'css/my-account.css' %} {% endblock css2 %}
-
-{% block content %}
-{% include 'includes/header.html' %}
-
-<div class="box-account container-fluid d-lg-flex">
-    {% include 'includes/user-menu.html' %}
-    
-    <div class="box-account-section col-lg-8 col-lg-9">
-        <!-- Success or error messages -->
-
-        {% if messages %}
-        <ul class="messages">
-            {% for message in messages %}
-            <li{% if message.tags %} class="{{ message.tags }}" {% endif %}>{{ message.message }}</li>  
-            {% endfor %}
-        </ul>
-        {% endif %}
-        <form method="post" class="form-profile row g-3 needs-validation"> {% csrf_token %}
-            <div class="col-md-8 col-lg-5">
-                <label for="validationCustom01" class="form-label">{% trans 'Name' %}</label>
-                {{form.name}}
-            </div>
-            <div class="col-md-8 col-lg-5">
-                <label for="validationCustom02" class="form-label">{% trans 'Last name' %}</label>
-                {{form.last_name}}
-            </div>
-            <div class="col-md-8 col-lg-5">
-                <label for="validationCustom03" class="form-label">{% trans 'Email' %}</label>
-                <input type="email" class="form-control" id="validationCustom03" value="{{user.email}}" disabled>
-            </div>
-            <div class="col-md-8 col-lg-5">
-                {{form.phone_number.errors}}
-                <label for="validationCustom05" class="form-label">{% trans 'Telephone number (optional)' %}</label>
-                {{form.phone_number}}
-            </div>
-            <!--Change password-->
-            <h3 class="mt-4 mb-2">{% trans 'Change Password' %}</h3>
-            <div class="col-md-8 col-lg-7">
-                {{form.current_password.errors}}
-                <label for="validationCustom05" class="form-label">{% trans 'Current password' %}</label>
-                {{form.current_password}}
-            </div>
-            {{form.repeat_password.errors}}
-            <div class="col-md-8 col-lg-6">
-                <label for="validationCustom05" class="form-label">{% trans 'New password' %}</label>
-                {{form.new_password}}
-            </div>
-            <div class="col-md-8 col-lg-6">
-                <label for="validationCustom05" class="form-label">{% trans 'Repeat password' %}</label>
-                {{form.repeat_password}}
-            </div>
-            {{form.captcha}}
-            <div class="col-12 pt-2">
-                <button class="btn btn-primary" type="submit">{% trans 'Save' %}</button>
-            </div>
-        </form>
+{% block account_title %}{% trans 'Profile' %}{% endblock %}
+{% block account_heading %}{% trans 'Your profile' %}{% endblock %}
+{% block account_intro %}{% trans 'Keep your personal and contact information up to date.' %}{% endblock %}
+{% block account_content %}
+<form method="post" class="ks-account-form" novalidate>{% csrf_token %}
+  {% include 'user/includes/form-errors.html' %}
+  <section class="ks-account-card" aria-labelledby="personal-heading">
+    <h2 id="personal-heading">{% trans 'Personal information' %}</h2>
+    <p class="ks-account-copy">{% trans 'Fields without an optional label are required.' %}</p>
+    <div class="ks-account-fields">
+      {% trans 'Name' as label %}{% include 'user/includes/field.html' with field=form.name label=label %}
+      {% trans 'Last name' as label %}{% include 'user/includes/field.html' with field=form.last_name label=label %}
+      <div class="ks-account-field"><label for="account-email">{% trans 'Email' %}</label><input class="form-control" id="account-email" type="email" value="{{ user.email }}" readonly aria-describedby="email-help"><small id="email-help">{% trans 'Your sign-in email is read-only here.' %}</small></div>
+      {% trans 'Telephone number' as label %}{% include 'user/includes/field.html' with field=form.phone_number label=label %}
     </div>
-</div>
-
-<script src="{% static 'js/my-account.js' %}"></script>
-{% include 'includes/footer.html' %}
-{% endblock content %}
+  </section>
+  <details class="ks-account-card ks-account-password" {% if form.current_password.errors or form.new_password.errors or form.repeat_password.errors %}open{% endif %}>
+    <summary>{% trans 'Change Password' %}</summary>
+    <p class="ks-account-copy">{% trans 'Leave these fields blank to keep your current password.' %}</p>
+    <div class="ks-account-fields">
+      {% trans 'Current password' as label %}{% include 'user/includes/field.html' with field=form.current_password label=label wide=True %}
+      {% trans 'New password' as label %}{% include 'user/includes/field.html' with field=form.new_password label=label %}
+      {% trans 'Repeat password' as label %}{% include 'user/includes/field.html' with field=form.repeat_password label=label %}
+    </div>
+  </details>
+  {{ form.captcha }}{{ form.captcha.errors }}
+  <div class="ks-account-form-actions"><button class="ks-button ks-button--primary" type="submit">{% trans 'Save changes' %}</button><a class="ks-button ks-button--outline" href="{% url 'user_app:user_profile' %}">{% trans 'Cancel' %}</a></div>
+</form>
+{% endblock %}

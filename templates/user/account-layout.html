@@ -1,0 +1,24 @@
+{% extends 'base.html' %}
+{% load static i18n %}
+{% block title %}{% block account_title %}{% trans 'My account' %}{% endblock %} · KatyShop303{% endblock %}
+{% block css %}{% static 'css/account.css' %}?v=f11{% endblock %}
+{% block content %}
+{% include 'includes/header.html' %}
+<main class="ks-account-page ks-container" id="account-content">
+  <a class="ks-account-skip" href="#account-section">{% trans 'Skip account navigation' %}</a>
+  <div class="ks-account-layout">
+    {% include 'includes/user-menu.html' %}
+    <div class="ks-account-content" id="account-section" tabindex="-1">
+      {% if messages %}<ul class="messages" aria-live="polite">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
+      <header class="ks-account-heading">
+        <p class="ks-eyebrow">{% trans 'My account' %}</p>
+        <h1>{% block account_heading %}{% endblock %}</h1>
+        <p>{% block account_intro %}{% endblock %}</p>
+      </header>
+      {% block account_content %}{% endblock %}
+    </div>
+  </div>
+</main>
+{% include 'includes/footer.html' %}
+{% block account_scripts %}{% endblock %}
+{% endblock %}

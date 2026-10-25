@@ -52,18 +52,23 @@ class UserProfileForm(forms.ModelForm):
     def __init__(self, id_user, *args, **kwargs):
         self.id_user = id_user
         super(UserProfileForm, self).__init__(*args, **kwargs)
+        for name, autocomplete in {'name': 'given-name', 'last_name': 'family-name',
+                                   'phone_number': 'tel', 'current_password': 'current-password',
+                                   'new_password': 'new-password', 'repeat_password': 'new-password'}.items():
+            self.fields[name].widget.attrs['autocomplete'] = autocomplete
 
     # Validating passwords and generic phone numbers
     def clean(self):
-        phone_number = self.cleaned_data['phone_number']
+        cleaned = super().clean()
+        phone_number = cleaned.get('phone_number')
         if phone_number:
             if not validate_phone_number(phone_number):
                 self.add_error('phone_number', _('The phone number cannot contain characters.'))
 
         # we recover the old password of the user and we verify his old password is correct
-        current_password = self.cleaned_data['current_password']
-        new_password = self.cleaned_data['new_password']
-        repeat_password = self.cleaned_data['repeat_password']
+        current_password = cleaned.get('current_password')
+        new_password = cleaned.get('new_password')
+        repeat_password = cleaned.get('repeat_password')
         if current_password:
             user = User.objects.get(id=self.id_user)
             if not check_password(current_password, user.password):
@@ -72,6 +77,7 @@ class UserProfileForm(forms.ModelForm):
         else:
             if new_password or repeat_password:
                 self.add_error('current_password', _('You must add the current password.'))
+        return cleaned
 
 
 class UserAddressForm(forms.Form):
@@ -87,20 +93,24 @@ class UserAddressForm(forms.Form):
         required=False
     )
     city = forms.CharField(
+        max_length=30,
         widget=forms.TextInput(
             attrs={'class': 'form-control', 'maxlength': '30'})   
     )
     address_1 = forms.CharField(
+        max_length=60,
         widget=forms.TextInput(
             attrs={'class': 'form-control', 'maxlength': '60', 'placeholder': _('House number and street name')})   
     )
     address_2 = forms.CharField(
+        max_length=60,
         required=False,
         widget=forms.TextInput(
             attrs={'class': 'form-control mt-3', 'maxlength': '60', 
                    'placeholder': _('Apt, suite, unit, building, floor, etc.')})   
     )
     postal_code = forms.CharField(
+        max_length=10,
         widget=forms.TextInput(
             attrs={'class': 'form-control', 'maxlength': '10'})   
     )
@@ -118,6 +128,9 @@ class UserAddressForm(forms.Form):
         if country == "United States":
             if not State.objects.filter(name=cleaned.get('state'), country=country_object).exists():
                 self.add_error('state', _('This field is required for %(country)s') % {'country': country})
+        elif country != 'Puerto Rico' and cleaned.get('state'):
+            if not State.objects.filter(name=cleaned['state'], country=country_object).exists():
+                self.add_error('state', _('Please choose a state for the selected country.'))
         # If Puerto Rico is selected, it is saved in None
         if country == "Puerto Rico":
             cleaned['state'] = None

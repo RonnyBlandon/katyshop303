@@ -1,99 +1,25 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends 'user/account-layout.html' %}
 {% load i18n %}
-
-{% block title %} user-dashboard {% endblock title %}
-
-{% block css %} {% static 'css/user-menu.css' %} {% endblock css %}
-{% block css2 %} {% static 'css/order-details.css' %} {% endblock css2 %}
-
-{% block content %}
-{% include 'includes/header.html' %}
-
-<div class="box-account container-fluid d-lg-flex">
-    {% include 'includes/user-menu.html' %}
-    <!-- Order -->
-    <div class="box-account-section col-lg-8 col-lg-9">
-        <div class="title-order">
-            <h2>{% trans 'Order' %} #{{ order.id }}</h2>
-        </div>
-        <div class="body-order">
-            <h4 class="order-sections">{% trans 'Status:' %} <span class="order-status">{% trans order.status %}</span></h4>
-            <!-- Order Tracking -->
-            {% if order.order_tracking.first.tracking_link %}
-            <h4 class="order-sections">{% trans 'Tracking Information:' %}</h4>
-            <div class="container-tracking">
-                <strong>{% trans 'shipping provider:' %}</strong>
-                <span>{{ order.order_tracking.first.shipping_company.name }}</span><br>
-                <strong>{% trans 'Shipping date:' %}</strong>
-                <span>{{ order.order_tracking.first.shipping_date|date:'d F, Y' }}</span><br>
-                <strong>{% trans 'shipping tracking:' %}</strong>
-                <a href="{{ order.order_tracking.first.tracking_link }}" target="_blank" rel="noopener noreferrer">{{ order.order_tracking.first.tracking }}</a>
-            </div>
-            {% endif %}
-            <!-- Order details -->
-            <h4 class="order-sections order-date">[{% trans 'Order' %} #{{ order.id }}]</h4><h4 class="order-sections order-date">({{ order.created|date:'d F, Y' }})</h4>
-            <table>
-                <thead>
-                    <th>{% trans 'Product' %}</th>
-                    <th>{% trans 'Quantity' %}</th>
-                    <th>{% trans 'Price' %}</th>
-                </thead>
-                <tbody>
-                    {% for item in order.order_items.all %}
-                    <tr>
-                        <td>{{ item.product_name }}</td>
-                        <td>{{ item.amount }}</td>
-                        <td>${{ item.subtotal }}</td>
-                    </tr>
-                    {% endfor %}
-                </tbody>
-            </table>
-            <table>
-                <tbody>
-                    <tr>
-                        <th>Subtotal:</th>
-                        <td class="td-calculation">${{ order.subtotal }}</td>
-                    </tr>
-                    {% if not order.discount == 0 or order.discount == '' %}
-                    <tr>
-                        <th>{% trans 'Discount:' %}</th>
-                        <td class="td-calculation">${{ order.discount }}</td>
-                    </tr>
-                    {% endif %}
-                    <tr>
-                        <th>{% trans 'Payment method:' %}</th>
-                        {% if order.payment_method == 'Stripe' %}
-                        <td class="td-calculation">{% trans 'Card' %}</td>
-                        {% else %}
-                        <td class="td-calculation">{{ order.payment_method }}</td>
-                        {% endif %}
-                    </tr>
-                    <tr>
-                        <th>Total:</th>
-                        <td class="td-calculation">${{ order.total }}</td>
-                    </tr>
-                </tbody>
-            </table>
-            <h4 class="order-sections">{% trans 'Address' %}:</h4>
-            <!-- Order Address -->
-            <address>
-                <i>{{ order.order_address.first.name }}</i><br>
-                {% if order.order_address.first.state %}
-                <i>{{ order.order_address.first.city }}</i>, <i>{{ order.order_address.first.state.name }}</i>, <i>{{ order.order_address.first.country.name }}</i><br>
-                {% else %}
-                <i>{{ order.order_address.first.city }}</i>, <i>{{ order.order_address.first.country.name }}</i><br>
-                {% endif %}
-                <i>{{ order.order_address.first.address_1 }}</i><br>
-                {% if order.order_address.first.address_2 %}
-                <i>{{ order.order_address.first.address_2 }}</i><br>
-                {% endif %}
-                <i>postal: {{ order.order_address.first.postal_code }}</i><br>
-                <i><i>{{ order.id_user.email }}</i><br></i>
-            </address>
-        </div>
-    </div>
+{% block account_title %}{% trans 'Order' %} #{{ order.pk }}{% endblock %}
+{% block account_heading %}{% trans 'Order' %} #{{ order.pk }}{% endblock %}
+{% block account_intro %}<time datetime="{{ order.created|date:'c' }}">{{ order.created|date:'d F Y' }}</time>{% endblock %}
+{% block account_content %}
+<a class="ks-account-back" href="{% url 'user_app:user_orders' %}">← {% trans 'Back to orders' %}</a>
+<div class="ks-account-status-grid">
+  <section class="ks-account-card"><h2>{% trans 'Order status' %}</h2><span class="ks-status ks-status--{{ order.status_tone }}">{{ order.get_status_display }}</span><p class="ks-account-copy">{% if order.status == 'On hold' %}{% trans 'Awaiting order processing. This order has not been marked as shipped.' %}{% elif order.status == 'Shipped' %}{% trans 'This order has been marked as shipped.' %}{% elif order.status == 'Review' %}{% trans 'This order requires review. Please contact us before making another payment.' %}{% elif order.status == 'Pending' %}{% trans 'This order is awaiting payment confirmation.' %}{% endif %}</p></section>
+  <section class="ks-account-card"><h2>{% trans 'Payment' %}</h2><span class="ks-status ks-status--{{ order.payment_tone }}">{{ order.payment_label }}</span><p class="ks-account-copy">{% trans 'Payment method' %}: {% if order.payment_method == 'Stripe' %}{% trans 'Card' %} · Stripe{% elif order.payment_method %}{{ order.get_payment_method_display }}{% else %}{% trans 'Not recorded' %}{% endif %}</p>{% if order.can_resume_payment %}<a href="{% url 'order_app:retry_payment' order.latest_attempt_id %}">{% trans 'Resume payment' %}</a>{% endif %}</section>
 </div>
-
-{% include 'includes/footer.html' %}
-{% endblock content %}
+<div class="ks-order-detail-grid">
+  <div class="ks-account-stack">
+    <section class="ks-account-card"><h2>{% trans 'Items in your order' %}</h2>
+      <ul class="ks-order-items">{% for item in order.display_items %}<li><div><strong>{{ item.product_name }}</strong><p>{% trans 'Quantity' %}: {{ item.amount }} <span aria-hidden="true">·</span> {% trans 'Unit price' %}: {{ item.unit_price|floatformat:2 }} {{ order.display_currency }}</p></div><strong>{{ item.subtotal|floatformat:2 }} {{ order.display_currency }}</strong></li>{% empty %}<li>{% trans 'No item information is available for this order.' %}</li>{% endfor %}</ul>
+    </section>
+    <section class="ks-account-card"><h2>{% trans 'Shipment tracking' %}</h2>{% for tracking in order.display_tracking %}<div class="ks-tracking"><h3>{{ tracking.shipping_company.name }}</h3><dl><div><dt>{% trans 'Shipping date' %}</dt><dd>{{ tracking.shipping_date|date:'d M Y' }}</dd></div><div><dt>{% trans 'Tracking number' %}</dt><dd>{{ tracking.tracking }}</dd></div></dl>{% if tracking.safe_url %}<a href="{{ tracking.safe_url }}" target="_blank" rel="noopener noreferrer">{% trans 'Track shipment' %} <span class="visually-hidden">{% trans '(opens in a new tab)' %}</span>↗</a>{% endif %}</div>{% empty %}<p class="ks-account-copy">{% trans 'No tracking information has been added yet.' %}</p>{% endfor %}</section>
+  </div>
+  <div class="ks-account-stack">
+    <section class="ks-account-card"><h2>{% trans 'Order summary' %}</h2><dl class="ks-account-totals"><div><dt>{% trans 'Subtotal' %}</dt><dd>{{ order.subtotal|floatformat:2 }} {{ order.display_currency }}</dd></div>{% if order.discount %}<div><dt>{% trans 'Points discount' %}</dt><dd>−{{ order.discount|floatformat:2 }} {{ order.display_currency }}</dd></div>{% endif %}<div class="ks-account-grand-total"><dt>{% trans 'Total' %}</dt><dd>{{ order.total|floatformat:2 }} <small>{{ order.display_currency }}</small></dd></div></dl></section>
+    <section class="ks-account-card"><h2>{% trans 'Delivery address' %}</h2>{% for address in order.display_addresses %}<address>{{ address.name }}<br>{{ address.address_1 }}<br>{% if address.address_2 %}{{ address.address_2 }}<br>{% endif %}{{ address.city }}{% if address.state %}, {{ address.state.name }}{% endif %}<br>{{ address.country.name }} · {{ address.postal_code }}</address>{% empty %}<p class="ks-account-copy">{% trans 'No address information is available for this order.' %}</p>{% endfor %}</section>
+    <a class="ks-account-help" href="{% url 'home_app:contact' %}">{% trans 'Need help with your order?' %} →</a>
+  </div>
+</div>
+{% endblock %}

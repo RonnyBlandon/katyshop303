@@ -1,77 +1,10 @@
-{% extends 'base.html' %}
-{% load static %}
+{% extends 'user/account-layout.html' %}
 {% load i18n %}
-
-{% block title %} user-dashboard {% endblock title %}
-
-{% block css %} {% static 'css/user-menu.css' %} {% endblock css %}
-{% block css2 %} {% static 'css/my-account.css' %} {% endblock css2 %}
-
-{% block content %}
-{% include 'includes/header.html' %}
-
-<div class="box-account container-fluid d-lg-flex">
-	{% include 'includes/user-menu.html' %}
-
-	<div class="box-account-section col-lg-8 col-lg-9">
-		<h4 class="my-points">{% blocktrans with name=request.user.name user_points=user_points %}Hi {{ name }}, you have {{ user_points }} points {% endblocktrans %}</h4>
-		<div class="my-3 mx-md-3 mx-lg-auto">
-			<div class="box-order-tables overflow-x-auto mx-auto">
-				<table class="order-table table table-striped table-info text-center">
-					<thead class="bg-black">
-						<tr>
-							<th>{% trans 'Event' %}</th>
-							<th>{% trans 'ID Order' %}</th>
-							<th>{% trans 'Date' %}</th>
-							<th>{% trans 'Points' %}</th>
-						</tr>
-					</thead>
-					{% for register in pointshistory_list %}
-					<tr>
-						<td>{% trans register.event %}</td>
-						{% if register.id_order %}
-						<td>#{{ register.id_order.id  }}</td>
-						{% else %}
-						<td><strong>-------</strong></td>
-						{% endif %}
-						<td>{{ register.date|date:"d M, Y" }}</td>
-						{% if register.points > 0 %}
-						<td>+{{ register.points }}</td>
-						{% else %}
-						<td>{{ register.points }}</td>
-						{% endif %}
-					</tr>
-					{% endfor %}
-				</table>
-			</div>
-			<!--Pagination of orders-->
-            <div class="d-flex justify-content-center mt-4 mb-3">
-                <span class="step-links">
-                    {% if page_obj.has_previous and page_obj.number > 0 %}
-                    <a class="link-page" href="?kword={{ request.GET.kword }}&page=1">1</a>
-                    <a class="link-page" href="?kword={{ request.GET.kword }}&page={{ page_obj.previous_page_number }}">&laquo;</a>
-                    {% endif %}
-                    {% if page_obj.number > 0 %}
-                    <span class="current-pages">
-						{% blocktrans with current_page=page_obj.number num_pages=page_obj.paginator.num_pages %}Page {{ current_page }} of {{ num_pages }}{% endblocktrans %}
-                    </span>
-                    {% else %}
-                    <span class="current-pages">
-                        {% trans 'Page 1 of 1' %}
-                    </span>
-                    {% endif %}
-
-                    {% if page_obj.has_next and page_obj.number > 0 %}
-                    <a class="link-page" href="?kword={{ request.GET.kword }}&page={{ page_obj.next_page_number }}">&raquo;</a>
-                    <a class="link-page"href="?kword={{ request.GET.kword }}&page={{ page_obj.paginator.num_pages }}">{{page_obj.paginator.num_pages }}</a>
-                    {% endif %}
-                </span>
-            </div>
-		</div>
-
-	</div>
-</div>
-
-<script src="{% static 'js/my-account.js' %}"></script>
-{% include 'includes/footer.html' %}
-{% endblock content %}
+{% block account_title %}{% trans 'My points' %}{% endblock %}
+{% block account_heading %}{% trans 'Your points' %}{% endblock %}
+{% block account_intro %}{% trans 'Check your balance and review your points activity.' %}{% endblock %}
+{% block account_content %}
+<section class="ks-account-points-hero"><div><p>{% trans 'Available points' %}</p><strong>{{ user_points|default:0 }}</strong></div><a class="ks-button ks-button--outline" href="{% url 'home_app:points_rules' %}">{% trans 'Points rules' %} ↗</a></section>
+{% if pointshistory_list %}<h2 class="ks-account-list-title">{% trans 'Points activity' %}</h2><ul class="ks-points-list">{% for register in pointshistory_list %}<li><div><strong>{% trans register.event %}</strong><p><time datetime="{{ register.date|date:'c' }}">{{ register.date|date:'d M Y' }}</time>{% if register.id_order and register.id_order.id_user_id == user.pk %} · <a href="{% url 'user_app:order_details' register.id_order_id %}">{% trans 'Order' %} #{{ register.id_order_id }}</a>{% endif %}</p></div><strong class="{% if register.points > 0 %}ks-points-earned{% endif %}">{% if register.points > 0 %}+{% endif %}{{ register.points }}</strong></li>{% endfor %}</ul>{% include 'user/includes/pagination.html' %}
+{% else %}<section class="ks-empty-state"><h2>{% trans 'No points activity yet' %}</h2><p>{% trans 'Your points movements will appear here when they are recorded.' %}</p><a class="ks-button ks-button--primary" href="{% url 'product_app:store' %}">{% trans 'Explore the shop' %}</a></section>{% endif %}
+{% endblock %}

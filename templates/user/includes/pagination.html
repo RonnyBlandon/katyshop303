@@ -1,0 +1,6 @@
+{% load i18n %}
+{% if is_paginated %}<nav class="ks-account-pagination" aria-label="{% trans 'Pagination' %}">
+{% if page_obj.has_previous %}<a class="ks-button ks-button--outline" href="?page={{ page_obj.previous_page_number }}">{% trans 'Previous' %}</a>{% endif %}
+<span aria-current="page">{% blocktrans with current_page=page_obj.number num_pages=page_obj.paginator.num_pages %}Page {{ current_page }} of {{ num_pages }}{% endblocktrans %}</span>
+{% if page_obj.has_next %}<a class="ks-button ks-button--outline" href="?page={{ page_obj.next_page_number }}">{% trans 'Next' %}</a>{% endif %}
+</nav>{% endif %}
