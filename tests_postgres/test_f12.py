@@ -53,7 +53,7 @@ class AuthenticationTests(TestCase):
         self.inactive = buyer('inactive-f12@example.invalid', False)
         for target, kwargs in [
             ('socket.socket.connect', {'side_effect': AssertionError('External network forbidden')}),
-            ('django_recaptcha.fields.ReCaptchaField.validate', {'return_value': None})]:
+            ('applications.user.captcha.ShopReCaptchaField.validate', {'return_value': None})]:
             mock = patch(target, **kwargs)
             mock.start()
             self.addCleanup(mock.stop)
@@ -116,7 +116,7 @@ class AuthenticationTests(TestCase):
     def test_repeated_and_mixed_case_registration_creates_no_duplicate(self):
         self.client.post(url('user_register'), register_data())
         response = self.client.post(url('user_register'), register_data(email='NEW-F12@EXAMPLE.INVALID'))
-        self.assertContains(response, 'An account with this email already exists.')
+        self.assertRedirects(response, url('user_thank_you'))
         self.assertEqual(User.objects.filter(email__iexact='new-f12@example.invalid').count(), 1)
         self.assertEqual(len(mail.outbox), 2)
 
@@ -145,7 +145,7 @@ class AuthenticationTests(TestCase):
 
     def test_captcha_errors_are_visible_and_block_login_and_registration(self):
         from django.core.exceptions import ValidationError
-        with patch('django_recaptcha.fields.ReCaptchaField.validate', side_effect=ValidationError('Captcha rejected')):
+        with patch('applications.user.captcha.ShopReCaptchaField.validate', side_effect=ValidationError('Captcha rejected')):
             for name, data in [('user_login', self.login_data()), ('user_register', register_data())]:
                 response = self.client.post(url(name), data)
                 self.assertContains(response, 'Captcha rejected')
@@ -247,7 +247,7 @@ class AuthenticationTests(TestCase):
         with patch('applications.user.authentication.deliver_account_mail', return_value=False), \
              patch('applications.user.views.deliver_account_mail', return_value=False):
             response = self.client.post(url('user_register'), register_data(), follow=True)
-        self.assertContains(response, 'Email delivery is temporarily unavailable')
+        self.assertContains(response, 'Send a new activation link')
         user = User.objects.get(email=register_data()['email'])
         self.assertFalse(user.is_active)
         self.assertEqual(Cart.objects.filter(id_user=user).count(), 1)
@@ -440,9 +440,9 @@ class AuthenticationConcurrencyTests(TransactionTestCase):
             if index:
                 data['email'] = data['email'].upper()
             return Client().post(url('user_register'), data).status_code
-        with patch('django_recaptcha.fields.ReCaptchaField.validate', return_value=None), \
+        with patch('applications.user.captcha.ShopReCaptchaField.validate', return_value=None), \
              patch('socket.socket.connect', side_effect=AssertionError('External network forbidden')):
             result = self.run_concurrently(register)
-        self.assertEqual(sorted(result), [200, 302])
+        self.assertEqual(sorted(result), [302, 302])
         self.assertEqual(User.objects.filter(email__iexact='new-f12@example.invalid').count(), 1)
         self.assertEqual(Cart.objects.count(), 1)

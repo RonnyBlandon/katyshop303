@@ -153,6 +153,7 @@ MAILERS = {
             'username': get_secret('EMAIL'),
             'password': get_secret('PASS_EMAIL'),
             'use_tls': True,
+            'timeout': 10,
         },
     },
 }
@@ -161,3 +162,4 @@ MAILERS = {
 # Recaptcha de Google
 RECAPTCHA_PUBLIC_KEY = get_secret('RECAPTCHA_PUBLIC_KEY')
 RECAPTCHA_PRIVATE_KEY = get_secret('RECAPTCHA_PRIVATE_KEY')
+RECAPTCHA_VERIFY_REQUEST_TIMEOUT = 10

@@ -5,8 +5,7 @@ from django.contrib.auth import authenticate
 from django.contrib.auth.password_validation import validate_password as django_validate_password
 from django.core.exceptions import ValidationError
 from django.contrib.auth.hashers import check_password
-from django_recaptcha.fields import ReCaptchaField
-from django_recaptcha.widgets import ReCaptchaV3
+from .captcha import ShopReCaptchaField
 # Import models
 from .models import User, Country, State
 # Import funtions
@@ -29,7 +28,7 @@ class UserProfileForm(forms.ModelForm):
             attrs= {
                 'class': 'form-control'})
     )
-    captcha = ReCaptchaField(widget=ReCaptchaV3)
+    captcha = ShopReCaptchaField(action='profile')
 
     # Form Meta classes
     class Meta:
@@ -162,7 +161,7 @@ class AuthFormMixin:
 class UserRegisterForm(AuthFormMixin, forms.ModelForm):
     password = forms.CharField(strip=False, label=_('Password'), widget=forms.PasswordInput(attrs={'autocomplete': 'new-password'}))
     repeat_password = forms.CharField(strip=False, label=_('Confirm password'), widget=forms.PasswordInput)
-    captcha = ReCaptchaField(widget=ReCaptchaV3)
+    captcha = ShopReCaptchaField(action='register')
 
     class Meta:
         model = User
@@ -178,9 +177,17 @@ class UserRegisterForm(AuthFormMixin, forms.ModelForm):
 
     def clean_email(self):
         email = User.objects.normalize_email(self.cleaned_data['email'].strip()).casefold()
-        if User.objects.filter(email__iexact=email).exists():
-            raise forms.ValidationError(_('An account with this email already exists.'))
         return email
+
+    def validate_unique(self):
+        # The view checks email under the registration lock. A public form error
+        # here would disclose which addresses have accounts. Keep the DB constraint.
+        exclude = self._get_validation_exclusions()
+        exclude.add('email')
+        try:
+            self.instance.validate_unique(exclude=exclude)
+        except ValidationError as exc:
+            self._update_errors(exc)
 
     # Also used by the existing profile editor. Preserve its complexity rules.
     def validate_password(self, new_password, repeat_password, user=None):
@@ -215,7 +222,7 @@ class UserRegisterForm(AuthFormMixin, forms.ModelForm):
 class UserLoginForm(AuthFormMixin, forms.Form):
     email = forms.EmailField(max_length=60, label=_('Email'))
     password = forms.CharField(strip=False, label=_('Password'), widget=forms.PasswordInput)
-    captcha = ReCaptchaField(widget=ReCaptchaV3)
+    captcha = ShopReCaptchaField(action='login')
 
     def __init__(self, *args, request=None, **kwargs):
         self.request = request

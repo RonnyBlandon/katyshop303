@@ -1,7 +1,6 @@
 from django import forms
 from django.utils.translation import gettext_lazy as _
-from django_recaptcha.fields import ReCaptchaField
-from django_recaptcha.widgets import ReCaptchaV3
+from applications.user.captcha import ShopReCaptchaField
 
 
 class ContactForm(forms.Form):
@@ -24,7 +23,7 @@ class ContactForm(forms.Form):
             }
         )
     )
-    email = forms.CharField(
+    email = forms.EmailField(
         required = True,
     	widget = forms.EmailInput(
             attrs= {
@@ -51,4 +50,4 @@ class ContactForm(forms.Form):
             }
         )
     )
-    captcha = ReCaptchaField(widget=ReCaptchaV3)
+    captcha = ShopReCaptchaField(action='contact')

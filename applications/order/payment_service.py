@@ -63,7 +63,7 @@ def _notification(order_id):
         send_order_to_user(Order.objects.get(pk=order_id))
     except Exception as exc:
         PaymentNotification.objects.filter(order_id=order_id, status='Sending').update(
-            status='Failed', last_error=str(exc)[:200])
+            status='Failed', last_error=type(exc).__name__[:200])
     else:
         PaymentNotification.objects.filter(order_id=order_id, status='Sending').update(
             status='Sent', last_error='')

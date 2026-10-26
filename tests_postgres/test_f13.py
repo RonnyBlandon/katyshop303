@@ -46,7 +46,7 @@ class PublicPresentationTests(TestCase):
         network = patch('socket.socket.connect', side_effect=AssertionError('External network forbidden'))
         network.start()
         self.addCleanup(network.stop)
-        captcha = patch('django_recaptcha.fields.ReCaptchaField.validate', return_value=None)
+        captcha = patch('applications.user.captcha.ShopReCaptchaField.validate', return_value=None)
         captcha.start()
         self.addCleanup(captcha.stop)
 

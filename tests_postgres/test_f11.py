@@ -26,7 +26,7 @@ class BuyerAccountTests(TestCase):
         guard = patch('socket.socket.connect', side_effect=AssertionError('External network forbidden'))
         guard.start()
         self.addCleanup(guard.stop)
-        captcha = patch('django_recaptcha.fields.ReCaptchaField.validate', return_value=None)
+        captcha = patch('applications.user.captcha.ShopReCaptchaField.validate', return_value=None)
         captcha.start()
         self.addCleanup(captcha.stop)
         self.owner = self.buyer('owner-f11@example.invalid')

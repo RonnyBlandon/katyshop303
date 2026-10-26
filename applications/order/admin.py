@@ -2,6 +2,8 @@ from django.contrib import admin
 from django import forms
 from django.db import transaction
 from applications.user.functions import create_html_mail
+from applications.user.authentication import deliver_account_mail
+from applications.user.account import safe_tracking_url
 from .payment_service import retry_failed_notification, _notification
 # imports models
 from .models import (Order, OrderAddress, OrderItem, ShippingCompany, Tracking,
@@ -45,7 +47,13 @@ class OrderAdmin(admin.ModelAdmin):
         return obj.id_user.name +' '+ obj.id_user.last_name
 
     def send_order_tracking_email(self, request, queryset):
+        sent = 0
         for order in queryset:
+            tracking = order.order_tracking.first()
+            address = order.order_address.first()
+            if tracking is None or address is None:
+                self.message_user(request, f'Order {order.pk}: tracking or address unavailable.', level='error')
+                continue
             # Send the email
             mail = create_html_mail(
                 user_email=order.id_user.email,
@@ -53,8 +61,8 @@ class OrderAdmin(admin.ModelAdmin):
                 template_name='send_email/customer-order-tracking.html',
                 context={
                     'id': order.id, 'created': order.created, 'status': order.status,
-                    'tracking':order.order_tracking.first().tracking, 'shipping_date': order.order_tracking.first().shipping_date,
-                    'shipping_company': order.order_tracking.first().shipping_company, 'tracking_link': order.order_tracking.first().tracking_link,
+                    'tracking': tracking.tracking, 'shipping_date': tracking.shipping_date,
+                    'shipping_company': tracking.shipping_company, 'tracking_link': safe_tracking_url(tracking.tracking_link),
                     'items': order.order_items.all, 'subtotal': order.subtotal, 
                     'discount': order.discount, 'payment_method': order.payment_method,
                     'total': order.total, 'name': order.order_address.first().name,
@@ -64,9 +72,13 @@ class OrderAdmin(admin.ModelAdmin):
                     'user_email': order.id_user.email, 'user_name': order.id_user.name+" "+order.id_user.last_name
                 }
             )
-            mail.send(fail_silently=False)
+            if deliver_account_mail(mail):
+                sent += 1
+            else:
+                self.message_user(request, f'Order {order.pk}: tracking email delivery unavailable.', level='error')
 
-        self.message_user(request, "Los correos del tracking han sido enviados.")
+        if sent:
+            self.message_user(request, f'Correos del tracking aceptados por el backend: {sent}.')
     
     def resend_order_email(self, request, queryset):
         for order in queryset:
@@ -86,7 +98,7 @@ class OrderAdmin(admin.ModelAdmin):
                     'user_email': order.id_user.email, 'user_name': order.id_user.name+" "+order.id_user.last_name
                 }
             )
-            mail.send(fail_silently=False)
+            mail.send()
 
         self.message_user(request, "Los correos de las ordenes se han reenviado.")
 

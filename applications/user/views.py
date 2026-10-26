@@ -77,7 +77,7 @@ class UserProfileView(LoginRequiredMixin, FormView):
 
                 # Enviamos un correo notificando al email del administrador que se ha creado una cuenta de usuario.
                 affair_admin = "USUARIO HA CAMBIADO SU CONTRASEÑA."
-                message_admin = f"Un usuario ha cambiado su contraseña y actualizado sus datos. \n\n ID: {user.id} \n Name: {user.name} {user.last_name} \n Email: {user.email}"
+                message_admin = f"Un usuario ha cambiado su contraseña y actualizado sus datos. ID: {user.id}"
                 notification_admin_by_mail(affair_admin, message_admin)
 
                 logout(self.request)
@@ -239,16 +239,18 @@ class UserRegisterView(AuthPageMixin, FormView):
                     with connection.cursor() as cursor:
                         cursor.execute('SELECT pg_advisory_xact_lock(%s)', [key])
                 if User.objects.filter(email__iexact=email).exists():
-                    form.add_error('email', _('An account with this email already exists.'))
-                    return self.form_invalid(form)
+                    return super().form_valid(form)
                 user = User.objects.create_user(form.cleaned_data['name'], form.cleaned_data['last_name'],
                     email, form.cleaned_data['password'], validation_code=code_generator())
                 Cart.objects.create_cart(subtotal=0, total=0, user=user)
         except IntegrityError:
-            form.add_error('email', _('An account with this email already exists.'))
+            if User.objects.filter(email__iexact=email).exists():
+                return super().form_valid(form)
+            form.add_error(None, _('Please review your information'))
             return self.form_invalid(form)
-        if not deliver_account_mail(activation_mail(self.request, user)):
-            messages.warning(self.request, _('Email delivery is temporarily unavailable. Please try resending in a minute.'))
+        # Keep the same public response for known addresses and delivery failures.
+        # The confirmation page always offers the existing resend flow.
+        deliver_account_mail(activation_mail(self.request, user))
         notification_admin_by_mail('NUEVA CUENTA DE USUARIO.',
                                    f'Se ha creado una cuenta sin verificar. ID: {user.pk}')
         return super().form_valid(form)

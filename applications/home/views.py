@@ -1,4 +1,6 @@
 from typing import Any
+import logging
+from smtplib import SMTPException
 from django.views.generic import TemplateView, FormView
 from django.db.models import Prefetch
 from django.urls import reverse
@@ -13,6 +15,8 @@ from applications.product.models import Category, Product, ProductImage
 from .forms import ContactForm
 #
 from katyshop303.settings.base import get_secret
+
+logger = logging.getLogger(__name__)
 
 # Create your views here.
 
@@ -43,11 +47,12 @@ class ContactView(FormView):
             affair = form.cleaned_data['affair']
             mensaje = 'PAGINA DE CONTACTO' + '\n\n' + 'Mi nombre es: ' + name + ' ' + last_name + '\n' + 'Mi correo es: ' + email + '\n\n' +form.cleaned_data['message']
             email_remitente = get_secret('EMAIL')
-            send_mail(affair, mensaje, email_remitente, [email_remitente,])
+            if send_mail(affair, mensaje, email_remitente, [email_remitente,]) != 1:
+                raise SMTPException('Contact email was not accepted by the backend.')
 
             messages.add_message(request=self.request, level=messages.WARNING, message=_('Your message was sent successfully. You will receive a response in your email very soon.'))
-        except Exception as err:
-            print("Error on the contact page the error is: ", err)
+        except Exception:
+            logger.warning('Contact email delivery unavailable')
             messages.add_message(request=self.request, level=messages.ERROR, message=_('Sending failed, please try again later.'))
         # We redirect to the same contact page
         

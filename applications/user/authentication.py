@@ -26,9 +26,9 @@ def valid_activation(user, token):
 
 def deliver_account_mail(mail):
     try:
-        mail.send(fail_silently=False)
+        sent = mail.send()
     except (SMTPException, OSError):
         # Never log addresses, links, tokens or SMTP exception contents.
         logger.warning('Account email delivery unavailable')
         return False
-    return True
+    return sent == 1

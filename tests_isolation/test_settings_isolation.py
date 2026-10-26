@@ -17,6 +17,38 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SettingsIsolationTests(unittest.TestCase):
+    def test_original_mail_and_recaptcha_keys_remain_compatible_without_private_json(self):
+        code = '''
+from pathlib import Path
+import sys
+from unittest.mock import patch
+def guard(event, arguments):
+    if event == 'open' and isinstance(arguments[0], (str, bytes)):
+        if Path(arguments[0]).resolve() == Path.cwd() / 'secret.json':
+            raise AssertionError('Private JSON forbidden')
+    if event in ('socket.connect', 'socket.getaddrinfo'):
+        raise AssertionError('Network forbidden')
+sys.addaudithook(guard)
+fixture = {name: 'synthetic-' + name for name in (
+    'SECRET_KEY', 'EMAIL', 'PASS_EMAIL', 'RECAPTCHA_PUBLIC_KEY', 'RECAPTCHA_PRIVATE_KEY',
+    'DB_NAME', 'USER', 'PASSWORD', 'HOST', 'PORT')}
+with patch('katyshop303.settings.secret_source.load_secret', return_value=fixture):
+    from katyshop303.settings import prod
+assert prod.MAILERS['default']['BACKEND'] == 'django.core.mail.backends.smtp.EmailBackend'
+options = prod.MAILERS['default']['OPTIONS']
+assert options == dict(host='smtp.gmail.com', port=587, username=fixture['EMAIL'],
+                      password=fixture['PASS_EMAIL'], use_tls=True, timeout=10)
+assert prod.RECAPTCHA_PUBLIC_KEY == fixture['RECAPTCHA_PUBLIC_KEY']
+assert prod.RECAPTCHA_PRIVATE_KEY == fixture['RECAPTCHA_PRIVATE_KEY']
+assert prod.RECAPTCHA_VERIFY_REQUEST_TIMEOUT == 10
+assert not getattr(prod, 'SANDBOX_LOCAL_CAPTCHA', False)
+'''
+        environment = os.environ.copy()
+        environment.update(DJANGO_SETTINGS_MODULE='katyshop303.settings.prod', PYTHONPATH=str(ROOT))
+        result = subprocess.run([sys.executable, '-B', '-c', code], cwd=ROOT,
+                                env=environment, capture_output=True, text=True, timeout=10)
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_production_stripe_live_gate_is_off_by_default_and_requires_exact_opt_in(self):
         # Import production in separate interpreters with a synthetic loader; never open secret.json.
         code = '''

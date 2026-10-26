@@ -15,7 +15,8 @@ class CaptchaCompatibilityTests(SimpleTestCase):
         }
         with patch('socket.socket.connect', side_effect=AssertionError('External network call')):
             with patch('django_recaptcha.fields.client.submit',
-                       return_value=RecaptchaResponse(is_valid=True)) as submit:
+                       return_value=RecaptchaResponse(is_valid=True, action='contact',
+                           extra_data={'score': .9, 'hostname': 'testserver'})) as submit:
                 form = ContactForm(data)
                 self.assertTrue(form.is_valid(), form.errors)
         submit.assert_called_once()

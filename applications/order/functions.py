@@ -1,4 +1,5 @@
 # import functions
+from smtplib import SMTPException
 from katyshop303.settings.base import get_secret
 from applications.user.functions import create_html_mail
 
@@ -19,7 +20,8 @@ def send_order_to_user(order):
             'user_email': order.id_user.email, 'user_name': order.id_user.name+" "+order.id_user.last_name
         }
     )
-    mail.send(fail_silently=False)
+    if mail.send() != 1:
+        raise SMTPException('Customer email was not accepted by the backend.')
     # Notify the administrators of the new order.
     mail_admin = create_html_mail(
         user_email=get_secret("EMAIL"),
@@ -36,4 +38,5 @@ def send_order_to_user(order):
             'user_email': order.id_user.email, 'user_name': order.id_user.name+" "+order.id_user.last_name
         }
     )
-    mail_admin.send(fail_silently=False)
+    if mail_admin.send() != 1:
+        raise SMTPException('Administrator email was not accepted by the backend.')
