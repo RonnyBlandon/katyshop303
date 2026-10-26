@@ -7,6 +7,7 @@ from django.utils.translation import gettext_lazy as _
 from katyshop303.settings.base import get_secret
 # Imports forms
 from applications.user.forms import UserAddressForm
+from .stripe import stripe_calls_enabled, stripe_private_key_valid
 
 # website forms
 class CheckoutForm(UserAddressForm):
@@ -56,15 +57,13 @@ class CheckoutForm(UserAddressForm):
                 except ImproperlyConfigured:
                     pass
             stripe_environment = getattr(settings, 'STRIPE_ENVIRONMENT', '')
-            stripe_ready = sandbox_ready and (
-                module != 'katyshop303.settings.postgres_stripe_test' or
-                os.environ.get('KATYSHOP303_STRIPE_TEST_PROVIDER_CALLS') == '1')
+            stripe_ready = stripe_calls_enabled()
             if (module in ('katyshop303.settings.prod', 'katyshop303.settings.postgres_sandbox',
                            'katyshop303.settings.postgres_stripe_test')
                     and stripe_environment in ('test', 'live') and stripe_ready):
                 try:
                     key = get_secret(f'STRIPE_{stripe_environment.upper()}_PRIVATE_KEY')
-                    if isinstance(key, str) and key.startswith(f'sk_{stripe_environment}_'):
+                    if stripe_private_key_valid(key, stripe_environment):
                         choices.append(self.PAYMENT_METHODS[1])
                 except ImproperlyConfigured:
                     pass

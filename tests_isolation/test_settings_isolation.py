@@ -17,6 +17,31 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SettingsIsolationTests(unittest.TestCase):
+    def test_production_stripe_live_gate_is_off_by_default_and_requires_exact_opt_in(self):
+        # Import production in separate interpreters with a synthetic loader; never open secret.json.
+        code = '''
+import os
+from unittest.mock import patch
+fixture = {name: 'synthetic' for name in (
+    'SECRET_KEY', 'EMAIL', 'PASS_EMAIL', 'RECAPTCHA_PUBLIC_KEY', 'RECAPTCHA_PRIVATE_KEY',
+    'DB_NAME', 'USER', 'PASSWORD', 'HOST', 'PORT')}
+with patch('katyshop303.settings.secret_source.load_secret', return_value=fixture):
+    from katyshop303.settings import prod
+assert prod.STRIPE_ENVIRONMENT == 'live'
+assert prod.STRIPE_LIVE_ENABLED is (os.environ.get('KATYSHOP303_STRIPE_LIVE_ENABLED') == '1')
+'''
+        for value in (None, '', 'true', '1'):
+            env = os.environ.copy()
+            env.update(DJANGO_SETTINGS_MODULE='katyshop303.settings.prod',
+                       KATYSHOP303_STRIPE_ENVIRONMENT='live', PYTHONPATH=str(ROOT))
+            env.pop('KATYSHOP303_STRIPE_LIVE_ENABLED', None)
+            if value is not None:
+                env['KATYSHOP303_STRIPE_LIVE_ENABLED'] = value
+            with self.subTest(value=value):
+                result = subprocess.run([sys.executable, '-B', '-c', code], cwd=ROOT,
+                                        env=env, capture_output=True, text=True, timeout=10)
+                self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_dedicated_stripe_settings_do_not_open_json_until_opted_in(self):
         module = 'katyshop303.settings.postgres_stripe_test'
         with patch.dict(os.environ, {}, clear=True), patch('builtins.open') as source:

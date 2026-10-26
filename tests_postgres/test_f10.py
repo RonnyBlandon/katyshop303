@@ -4,6 +4,7 @@ import os
 from decimal import Decimal
 from unittest.mock import patch
 
+from django.conf import settings
 from django.test import Client, SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
@@ -221,7 +222,7 @@ class PaymentChoiceIsolationTests(SimpleTestCase):
         secret.assert_not_called()
 
     @override_settings(SETTINGS_MODULE='katyshop303.settings.prod',
-                       PAYPAL_ENVIRONMENT='live', STRIPE_ENVIRONMENT='live')
+                       PAYPAL_ENVIRONMENT='live', STRIPE_ENVIRONMENT='live', STRIPE_LIVE_ENABLED=True)
     def test_live_uses_original_names_only_with_live_selection(self):
         from applications.order.forms import CheckoutForm
 
@@ -231,7 +232,12 @@ class PaymentChoiceIsolationTests(SimpleTestCase):
             'PAYPAL_LIVE_MERCHANT_ID': 'live-merchant-synthetic',
             'STRIPE_LIVE_PRIVATE_KEY': 'sk_live_synthetic',
         }
-        with patch('applications.order.forms.get_secret', side_effect=synthetic.__getitem__) as secret:
+        synthetic_database = {'ENGINE': 'django.db.backends.postgresql', 'NAME': 'f10_synthetic_production'}
+        # Satisfy the F-14B gate using configuration only; never open a production connection.
+        with patch.dict(settings.DATABASES['default'], synthetic_database), \
+             patch('applications.order.stripe.connection') as stripe_connection, \
+             patch('applications.order.forms.get_secret', side_effect=synthetic.__getitem__) as secret:
+            stripe_connection.settings_dict = synthetic_database
             form = CheckoutForm()
         self.assertEqual([value for value, _ in form.fields['payment_method'].choices],
                          ['Paypal', 'Stripe'])

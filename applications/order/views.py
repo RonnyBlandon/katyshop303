@@ -30,7 +30,7 @@ from .models import Order, PaymentAttempt, PaymentEvent
 from .payment_service import (PaymentValidationError, flag_payment_for_review,
                               process_verified_payment, renew_attempt)
 from .paypal import Paypal, parse_capture
-from .stripe import Stripe, stripe_environment, stripe_calls_enabled
+from .stripe import Stripe, stripe_environment, stripe_calls_enabled, stripe_checkout_url
 
 
 logger = logging.getLogger(__name__)
@@ -62,6 +62,8 @@ def _attempt_for_user(attempt_id, user):
 
 
 def _payment_destination(provider, url):
+    if provider == 'Stripe':
+        return stripe_checkout_url(url)
     from urllib.parse import urlparse
     parsed = urlparse(url or '')
     paypal_host = ('www.sandbox.paypal.com' if settings.PAYPAL_ENVIRONMENT == 'sandbox'
@@ -92,6 +94,8 @@ def _attach_checkout(attempt, external_id, url, expires_at=None):
 
 
 def _start_payment(request, attempt):
+    if attempt.provider == 'Stripe' and not stripe_calls_enabled():
+        raise PaymentValidationError('Stripe calls are disabled in this configuration.')
     if attempt.status != 'Pending' or attempt.order.status != 'Pending':
         raise PaymentValidationError('Payment attempt is not active.')
     if attempt.external_order_id:
@@ -360,10 +364,18 @@ def WebhookStripeView(request):
     if not stripe_calls_enabled():
         return HttpResponse(status=503)
     try:
+        environment = stripe_environment()
+        endpoint_secret = get_secret(f'STRIPE_{environment.upper()}_ENDPOINT_SECRET')
+        if (not isinstance(endpoint_secret, str) or not endpoint_secret.startswith('whsec_')
+                or len(endpoint_secret) <= len('whsec_') or endpoint_secret != endpoint_secret.strip()):
+            return HttpResponse(status=503)
+    except Exception:
+        return HttpResponse(status=503)
+    try:
         event = stripe.Webhook.construct_event(
             request.body, request.META.get('HTTP_STRIPE_SIGNATURE'),
-            get_secret(f'STRIPE_{stripe_environment().upper()}_ENDPOINT_SECRET'))
-    except (ValueError, stripe.error.SignatureVerificationError):
+            endpoint_secret)
+    except (ValueError, AttributeError, stripe.error.SignatureVerificationError):
         return HttpResponse(status=400)
     except Exception:
         return HttpResponse(status=503)
@@ -371,7 +383,7 @@ def WebhookStripeView(request):
         event = event.to_dict()
     if not isinstance(event, dict):
         return HttpResponse(status=400)
-    if event.get('livemode') is not (stripe_environment() == 'live'):
+    if event.get('livemode') is not (environment == 'live'):
         return HttpResponse(status=400)
     event_type = event.get('type')
     if event_type not in ('checkout.session.completed',

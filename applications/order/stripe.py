@@ -6,6 +6,7 @@ from datetime import datetime, timezone, timedelta
 from decimal import Decimal
 from urllib.parse import urlparse
 from django.conf import settings
+from django.db import connection
 from django.utils import timezone as django_timezone
 from katyshop303.settings.base import get_secret
 from .models import PaymentOperation
@@ -30,23 +31,81 @@ def stripe_calls_enabled():
         return os.environ.get('KATYSHOP303_SANDBOX_PROVIDER_CALLS') == '1'
     if module == 'katyshop303.settings.postgres_stripe_test':
         return os.environ.get('KATYSHOP303_STRIPE_TEST_PROVIDER_CALLS') == '1'
+    if module == 'katyshop303.settings.postgres_test':
+        return True  # Synthetic contracts only; the SDK transport below cannot perform HTTP.
+    if module != 'katyshop303.settings.prod':
+        return False
+    environment = getattr(settings, 'STRIPE_ENVIRONMENT', '')
+    if environment not in ('test', 'live'):
+        return False
+    if environment == 'live' and getattr(settings, 'STRIPE_LIVE_ENABLED', False) is not True:
+        return False
+    # Inspect the effective connection too: Django's runner changes its database name.
+    for config in (settings.DATABASES['default'], connection.settings_dict):
+        name = str(config.get('NAME', '')).lower()
+        if (config.get('ENGINE') != 'django.db.backends.postgresql' or not name or
+                name.startswith('test_') or name in {
+                    'katyshop303_f04', 'katyshop303_f06_sandbox', 'katyshop303_f14_stripe_test'}):
+            return False
     return True
+
+
+def stripe_private_key_valid(key, environment):
+    return (environment in ('test', 'live') and isinstance(key, str) and key == key.strip()
+            and any(key.startswith(prefix) and len(key) > len(prefix)
+                    for prefix in (f'sk_{environment}_', f'rk_{environment}_')))
+
+
+def stripe_checkout_url(url):
+    if not isinstance(url, str) or not url or any(char.isspace() or ord(char) < 32 for char in url):
+        raise ValueError('Stripe returned an invalid payment URL.')
+    destination = urlparse(url)
+    if (destination.scheme != 'https' or destination.hostname != 'checkout.stripe.com'
+            or destination.username is not None or destination.password is not None
+            or destination.port not in (None, 443)):
+        raise ValueError('Stripe returned an unexpected payment URL.')
+    return url
+
+
+def _identifier(value):
+    return (isinstance(value, str) and 0 < len(value) <= 128 and all(
+        char.isascii() and (char.isalnum() or char in '_-') for char in value))
+
+
+class _IsolatedStripeHTTPClient(stripe.HTTPClient):
+    name = 'katyshop303-isolated'
+
+    def request(self, *args, **kwargs):
+        raise RuntimeError('Stripe HTTP is forbidden in isolated automated tests.')
+
+    async def request_async(self, *args, **kwargs):
+        raise RuntimeError('Stripe HTTP is forbidden in isolated automated tests.')
 
 
 class Stripe:
     def __init__(self):
         environment = stripe_environment()
-        if not stripe_calls_enabled():
-            raise ValueError('Sandbox provider calls require an explicit local enable flag.')
+        enabled = stripe_calls_enabled()
+        disabled_message = ('Stripe calls are disabled; an explicit local enable flag '
+                            'or production activation is required.')
+        if not enabled and settings.SETTINGS_MODULE != 'katyshop303.settings.prod':
+            raise ValueError(disabled_message)
         key = get_secret(f'STRIPE_{environment.upper()}_PRIVATE_KEY')
-        if not isinstance(key, str) or not key.startswith('sk_' + environment + '_'):
+        if not stripe_private_key_valid(key, environment):
             raise ValueError('Stripe key does not match the selected environment.')
+        if not enabled:
+            raise ValueError(disabled_message)
         self.environment = environment
-        self.client = stripe.StripeClient(key)
+        options = {'base_addresses': {'api': 'https://api.stripe.com'}}
+        if settings.SETTINGS_MODULE == 'katyshop303.settings.postgres_test':
+            options['http_client'] = _IsolatedStripeHTTPClient()
+        self.client = stripe.StripeClient(key, **options)
 
     def create_order(self, order, attempt, return_url, cancel_url=None):
         if (attempt.provider != 'Stripe' or order.payment_method != 'Stripe' or
                 attempt.order_id != order.pk or attempt.currency != 'USD' or
+                any(not value.is_finite() or value * 100 != int(value * 100)
+                    for value in (order.total, order.discount, attempt.expected_total)) or
                 attempt.expected_total != order.total or order.total <= 0):
             raise ValueError('Stripe order and attempt snapshot differ.')
         # An older uncertain request might have lost its provider idempotency key.
@@ -69,7 +128,7 @@ class Stripe:
 
     def _create_order(self, order, attempt, return_url, cancel_url):
         order_items = list(order.order_items.all())
-        if (not order_items or any(
+        if (not 0 < len(order_items) <= 100 or any(
                 item.amount <= 0 or item.unit_price < 0 or
                 item.unit_price * 100 != int(item.unit_price * 100) or
                 item.subtotal != item.unit_price * item.amount for item in order_items) or
@@ -96,22 +155,23 @@ class Stripe:
         }
         if order.discount > 0:
             coupon_id = attempt.coupon_id
+            if coupon_id and not _identifier(coupon_id):
+                raise ValueError('Stripe coupon has no valid ID.')
             if not coupon_id:
                 coupon = self.client.v1.coupons.create(
                     {'amount_off': int(order.discount * 100), 'currency': 'usd',
                      'duration': 'once', 'name': 'Points Discount'},
                     options={'idempotency_key': f'katyshop303-coupon-{attempt.pk}'})
                 coupon_id = _value(coupon, 'id')
-                if not coupon_id:
-                    raise ValueError('Stripe coupon has no ID.')
+                if not _identifier(coupon_id):
+                    raise ValueError('Stripe coupon has no valid ID.')
                 attempt.coupon_id = coupon_id
                 attempt.save(update_fields=['coupon_id'])
             params['discounts'] = [{'coupon': coupon_id}]
         session = self.client.v1.checkout.sessions.create(
             params, options={'idempotency_key': f'katyshop303-session-{attempt.pk}'})
         session_id = _value(session, 'id')
-        if isinstance(session_id, str) and 0 < len(session_id) <= 128 and all(
-                char.isascii() and (char.isalnum() or char == '_') for char in session_id):
+        if _identifier(session_id) and session_id.startswith('cs_') and len(session_id) > 3:
             self._operation(order, attempt, 'stripe_session_received', f'session_id={session_id}')
         else:
             raise ValueError('Stripe session has no valid identity.')
@@ -121,10 +181,8 @@ class Stripe:
         amount_total = _value(session, 'amount_total')
         currency = _value(session, 'currency')
         expires_at = _value(session, 'expires_at')
-        destination = urlparse(url if isinstance(url, str) else '')
-        if (destination.scheme != 'https' or destination.hostname != 'checkout.stripe.com'
-                or destination.username or destination.password or destination.port not in (None, 443)
-                or type(amount_total) is not int or amount_total != int(order.total * 100)
+        stripe_checkout_url(url)
+        if (type(amount_total) is not int or amount_total != int(order.total * 100)
                 or str(currency).lower() != 'usd' or type(expires_at) is not int
                 or expires_at <= django_timezone.now().timestamp()):
             raise ValueError('Stripe session does not match the order.')

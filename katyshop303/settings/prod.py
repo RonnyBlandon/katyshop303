@@ -4,6 +4,8 @@ from .base import *
 DEBUG = False
 PAYPAL_ENVIRONMENT = os.environ.get('KATYSHOP303_PAYPAL_ENVIRONMENT', '')
 STRIPE_ENVIRONMENT = os.environ.get('KATYSHOP303_STRIPE_ENVIRONMENT', '')
+# Independent operational gate; installing Live keys or choosing the environment is insufficient.
+STRIPE_LIVE_ENABLED = os.environ.get('KATYSHOP303_STRIPE_LIVE_ENABLED') == '1'
 
 # HTTPS settings
 SECURE_SSL_REDIRECT = True
