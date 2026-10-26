@@ -2,17 +2,17 @@
 {% load static %}
 {% load i18n %}
 
-{% block title %} privacy-policy {% endblock title %}
+{% block title %}{% trans 'PRIVACY POLICY' %} · KatyShop303{% endblock title %}
 
-{% block css %} {% static 'css/terms.css' %} {% endblock css %}
+{% block css %} {% static 'css/terms.css' %}?v=f13 {% endblock css %}
 
 {% block content %}
 {% include 'includes/header.html' %}
 
 <!--Informacion de los Terminos y Condiciones de Uso*/-->
 
-<div class="terms">
-    <h2>{% trans 'PRIVACY POLICY' %}</h2>
+<main class="terms ks-container" id="main-content">
+    <h1>{% trans 'PRIVACY POLICY' %}</h1>
 
     <p>
         {% blocktrans %}This Privacy Policy establishes the terms in which "Katy Shop 303" uses and protects the information
@@ -24,7 +24,7 @@
         changes.{% endblocktrans %} 
     </p>
 
-    <h3>{% trans 'Information that is collected' %}</h3>
+    <h2>{% trans 'Information that is collected' %}</h2>
     
     <p>
         {% blocktrans%}Our website may collect personal information such as: Name, contact information such as your address
@@ -32,7 +32,7 @@
         specific to process an order or make a delivery or billing.{% endblocktrans %}
     </p>
 
-    <h3>{% trans 'Use of information collected' %}</h3>
+    <h2>{% trans 'Use of information collected' %}</h2>
     
     <p>
         {% blocktrans %}Our website uses the information to provide the best possible service, particularly to maintain
@@ -42,7 +42,7 @@
         Emails will be sent to the address you provide and may be canceled at any time.{% endblocktrans %}
     </p>
     
-    <h3>{% trans 'What are cookies?' %}</h3>
+    <h2>{% trans 'What are cookies?' %}</h2>
     
     <p>
         {% blocktrans %}A cookie is a file that is downloaded to your computer when accessing certain web pages. The cookies
@@ -51,7 +51,7 @@
         recognize the user.{% endblocktrans %}
     </p>
 
-    <h3>{% trans 'What types of cookies does this website use?' %}</h3>
+    <h2>{% trans 'What types of cookies does this website use?' %}</h2>
 
     <p>
         {% trans 'This website uses the following types of cookies:' %}<br>
@@ -68,7 +68,7 @@
         They would be the language or the type of browser through which you connect to the service. Service.{% endblocktrans %}<br><br>
     </p>
 
-    <h3>{% trans 'What are cookies?' %}</h3>
+    <h2>{% trans 'What are cookies?' %}</h2>
 
     <p>
         {% blocktrans %}A cookie is a file that is downloaded to your computer when accessing certain web pages. Cookies allow
@@ -77,7 +77,7 @@
         recognize the user.{% endblocktrans %}
     </p>
 
-    <h3>{% trans 'Disable cookies' %}</h3>
+    <h2>{% trans 'Disable cookies' %}</h2>
 
     <p>
         {% blocktrans %}You can allow, block or eliminate the cookies installed on your computer by configuring the options
@@ -87,7 +87,7 @@
         installed on your computer.{% endblocktrans %}
     </p>
     
-    <h3>{% trans 'Third party cookies' %}</h3>
+    <h2>{% trans 'Third party cookies' %}</h2>
 
     <p>
         {% blocktrans %}This website uses third-party services to collect information for statistical and site usage purposes.
@@ -103,7 +103,7 @@
         social networks such as Facebook, Twitter or Google +, with the buttons that we have included for this purpose.{% endblocktrans %}
     </p>
 
-    <h3>{% trans 'Warning about the deletion of cookies.' %}</h3>
+    <h2>{% trans 'Warning about the deletion of cookies.' %}</h2>
 
     <p>
         {% blocktrans %}You can delete and block all cookies on this site, but some of the site will not work or the quality of the site
@@ -117,7 +117,7 @@
 
         {% trans '“Katy Shop 303” reserves the right to change the terms of this Privacy Policy at any time.' %}<br>
     </p>
-</div>
+</main>
 
 
 {% include 'includes/footer.html' %}

@@ -23,11 +23,12 @@
 .ks-cart-stock.is-unavailable { color: var(--ks-danger); }
 .ks-cart-item-actions { display: flex; align-items: center; flex-wrap: wrap; gap: .8rem; }
 .ks-cart-item-actions form { margin: 0; }
-.ks-cart-quantity { display: inline-flex; height: 46px; overflow: hidden; border: 1px solid #9dafc9; border-radius: var(--ks-radius-sm); background: #fff; }
+.ks-cart-quantity { display: inline-flex; height: 46px; overflow: hidden; border: 1px solid var(--ks-input-border); border-radius: var(--ks-radius-sm); background: #fff; }
 .ks-cart-quantity button { width: 45px; border: 0; background: #fff; color: var(--ks-primary-dark); font-size: 1.35rem; }
 .ks-cart-quantity button:hover:not(:disabled) { background: var(--ks-primary-soft); }
 .ks-cart-quantity button:disabled { color: #8995a5; cursor: not-allowed; }
 .ks-cart-quantity input { width: 48px; min-width: 0; padding: 0; border: 0; border-inline: 1px solid var(--ks-border); border-radius: 0; text-align: center; appearance: textfield; }
+.ks-cart-quantity :is(button,input):focus-visible { outline-offset: -4px; }
 .ks-cart-quantity input::-webkit-inner-spin-button, .ks-cart-quantity input::-webkit-outer-spin-button { appearance: none; }
 .ks-cart-remove, .ks-cart-remove-discount { min-height: 44px; padding: .35rem .55rem; border: 0; background: transparent; color: var(--ks-danger); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
 .ks-cart-remove:hover, .ks-cart-remove-discount:hover { color: #7d2222; }

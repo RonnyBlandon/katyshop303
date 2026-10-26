@@ -34,7 +34,7 @@
 .ks-account-field--wide { grid-column: 1 / -1; }
 .ks-account-field label { display: block; margin-bottom: .45rem; color: var(--ks-text); font-size: .9rem; font-weight: 700; }
 .ks-account-field label span { color: var(--ks-muted); font-size: .82rem; font-weight: 450; }
-.ks-account-field .form-control, .ks-account-field .form-select { display: block; width: 100%; min-height: 46px; margin: 0; padding: .65rem .75rem; border: 1px solid #9dafc9; border-radius: var(--ks-radius-sm); background-color: white; color: var(--ks-text); }
+.ks-account-field .form-control, .ks-account-field .form-select { display: block; width: 100%; min-height: 46px; margin: 0; padding: .65rem .75rem; border: 1px solid var(--ks-input-border); border-radius: var(--ks-radius-sm); background-color: white; color: var(--ks-text); }
 .ks-account-field .form-control[readonly] { background: var(--ks-background); color: var(--ks-muted); }
 .ks-account-field input:focus-visible, .ks-account-field select:focus-visible { outline: 3px solid var(--ks-primary); outline-offset: 3px; box-shadow: none; }
 .ks-account-field small { display: block; margin-top: .4rem; color: var(--ks-muted); font-size: .8rem; }

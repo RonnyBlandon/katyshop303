@@ -2511,3 +2511,9 @@ msgstr "Confirmar contraseña"
 
 msgid "If this email is registered, a password reset link has been sent."
 msgstr "Si este correo está registrado, se ha enviado un enlace para restablecer la contraseña."
+
+msgid "Page not found"
+msgstr "Página no encontrada"
+
+msgid "The requested page is unavailable. You can continue shopping."
+msgstr "La página solicitada no está disponible. Puedes seguir comprando."

@@ -59,12 +59,18 @@ class ContactView(FormView):
 class PointsRulesView(TemplateView):
     template_name = 'home/points-rules.html'
 
-    
     def get_context_data(self, **kwargs):
-        context = super(PointsRulesView, self).get_context_data(**kwargs)
+        context = super().get_context_data(**kwargs)
         points_setting = PointsSetting.objects.get_point_setting()
         context['example_value'] = 100
-        context['points_to_win'] = context['example_value'] * points_setting.earning_points_rate
+        context['points_rates_available'] = bool(
+            points_setting and points_setting.earning_points_rate > 0
+            and points_setting.redemption_rate > 0
+        )
+        if context['points_rates_available']:
+            context['earning_points_rate'] = points_setting.earning_points_rate
+            context['point_redemption_rate'] = points_setting.redemption_rate
+            context['points_to_win'] = context['example_value'] * points_setting.earning_points_rate
         return context
     
 

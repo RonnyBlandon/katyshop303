@@ -10,10 +10,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>{% block title %}{% endblock title %}</title>
     <link rel="stylesheet" type="text/css" href="{% static 'css/normalize.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/bootstrap_css/bootstrap.min.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/site.css' %}">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/bootstrap_css/bootstrap.min.css' %}?v=5.3.8">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/site.css' %}?v=f13">
     <link rel="stylesheet" type="text/css" href="{% static 'css/banner-cookies.css' %}">
-    <link rel="stylesheet" type="text/css" href="{% static 'css/header.css' %}">
+    <link rel="stylesheet" type="text/css" href="{% static 'css/header.css' %}?v=f13">
     <link rel="stylesheet" type="text/css" href="{% static 'css/footer.css' %}">
     <link rel="stylesheet" type="text/css" href="{% block css %} {% endblock css %}">
     <link rel="stylesheet" type="text/css" href="{% block css2 %} {% endblock css2 %}">
@@ -45,4 +45,5 @@
     </div>
 
     <script src="{% static 'js/banner-cookies.js' %}"></script>
+</body>
 </html>

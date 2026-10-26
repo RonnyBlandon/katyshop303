@@ -20,7 +20,7 @@
 .ks-checkout-field-wide { grid-column: 1 / -1; }
 .ks-checkout-field label, .ks-points-panel label { display: block; margin-bottom: .4rem; color: var(--ks-text); font-size: .9rem; font-weight: 700; }
 .ks-checkout-field label span { color: var(--ks-muted); font-weight: 450; }
-.ks-checkout-field .form-control, .ks-checkout-field .form-select, .ks-checkout-field textarea, .ks-points-panel input { display: block; width: 100%; min-height: 46px; margin: 0; padding: .65rem .75rem; border: 1px solid #9dafc9; border-radius: var(--ks-radius-sm); background: #fff; color: var(--ks-text); }
+.ks-checkout-field .form-control, .ks-checkout-field .form-select, .ks-checkout-field textarea, .ks-points-panel input { display: block; width: 100%; min-height: 46px; margin: 0; padding: .65rem .75rem; border: 1px solid var(--ks-input-border); border-radius: var(--ks-radius-sm); background: #fff; color: var(--ks-text); }
 .ks-checkout-field textarea { min-height: 112px; resize: vertical; }
 .ks-checkout-field [aria-invalid="true"] { border-color: var(--ks-danger); }
 .ks-checkout-field .errorlist, .ks-checkout-payment .errorlist, .ks-checkout-terms .errorlist { margin: .35rem 0 0; padding: 0; color: var(--ks-danger); font-size: .85rem; list-style: none; }

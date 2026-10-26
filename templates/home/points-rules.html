@@ -2,17 +2,17 @@
 {% load static %}
 {% load i18n %}
 
-{% block title %} points-rules {% endblock title %}
+{% block title %}{% trans 'Points Rules' %} · KatyShop303{% endblock title %}
 
-{% block css %} {% static 'css/terms.css' %} {% endblock css %}
+{% block css %} {% static 'css/terms.css' %}?v=f13 {% endblock css %}
 
 {% block content %}
 {% include 'includes/header.html' %}
 
 <!--Informacion de los Terminos y Condiciones de Uso*/-->
 
-<div class="terms">
-    <h2>{% trans 'Points Rules' %}</h2>
+<main class="terms ks-container" id="main-content">
+    <h1>{% trans 'Points Rules' %}</h1>
 
     <p>
         {% blocktrans %}KATY SHOP 303 has a points program that benefits customers for their loyalty, for each purchase
@@ -29,7 +29,7 @@
         <br><br>
         {% trans 'You can use your accumulated points on purchases, redeeming your points on the checkout page.' %}
         <br><br>
-        <strong>{% trans 'Conversion rates and redeemable points' %}</strong>
+        {% if points_rates_available %}<strong>{% trans 'Conversion rates and redeemable points' %}</strong>
         <br><br>
         {% trans 'The number of points you can accumulate and redeem in discounts:' %}
         <br><br>
@@ -45,7 +45,7 @@
         = $1 Example, you can redeem {{ point_redemption_rate }} points and have a discount of $1.{% endblocktrans %}
         <br><br>
         {% blocktrans %}The minimum you can redeem for a discount is {{ point_redemption_rate }} points per order.{% endblocktrans %}
-        <br><br>
+        <br><br>{% endif %}
         {% blocktrans%}The maximum that you can redeem in points is determined by the minimum value of the order to pay, which
         it's 5 dollars. This means that the maximum amount you can redeem in points will be equivalent to leaving
         a minimum of 5 dollars to pay for the order. For example, if your total order is $100,
@@ -53,8 +53,9 @@
         since the minimum order value is 5 dollars.{% endblocktrans %}
         <br><br>
         
-        <h3>{% trans 'reserve of law' %}</h3>
-        
+    </p>
+    <h2>{% trans 'reserve of law' %}</h2>
+    <p>
         {% blocktrans %}KATY SHOP 303 reserves the right to modify or cancel, partially or totally as necessary, the Rules, 
         Terms and Conditions, rules, privileges, benefits or other special offers of the Points Program, 
         without prior notice when modified or eliminated the program. This means that the Points program may 
@@ -65,7 +66,7 @@
         without generating any responsibility for the accumulated Balance or the Points not redeemed.{% endblocktrans %}
         <br><br>
     </p>
-</div>
+</main>
 
 {% include 'includes/footer.html' %}
 {% endblock content %}

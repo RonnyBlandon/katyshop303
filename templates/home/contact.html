@@ -1,46 +1,23 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load i18n %}
-
-{% block title %} contacto {% endblock title %}
-
-{% block css %} {% static 'css/contact.css' %} {% endblock css %}
-
+{% load static i18n %}
+{% block title %}{% trans 'Contact' %} · KatyShop303{% endblock %}
+{% block css %}{% static 'css/contact.css' %}?v=f13{% endblock %}
 {% block content %}
 {% include 'includes/header.html' %}
-
-<div class="box-contact">
-    <!--Alert messages-->
-    {% if messages %}
-    <ul class="messages">
-        {% for message in messages %}
-        <li{% if message.tags %} class="{{ message.tags }}" {% endif %}>{{ message }}</li>
-        {% endfor %}
-    </ul>
-    {% endif %}
-
-    <!--Form of contact-->
-    <form class="form" method="post"> {% csrf_token %}
-        <h3>{% trans 'Contact' %}</h3>
-        <p>{% trans 'If you have any questions, fill out the following form with the following information.' %}</p>
-
-        <div class="form__input-container">
-            {{ form.name }}
-
-            {{ form.last_name }}
-        </div>
-
-        {{ form.email }}
-
-        {{ form.affair }}
-
-        {{ form.message }}
-
-        {{ form.captcha }}
-
-        <button class="form__input--submit" type="submit">{% trans 'Send' %}</button>
+<main class="ks-container ks-contact" id="main-content">
+  <section class="ks-contact-card" aria-labelledby="contact-title">
+    <header><h1 id="contact-title">{% trans 'Contact' %}</h1><p>{% trans 'If you have any questions, fill out the following form with the following information.' %}</p></header>
+    {% if messages %}<ul class="messages" aria-live="polite">{% for message in messages %}<li class="{{ message.tags }}">{{ message }}</li>{% endfor %}</ul>{% endif %}
+    {% if form.errors %}<div class="ks-contact-errors" role="alert"><h2>{% trans 'Please review your information' %}</h2>{{ form.non_field_errors }}</div>{% endif %}
+    <form class="ks-contact-form" method="post">{% csrf_token %}
+      {% for field in form %}{% if field.name == 'captcha' %}{{ field }}{{ field.errors }}{% else %}
+      <div class="ks-contact-field{% if field.name != 'name' and field.name != 'last_name' %} ks-contact-field--wide{% endif %}">
+        <label for="{{ field.id_for_label }}">{% if field.name == 'name' %}{% trans 'Name' %}{% elif field.name == 'last_name' %}{% trans 'Last name' %}{% elif field.name == 'email' %}{% trans 'Email' %}{% elif field.name == 'affair' %}{% trans 'affair' %}{% else %}{% trans 'Message' %}{% endif %}</label>
+        {{ field }}{{ field.errors }}
+      </div>{% endif %}{% endfor %}
+      <button class="ks-button ks-button--primary" type="submit">{% trans 'Send' %}</button>
     </form>
-</div>
-
+  </section>
+</main>
 {% include 'includes/footer.html' %}
-{% endblock content %}
+{% endblock %}

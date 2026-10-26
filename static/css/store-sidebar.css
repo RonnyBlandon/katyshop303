@@ -4,7 +4,7 @@
 .ks-category-filter summary span { font-size: 1.35rem; }
 .ks-category-filter[open] summary span { transform: rotate(180deg); }
 .ks-category-filter-body { padding: 0 1rem 1rem; }
-.ks-category-search { width: 100%; min-height: 42px; padding: .5rem .7rem; border: 1px solid #b9c7dd; border-radius: 9px; color: var(--ks-text); }
+.ks-category-search { width: 100%; min-height: 42px; padding: .5rem .7rem; border: 1px solid var(--ks-input-border); border-radius: 9px; color: var(--ks-text); }
 .ks-category-list-items { max-height: 400px; overflow: auto; margin: .8rem 0 0; padding: 0; list-style: none; }
 .ks-category-list-items li + li { margin-top: .1rem; }
 .ks-category-list-items a { display: block; padding: .65rem .7rem; border-radius: 8px; color: var(--ks-muted); font-size: .93rem; text-decoration: none; }
