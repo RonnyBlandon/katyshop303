@@ -26,11 +26,11 @@ from applications.cart.models import Cart
 from katyshop303.settings.base import get_secret
 from .checkout_service import prepare_order
 from .forms import CheckoutForm
-from .models import Order, PaymentAttempt
+from .models import Order, PaymentAttempt, PaymentEvent
 from .payment_service import (PaymentValidationError, flag_payment_for_review,
                               process_verified_payment, renew_attempt)
 from .paypal import Paypal, parse_capture
-from .stripe import Stripe, stripe_environment
+from .stripe import Stripe, stripe_environment, stripe_calls_enabled
 
 
 logger = logging.getLogger(__name__)
@@ -357,8 +357,7 @@ def PaypalPaymentResult(request, attempt_id):
 
 @require_POST
 def WebhookStripeView(request):
-    if (settings.SETTINGS_MODULE == 'katyshop303.settings.postgres_sandbox' and
-            os.environ.get('KATYSHOP303_SANDBOX_PROVIDER_CALLS') != '1'):
+    if not stripe_calls_enabled():
         return HttpResponse(status=503)
     try:
         event = stripe.Webhook.construct_event(
@@ -370,6 +369,8 @@ def WebhookStripeView(request):
         return HttpResponse(status=503)
     if not isinstance(event, dict):
         event = event.to_dict()
+    if not isinstance(event, dict):
+        return HttpResponse(status=400)
     if event.get('livemode') is not (stripe_environment() == 'live'):
         return HttpResponse(status=400)
     event_type = event.get('type')
@@ -379,8 +380,15 @@ def WebhookStripeView(request):
                           'checkout.session.expired'):
         return HttpResponse(status=200)
     event_id = event.get('id')
-    session = (event.get('data') or {}).get('object') or {}
-    metadata = session.get('metadata') or {}
+    data = event.get('data')
+    if not isinstance(data, dict) or not isinstance(data.get('object'), dict):
+        return HttpResponse(status=400)
+    session = data['object']
+    metadata = session.get('metadata')
+    if (not isinstance(metadata, dict) or not isinstance(event_id, str) or
+            not 0 < len(event_id) <= 128 or
+            ('livemode' in session and session['livemode'] is not event['livemode'])):
+        return HttpResponse(status=400)
     try:
         attempt_id = uuid.UUID(str(metadata.get('attempt_id')))
         attempt = PaymentAttempt.objects.select_related('order').get(pk=attempt_id)
@@ -401,21 +409,43 @@ def WebhookStripeView(request):
             elif event_type == 'checkout.session.completed':
                 outcome = 'pending'
             else:
-                flag_payment_for_review(attempt.pk, 'Async success event was not marked paid.')
-                return HttpResponse(status=200)
+                if attempt.status == 'Paid':
+                    outcome = 'pending'
+                else:
+                    reason = 'Async success event was not marked paid.'
+                    with transaction.atomic():
+                        flag_payment_for_review(attempt.pk, reason)
+                        evidence, _ = PaymentEvent.objects.get_or_create(
+                            provider='Stripe', external_event_id=event_id,
+                            defaults={'attempt': attempt, 'result': 'review', 'review_reason': reason})
+                        if evidence.attempt_id != attempt.pk:
+                            raise PaymentValidationError('Event belongs to another payment.')
+                    return HttpResponse(status=200)
         else:
             outcome = 'failed' if event_type.endswith('failed') else 'expired'
         cents = session.get('amount_total')
-        amount = Decimal(cents) / 100 if isinstance(cents, int) else None
+        amount = Decimal(cents) / 100 if type(cents) is int else None
         transaction_id = session.get('payment_intent') or ''
-        process_verified_payment(
-            attempt.pk, provider='Stripe', external_order_id=external_id,
-            transaction_id=transaction_id, amount=amount,
-            currency=session.get('currency'), external_event_id=event_id,
-            outcome=outcome)
+        if (not isinstance(external_id, str) or len(external_id) > 128 or
+                not isinstance(transaction_id, str) or
+                not isinstance(session.get('currency'), str)):
+            return HttpResponse(status=400)
+        with transaction.atomic():
+            result = process_verified_payment(
+                attempt.pk, provider='Stripe', external_order_id=external_id,
+                transaction_id=transaction_id, amount=amount,
+                currency=session.get('currency'), external_event_id=event_id,
+                outcome=outcome)
+            if result != 'duplicate':
+                attempt.refresh_from_db(fields=['review_reason'])
+                PaymentEvent.objects.filter(provider='Stripe', external_event_id=event_id).update(
+                    transaction_id=transaction_id[:128],
+                    amount=str(amount)[:64] if amount is not None else '',
+                    currency=session['currency'][:16], review_reason=attempt.review_reason)
     except (ValueError, PaymentAttempt.DoesNotExist, PaymentValidationError):
         return HttpResponse(status=400)
-    except Exception:
+    except Exception as error:
+        logger.error('Stripe webhook processing failed: type=%s', type(error).__name__)
         return HttpResponse(status=503)
     return HttpResponse(status=200)
 

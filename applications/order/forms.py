@@ -56,8 +56,12 @@ class CheckoutForm(UserAddressForm):
                 except ImproperlyConfigured:
                     pass
             stripe_environment = getattr(settings, 'STRIPE_ENVIRONMENT', '')
-            if (module in ('katyshop303.settings.prod', 'katyshop303.settings.postgres_sandbox')
-                    and stripe_environment in ('test', 'live') and sandbox_ready):
+            stripe_ready = sandbox_ready and (
+                module != 'katyshop303.settings.postgres_stripe_test' or
+                os.environ.get('KATYSHOP303_STRIPE_TEST_PROVIDER_CALLS') == '1')
+            if (module in ('katyshop303.settings.prod', 'katyshop303.settings.postgres_sandbox',
+                           'katyshop303.settings.postgres_stripe_test')
+                    and stripe_environment in ('test', 'live') and stripe_ready):
                 try:
                     key = get_secret(f'STRIPE_{stripe_environment.upper()}_PRIVATE_KEY')
                     if isinstance(key, str) and key.startswith(f'sk_{stripe_environment}_'):

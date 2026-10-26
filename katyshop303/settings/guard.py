@@ -27,6 +27,12 @@ def validate_cli_settings(environ, argv=()):
         if environ.get('KATYSHOP303_ALLOW_SANDBOX_COMMANDS') == '1':
             return module
         raise RuntimeError('Los comandos sandbox requieren KATYSHOP303_ALLOW_SANDBOX_COMMANDS=1.')
+    if module == 'katyshop303.settings.postgres_stripe_test':
+        if 'test' in options:
+            raise RuntimeError('Use postgres_test para pruebas automatizadas sin proveedores.')
+        if environ.get('KATYSHOP303_ALLOW_STRIPE_TEST_COMMANDS') == '1':
+            return module
+        raise RuntimeError('Stripe Test commands require KATYSHOP303_ALLOW_STRIPE_TEST_COMMANDS=1.')
     if module == 'katyshop303.settings.prod':
         if environ.get('KATYSHOP303_ALLOW_PRODUCTION_COMMANDS') == '1':
             return module

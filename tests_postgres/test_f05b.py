@@ -312,7 +312,8 @@ class ProviderContractTests(TestCase):
         mock_client = Mock()
         mock_client.v1.checkout.sessions.create.return_value = {
             'id': 'cs_synthetic', 'url': 'https://checkout.stripe.com/pay/cs_synthetic',
-            'amount_total': 1000, 'currency': 'usd', 'expires_at': 4102444800}
+            'amount_total': 1000, 'currency': 'usd', 'expires_at': 4102444800,
+            'livemode': False}
         with patch('applications.order.stripe.get_secret', return_value='sk_test_synthetic'), \
              patch('applications.order.stripe.stripe.StripeClient', return_value=mock_client):
             result = Stripe().create_order(self.order, self.attempt, 'https://example.invalid/return')

@@ -36,6 +36,23 @@ def sandbox_recaptcha_keys(public_host, values):
     return keys
 
 
+def sandbox_stripe_test_keys(source):
+    """Opt-in Test credentials only; never resolve production aliases here."""
+    if os.environ.get('KATYSHOP303_SANDBOX_STRIPE_TEST') != '1':
+        return {}
+    names = ('STRIPE_TEST_PRIVATE_KEY', 'STRIPE_TEST_ENDPOINT_SECRET')
+    values = {name: source.get(name) for name in names}
+    for name, prefix in zip(names, ('sk_test_', 'whsec_')):
+        value = values[name]
+        if (not isinstance(value, str) or not value.startswith(prefix) or
+                len(value) <= len(prefix) or value != value.strip()):
+            raise ImproperlyConfigured(f'Missing or invalid Stripe Test credential: {name}.')
+    if values[names[1]] in (source.get('STRIPE_ENDPOINT_SECRET'),
+                           source.get('STRIPE_LIVE_ENDPOINT_SECRET')):
+        raise ImproperlyConfigured('Stripe Test webhook secret must differ from Live.')
+    return values
+
+
 def _resolve_legacy_live_aliases(values):
     for selector, aliases in LIVE_ALIASES.items():
         for modern, legacy in aliases.items():
@@ -49,6 +66,18 @@ def _resolve_legacy_live_aliases(values):
 
 
 def load_secret(settings_module, path):
+    if settings_module == 'katyshop303.settings.postgres_stripe_test':
+        if os.environ.get('KATYSHOP303_STRIPE_ENVIRONMENT', 'test') != 'test':
+            raise ImproperlyConfigured('Isolated Stripe settings require Test mode.')
+        values = load_secret('katyshop303.settings.test', path)
+        if os.environ.get('KATYSHOP303_SANDBOX_STRIPE_TEST') != '1':
+            return values
+        with open(path, encoding='utf-8') as source_file:
+            source = json.load(source_file)
+        if not isinstance(source, dict):
+            raise ImproperlyConfigured('Stripe Test secret.json must contain a JSON object.')
+        values.update(sandbox_stripe_test_keys(source))
+        return values
     if settings_module in ISOLATED_SETTINGS:
         # Payment keys are deliberately absent: provider clients fail before a call.
         return {
@@ -80,6 +109,7 @@ def load_secret(settings_module, path):
             if not isinstance(value, str) or not value.strip():
                 raise ImproperlyConfigured(f'Missing sandbox credential: {name}.')
             values[name] = value
+        values.update(sandbox_stripe_test_keys(source))
         captcha_keys = sandbox_recaptcha_keys(
             os.environ.get('KATYSHOP303_SANDBOX_PUBLIC_HOST', ''), source)
         if captcha_keys:

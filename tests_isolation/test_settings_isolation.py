@@ -17,6 +17,83 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SettingsIsolationTests(unittest.TestCase):
+    def test_dedicated_stripe_settings_do_not_open_json_until_opted_in(self):
+        module = 'katyshop303.settings.postgres_stripe_test'
+        with patch.dict(os.environ, {}, clear=True), patch('builtins.open') as source:
+            values = load_secret(module, Path('never-opened.json'))
+            source.assert_not_called()
+            self.assertNotIn('STRIPE_TEST_PRIVATE_KEY', values)
+        with patch.dict(os.environ, {'KATYSHOP303_STRIPE_ENVIRONMENT': 'live'}, clear=True), patch('builtins.open') as source:
+            with self.assertRaisesRegex(Exception, 'require Test mode'):
+                load_secret(module, Path('never-opened.json'))
+            source.assert_not_called()
+
+    def test_dedicated_stripe_settings_load_only_test_pair_without_paypal(self):
+        fixture = {'STRIPE_TEST_PRIVATE_KEY': 'sk_test_fixture',
+                   'STRIPE_TEST_ENDPOINT_SECRET': 'whsec_test_fixture',
+                   'STRIPE_PRIVATE_KEY': 'sk_live_fixture',
+                   'PAYPAL_CLIENT_SECRET': 'synthetic-not-allowed'}
+        with tempfile.TemporaryDirectory(dir=ROOT) as directory:
+            path = Path(directory) / 'synthetic.json'
+            path.write_text(json.dumps(fixture), encoding='utf-8')
+            with patch.dict(os.environ, {'KATYSHOP303_SANDBOX_STRIPE_TEST': '1'}, clear=True):
+                values = load_secret('katyshop303.settings.postgres_stripe_test', path)
+            self.assertEqual(values['STRIPE_TEST_PRIVATE_KEY'], 'sk_test_fixture')
+            self.assertNotIn('STRIPE_PRIVATE_KEY', values)
+            self.assertNotIn('PAYPAL_CLIENT_SECRET', values)
+
+    def test_dedicated_stripe_commands_require_opt_in_and_reject_test_runner(self):
+        module = 'katyshop303.settings.postgres_stripe_test'
+        with self.assertRaisesRegex(RuntimeError, 'ALLOW_STRIPE_TEST_COMMANDS'):
+            validate_cli_settings({'DJANGO_SETTINGS_MODULE': module}, ['check'])
+        environment = {'DJANGO_SETTINGS_MODULE': module, 'KATYSHOP303_ALLOW_STRIPE_TEST_COMMANDS': '1'}
+        self.assertEqual(validate_cli_settings(environment, ['check']), module)
+        with self.assertRaisesRegex(RuntimeError, 'postgres_test'):
+            validate_cli_settings(environment, ['test'])
+
+    def test_stripe_test_json_keys_require_opt_in_and_never_load_live_values(self):
+        fixture = {'PAYPAL_SANDBOX_CLIENT_ID': 'synthetic-client',
+                   'PAYPAL_SANDBOX_CLIENT_SECRET': 'synthetic-secret',
+                   'PAYPAL_SANDBOX_MERCHANT_ID': 'synthetic-merchant',
+                   'STRIPE_TEST_PRIVATE_KEY': 'sk_test_synthetic',
+                   'STRIPE_TEST_ENDPOINT_SECRET': 'whsec_test_synthetic',
+                   'STRIPE_PRIVATE_KEY': 'sk_live_synthetic',
+                   'STRIPE_ENDPOINT_SECRET': 'whsec_live_synthetic'}
+        with tempfile.TemporaryDirectory(dir=ROOT) as directory:
+            path = Path(directory) / 'synthetic.json'
+            path.write_text(json.dumps(fixture), encoding='utf-8')
+            with patch.dict(os.environ, {}, clear=True):
+                self.assertNotIn('STRIPE_TEST_PRIVATE_KEY', load_secret(
+                    'katyshop303.settings.postgres_sandbox', path))
+            with patch.dict(os.environ, {'KATYSHOP303_SANDBOX_STRIPE_TEST': '1',
+                                        'STRIPE_TEST_PRIVATE_KEY': 'sk_live_ignored'}, clear=True):
+                values = load_secret('katyshop303.settings.postgres_sandbox', path)
+            self.assertEqual(values['STRIPE_TEST_PRIVATE_KEY'], 'sk_test_synthetic')
+            self.assertEqual(values['STRIPE_TEST_ENDPOINT_SECRET'], 'whsec_test_synthetic')
+            self.assertNotIn('STRIPE_PRIVATE_KEY', values)
+            self.assertNotIn('STRIPE_ENDPOINT_SECRET', values)
+
+    def test_stripe_test_json_never_falls_back_for_missing_or_live_keys(self):
+        from katyshop303.settings.secret_source import sandbox_stripe_test_keys
+        with patch.dict(os.environ, {'KATYSHOP303_SANDBOX_STRIPE_TEST': '1'}, clear=True):
+            for source in ({'STRIPE_PRIVATE_KEY': 'sk_live_fixture'},
+                           {'STRIPE_TEST_PRIVATE_KEY': 'sk_live_fixture',
+                            'STRIPE_TEST_ENDPOINT_SECRET': 'whsec_fixture'},
+                           {'STRIPE_TEST_PRIVATE_KEY': 'sk_test_fixture'},
+                           {'STRIPE_TEST_PRIVATE_KEY': 'sk_test_fixture',
+                            'STRIPE_TEST_ENDPOINT_SECRET': 'invalid'}):
+                with self.subTest(source=source), self.assertRaisesRegex(Exception, 'Stripe Test credential'):
+                    sandbox_stripe_test_keys(source)
+
+    def test_stripe_test_webhook_secret_cannot_reuse_known_live_secret(self):
+        from katyshop303.settings.secret_source import sandbox_stripe_test_keys
+        with patch.dict(os.environ, {'KATYSHOP303_SANDBOX_STRIPE_TEST': '1'}, clear=True):
+            for live_name in ('STRIPE_ENDPOINT_SECRET', 'STRIPE_LIVE_ENDPOINT_SECRET'):
+                with self.subTest(name=live_name), self.assertRaisesRegex(Exception, 'differ from Live'):
+                    sandbox_stripe_test_keys({'STRIPE_TEST_PRIVATE_KEY': 'sk_test_fixture',
+                                             'STRIPE_TEST_ENDPOINT_SECRET': 'whsec_same',
+                                             live_name: 'whsec_same'})
+
     def test_public_sandbox_requires_separate_recaptcha_keys(self):
         keys = {
             'RECAPTCHA_PUBLIC_KEY': 'synthetic-site-fixture',

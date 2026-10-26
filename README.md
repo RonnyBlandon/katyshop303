@@ -215,3 +215,60 @@ La vista pública de reglas ahora obtiene directamente las tasas de configuraci�
 El navegador de Windows interrumpió la comprobación de movimiento reducido porque Computer Use no pudo determinar la URL activa con confianza. **No se ha comprobado `reduce` en navegador.** Para completarla en Chrome, abrir únicamente una vista previa local aislada con datos sintéticos y procesamiento sin envío automático, activar DevTools → More tools → Rendering → Emulate CSS media feature `prefers-reduced-motion: reduce` y comprobar que el indicador está inmóvil, las transiciones generales son inmediatas y menú móvil/minicarrito siguen abriendo y cerrando. No usar una página de pago real para esta comprobación.
 
 Validación del cierre puntual: dos pruebas nuevas de puntos 2/2, regresión Django PostgreSQL 18.6 **228/228** (incluye las nuevas), aislamiento **12/12** y seguridad del ejecutor **4/4**; sin fallidas ni omitidas en los bloques finales. `check` y migraciones correctos. La vista previa y su base desechable se cerraron y el clúster local iniciado para esta comprobación se detuvo.
+
+### F-14: preparación local de Stripe Test Mode
+
+**Preparación local comprobada con mocks y eventos sintéticos; Stripe externo sigue pendiente.** No se leyó ni modificó `secret.json`, no se inició sesión en Stripe ni se crearon sesiones o pagos externos. Checkout alojado, modelos, migraciones y PayPal se conservan.
+
+El código ya seleccionaba `STRIPE_ENVIRONMENT=test/live`, comprobaba el prefijo de la clave privada y verificaba firmas y `livemode` del evento. El cargador sandbox solo admitía PayPal: ahora puede exponer también **`STRIPE_TEST_PRIVATE_KEY`** (`sk_test_…`) y **`STRIPE_TEST_ENDPOINT_SECRET`** (`whsec_…`) del JSON central, exclusivamente al seleccionar **`KATYSHOP303_SANDBOX_STRIPE_TEST=1`**. Son los nombres Test que ya esperaban los consumidores; no se requiere clave pública para el Checkout alojado. Ese selector no contiene credenciales ni habilita llamadas. Sin él se conserva la carga anterior; con él ambas claves son obligatorias y no hay alternativa Live. `STRIPE_PUBLIC_KEY`, `STRIPE_PRIVATE_KEY` y `STRIPE_ENDPOINT_SECRET` originales permanecen intactos. `postgres_test` nunca carga claves del JSON, aunque se active ese selector.
+
+El prefijo `whsec_` no identifica Test o Live: el propietario debe verificar la cuenta y el origen del secreto. El cargador rechaza reutilizar un secreto de webhook Live conocido en el mismo JSON; no puede acreditar por sí solo la procedencia de un valor etiquetado incorrectamente. El listener de Stripe CLI usa su propio secreto, distinto del endpoint del Dashboard. No copiar valores al chat, variables de entorno, argumentos de comandos, Git, logs ni ZIP.
+
+El ensayo Stripe dispone del módulo **`katyshop303.settings.postgres_stripe_test`**, independiente del sandbox PayPal: fija PostgreSQL 18.6, clúster/ruta/rol/puerto locales y la base **nueva** `katyshop303_f14_stripe_test` con comentario `katyshop303-f14-stripe-test-only`. Exige `KATYSHOP303_ALLOW_STRIPE_TEST_COMMANDS=1`, rechaza el ejecutor automatizado y cualquier destino distinto. Por defecto no abre el JSON ni habilita pagos; no carga claves PayPal y deja ese proveedor deshabilitado. La carga del par Test requiere el selector anterior; las llamadas y recepción de webhooks requieren además `KATYSHOP303_STRIPE_TEST_PROVIDER_CALLS=1`, que no habilita PayPal. Para login sin Google se puede activar `KATYSHOP303_STRIPE_TEST_LOCAL_CAPTCHA=1`, restringido al host/puerto `127.0.0.1:8000` o `localhost:8000` y solicitudes loopback; no se admite host público en esta configuración. Se comprobó el módulo sobre una base recién creada: migraciones completas, siete tablas comerciales vacías y posterior eliminación tras cotejar OID y marca, sin leer el JSON.
+
+F-14 valida el importe y moneda del snapshot del intento antes de crear cupones/sesiones y rechaza respuestas con `livemode` incorrecto o ausente, importes/monedas discrepantes, enlaces fuera de Checkout y caducidad pasada. `PaymentOperation` registra inicio, ID recibido y error por categoría, junto a las claves de idempotencia estables, sin serializar excepciones, respuestas, enlaces ni datos del comprador. Si la respuesta se pierde, el webhook firmado puede recuperar la sesión desde `order_id`/`attempt_id`; el reintento conserva las claves. La creación de un intento de 24 horas o más queda bloqueada para conciliación manual, incluso si no consta una llamada previa: es una barrera conservadora para intentos históricos. Stripe permite eliminar claves de idempotencia tras 24 horas; reutilizarlas después puede crear otra operación. [Contrato oficial de idempotencia](https://docs.stripe.com/api/idempotent_requests).
+
+Los eventos Stripe aceptados guardan ID, resultado y datos financieros disponibles en `PaymentEvent`, en la misma transacción que la confirmación. Un éxito asíncrono no marcado pagado deja evidencia idempotente de revisión. Firmas incorrectas o vencidas, entorno incorrecto, referencias ajenas y payloads inválidos se rechazan; duplicados y resultados tardíos conservan los efectos comerciales una sola vez. Volver por éxito/cancelación en el navegador no acredita un pago ni anula la sesión remota. `customer_email` sigue siendo el contrato vigente; no se ha probado externamente continuidad de clientes Stripe históricos.
+
+Pruebas específicas reproducibles, con las variables PostgreSQL aisladas de F-04 y el intérprete aprobado:
+
+```bash
+"$KATYSHOP303_PYTHON" -B manage.py test tests_postgres.test_f14 --settings=katyshop303.settings.postgres_test -v 1
+```
+
+La regresión completa usa el comando de F-11, que descubre también F-14. Ejecutar después, secuencialmente, `python -B -m unittest tests_postgres.runner_safety_checks -v` con ese mismo intérprete y settings, y `python -B -m unittest discover -s tests_isolation -v`. No usar SQLite ni ejecutar seguridad del ejecutor mientras la suite utiliza su base temporal.
+
+Para la **primera prueba externa futura**, pendiente de autorización expresa:
+
+1. El propietario debe autorizar cuenta/entorno Stripe Test, acceso, listener y una compra ficticia, e introducir privadamente las dos claves Test indicadas en `secret.json`. No se han comprobado su existencia ni procedencia. La CLI no estaba en PATH durante F-14; no se instaló ni autenticó.
+2. Crear una **base PostgreSQL 18.6 nueva y desechable** en el clúster local verificado, propiedad de `katyshop303_owner`, con el nombre y comentario F-14 indicados, y habilitar `pg_trgm` exclusivamente allí. Si ya existe, detenerse: no reutilizarla ni borrarla por nombre. No tocar `katyshop303_f06_sandbox`, que conserva el historial PayPal. Seleccionar el nuevo módulo y ejecutar `check` y `migrate --noinput` con la carga del JSON y llamadas desactivadas. Crear administrador, comprador, dirección, tasas de puntos y un producto de stock limitado enteramente ficticios. No copiar usuarios, productos o datos existentes.
+3. Con cuenta autorizada, correo locmem, acceso local y Test seleccionado, habilitar `KATYSHOP303_SANDBOX_STRIPE_TEST=1` y `KATYSHOP303_STRIPE_TEST_PROVIDER_CALLS=1`; iniciar un único proceso local sin autoreload. Mantener el mismo origen de retorno durante los reintentos. Las credenciales permanecen en el JSON; el selector genérico PayPal no es necesario. La sesión local de configuración se muestra debajo: las opciones de carga y llamadas solo se activan después de la autorización externa.
+4. Tras autorizar e instalar/autenticar la CLI para la cuenta Test correcta, usar `stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired --forward-to http://127.0.0.1:8000/webhook-stripe/`, **sin `--live`**. Guardar privadamente el secreto de ese listener en `STRIPE_TEST_ENDPOINT_SECRET` y reiniciar el proceso para recargarlo. Alternativamente, registrar un endpoint HTTPS Test con payload **Snapshot** y su propio secreto. [Webhooks y listener oficiales](https://docs.stripe.com/webhooks).
+5. Crear una compra pequeña ficticia desde el checkout de la aplicación; pagar solo con una [tarjeta de prueba oficial](https://docs.stripe.com/testing). Comprobar en Stripe y localmente sesión, `payment_intent`, evento firmado, importe/moneda y `livemode=false`. Cotejar `Order`, `PaymentAttempt`, `PaymentEvent`, `PaymentOperation`, `PaymentNotification`, inventario y movimientos de puntos; repetir la entrega del mismo evento y confirmar que no se duplican. Probar cancelación y expiración por separado. Los eventos de `stripe trigger` son sintéticos y no sustituyen una compra vinculada al pedido local.
+6. Detener listener/servidor y desactivar los selectores de llamadas/carga al finalizar; eliminar únicamente la base desechable cuya identidad se verificó. No repetir las compras PayPal ni iniciar Stripe Live o despliegue.
+
+Configuración Git Bash para esa futura base nueva, con el clúster local ya verificado y activo (estos valores no son credenciales):
+
+```bash
+export KATYSHOP303_PYTHON="../../entornos/katyshop303/Scripts/python.exe"
+export DJANGO_SETTINGS_MODULE=katyshop303.settings.postgres_stripe_test
+export KATYSHOP303_ALLOW_STRIPE_TEST_COMMANDS=1
+export KATYSHOP303_PG_HOST=127.0.0.1
+export KATYSHOP303_PG_PORT=55432
+export KATYSHOP303_PG_DATABASE=katyshop303_f14_stripe_test
+export KATYSHOP303_PG_USER=katyshop303_owner
+export KATYSHOP303_PG_DATA_DIR="C:/Users/Ronny/Desktop/entornos/katyshop303_pg18_data"
+export KATYSHOP303_PG_PASSWORD_FILE="C:/Users/Ronny/Desktop/entornos/katyshop303_pg18_auth/password.txt"
+unset KATYSHOP303_SANDBOX_STRIPE_TEST KATYSHOP303_STRIPE_TEST_PROVIDER_CALLS
+export KATYSHOP303_STRIPE_TEST_LOCAL_CAPTCHA=1
+"$KATYSHOP303_PYTHON" -B manage.py check
+"$KATYSHOP303_PYTHON" -B manage.py migrate --noinput
+# Tras autorización externa y configuración privada del par Test/listener:
+# export KATYSHOP303_SANDBOX_STRIPE_TEST=1
+# export KATYSHOP303_STRIPE_TEST_PROVIDER_CALLS=1
+# "$KATYSHOP303_PYTHON" -B manage.py runserver --noreload --insecure 127.0.0.1:8000
+```
+
+El acceso a la cuenta, las claves, el listener y la compra externa son pendientes explícitos; los mocks locales no los certifican. La base F-14 usada para comprobar configuración se eliminó: el ensayo futuro requiere crear otra nueva con identidad comprobada. Resultados finales y auditoría de esta fase constan en la documentación privada de modernización y el manifiesto del ZIP único.
+
+Resultado final F-14: **252 descubiertas, ejecutadas y aprobadas** en Django PostgreSQL 18.6 (incluye **24/24** específicas), **18/18** de aislamiento y **4/4** del ejecutor; cero fallidas y omitidas. `check`, migraciones, sintaxis de diez Python y `git diff --check HEAD` correctos; 14 inicializadores propios vacíos. Ambas bases desechables se eliminaron y se detuvo el clúster iniciado para la fase. Sin SQLite ni pruebas externas Stripe.
