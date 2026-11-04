@@ -1,0 +1,23 @@
+{% load i18n %}
+<div id="payment-wait" data-status-url="{% url 'order_app:payment_status' attempt.pk %}"
+     data-result-url="{% url 'order_app:payment_result' attempt.pk %}"
+     data-attempt-id="{{ attempt.pk }}"
+     {% if current_language|slice:':2' == 'es' %}
+     data-slow-message="La confirmación está tardando más de lo habitual. No realicés otro pago todavía. Podés consultar el estado de tu pedido."
+     data-error-message="No pudimos consultar la confirmación. No realicés otro pago; consultá nuevamente el estado de tu pedido."
+     {% else %}
+     data-slow-message="Confirmation is taking longer than usual. Please do not pay again yet. You can check your order status."
+     data-error-message="We could not check the confirmation. Please do not pay again; check your order status again."
+     {% endif %}>
+  <p class="ks-paypal-lead" id="payment-status" role="status" aria-live="polite" aria-atomic="true">
+    {% if current_language|slice:':2' == 'es' %}Por favor, esperá mientras verificamos tu transacción. No actualicés la página ni intentés realizar otro pago.{% else %}Please wait while we verify your transaction. Do not refresh the page or try to make another payment.{% endif %}
+  </p>
+  <div class="ks-paypal-actions">
+    <button id="payment-check" class="ks-paypal-button ks-paypal-button--secondary" type="button" hidden>
+      {% if current_language|slice:':2' == 'es' %}Consultar nuevamente el estado{% else %}Check status again{% endif %}
+    </button>
+  </div>
+  <noscript><p class="ks-paypal-help">
+    {% if current_language|slice:':2' == 'es' %}Activá JavaScript para continuar la confirmación automática. Podés consultar tu pedido con el enlace de abajo; no realicés otro pago.{% else %}Enable JavaScript to continue automatic confirmation. You can check your order using the link below; do not pay again.{% endif %}
+  </p></noscript>
+</div>

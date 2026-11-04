@@ -11,6 +11,9 @@ class Paypal:
             'live': 'https://api-m.paypal.com'}
 
     def __init__(self):
+        if getattr(settings, 'HISTORICAL_DATA', False):
+            raise ValueError('PayPal is disabled while using historical data.')
+        self._verify_local_mode()
         environment = getattr(settings, 'PAYPAL_ENVIRONMENT', '')
         if environment not in self.URLS:
             raise ValueError('PayPal environment must be selected explicitly.')
@@ -37,11 +40,33 @@ class Paypal:
         if not isinstance(self.merchant_id, str) or not self.merchant_id.strip():
             raise ValueError('PayPal merchant ID is not configured for the selected environment.')
 
+    def _verify_local_mode(self):
+        if settings.SETTINGS_MODULE == 'katyshop303.settings.dev':
+            from katyshop303.local_commercial import require_local_commercial_database
+            from katyshop303.settings.secret_source import dev_commercial_flags
+
+            if (getattr(settings, 'LOCAL_PAYPAL_SANDBOX_ENABLED', False) is not True or
+                    not dev_commercial_flags()[0] or
+                    settings.PAYPAL_ENVIRONMENT != 'sandbox'):
+                raise ValueError('Local PayPal Sandbox is disabled.')
+            require_local_commercial_database()
+
+    def _request(self, method, path, **kwargs):
+        self._verify_local_mode()
+        if (settings.SETTINGS_MODULE == 'katyshop303.settings.dev' and
+                self.base_url != 'https://api-m.sandbox.paypal.com'):
+            raise ValueError('Local PayPal requires the fixed Sandbox endpoint.')
+        response = getattr(requests, method)(
+            self.base_url + path, allow_redirects=False, timeout=10, **kwargs)
+        if (settings.SETTINGS_MODULE == 'katyshop303.settings.dev' and
+                300 <= response.status_code < 400):
+            raise ValueError('PayPal API redirects are forbidden.')
+        return response
+
     def _token(self):
-        response = requests.post(
-            self.base_url + '/v1/oauth2/token',
+        response = self._request('post', '/v1/oauth2/token',
             auth=(self.client_id, self.client_secret),
-            data={'grant_type': 'client_credentials'}, timeout=10)
+            data={'grant_type': 'client_credentials'})
         response.raise_for_status()
         token = response.json().get('access_token')
         if not token:
@@ -88,10 +113,9 @@ class Paypal:
                 'cancel_url': cancel_url,
             }}},
         }
-        response = requests.post(
-            self.base_url + '/v2/checkout/orders',
+        response = self._request('post', '/v2/checkout/orders',
             headers=self._headers(f'k303-create-{attempt.pk}'),
-            json=body, timeout=10)
+            json=body)
         response.raise_for_status()
         data = response.json()
         if data.get('status') not in ('CREATED', 'PAYER_ACTION_REQUIRED', 'APPROVED'):
@@ -119,16 +143,15 @@ class Paypal:
         external_id = attempt.external_order_id
         if not external_id:
             raise ValueError('PayPal order ID is missing.')
-        url = self.base_url + '/v2/checkout/orders/' + external_id
-        response = requests.post(
-            url + '/capture',
+        url = '/v2/checkout/orders/' + external_id
+        response = self._request('post', url + '/capture',
             headers=self._headers(f'k303-capture-{attempt.pk}'),
-            json={}, timeout=10)
+            json={})
         if response.status_code == 422:
             details = response.json().get('details') or []
             if any(entry.get('issue') == 'ORDER_ALREADY_CAPTURED' for entry in details):
-                response = requests.get(
-                    url, headers=self._headers(f'k303-show-{attempt.pk}'), timeout=10)
+                response = self._request('get',
+                    url, headers=self._headers(f'k303-show-{attempt.pk}'))
         response.raise_for_status()
         return response.json()
 
@@ -136,9 +159,8 @@ class Paypal:
         """Read provider state before reusing an approval link."""
         if not attempt.external_order_id:
             raise ValueError('PayPal order ID is missing.')
-        response = requests.get(
-            self.base_url + '/v2/checkout/orders/' + attempt.external_order_id,
-            headers=self._headers(f'k303-show-{attempt.pk}'), timeout=10)
+        response = self._request('get', '/v2/checkout/orders/' + attempt.external_order_id,
+            headers=self._headers(f'k303-show-{attempt.pk}'))
         response.raise_for_status()
         data = response.json()
         units = data.get('purchase_units') or []

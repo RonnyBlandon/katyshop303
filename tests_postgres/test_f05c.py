@@ -180,7 +180,7 @@ class CheckoutIdentityTests(TestCase):
         self._post(second_key)
         self.assertEqual(Order.objects.filter(id_user=self.buyer).count(), 2)
 
-    def test_expired_saved_stripe_url_requires_a_new_attempt(self):
+    def test_expired_saved_stripe_url_requires_reconciliation_before_a_new_attempt(self):
         order = prepare_order(self.buyer, address(), 'Stripe')
         attempt = order.payment_attempt
         attempt.external_order_id = 'cs_expired'
@@ -198,9 +198,10 @@ class CheckoutIdentityTests(TestCase):
                 'cs_fresh', 'https://checkout.stripe.com/pay/fresh',
                 timezone.now() + timedelta(hours=1))
             response = self.client.post(url, {'restart': '1'})
+            provider.return_value.create_order.assert_not_called()
         self.assertEqual(response.status_code, 302)
-        self.assertEqual(response['Location'], 'https://checkout.stripe.com/pay/fresh')
-        self.assertEqual(order.payment_attempts.count(), 2)
+        self.assertNotIn('checkout.stripe.com', response['Location'])
+        self.assertEqual(order.payment_attempts.count(), 1)
         self.assertEqual(PaymentAttempt.objects.get(pk=attempt.pk).external_order_id,
                          'cs_expired')
 

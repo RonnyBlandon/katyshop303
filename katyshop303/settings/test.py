@@ -1,14 +1,7 @@
-"""Disposable, local-only Django test configuration."""
+"""Retired SQLite settings: all database suites require local PostgreSQL."""
 
-import os
+from django.core.exceptions import ImproperlyConfigured
 
-if os.environ.get('DJANGO_SETTINGS_MODULE') != 'katyshop303.settings.test':
-    raise RuntimeError('Seleccione katyshop303.settings.test explícitamente.')
-
-from .dev import *  # noqa: F401,F403
-
-DEBUG = False
-DATABASES = {'default': {'ENGINE': 'django.db.backends.sqlite3',
-                         'NAME': ':memory:',
-                         'TEST': {'NAME': ':memory:'}}}
-MEDIA_ROOT = BASE_DIR / '.local' / 'test-media'
+raise ImproperlyConfigured(
+    'Configuración retirada: use katyshop303.settings.postgres_test en 127.0.0.1:5432. '
+    'SQLite no está autorizado para las suites actuales.')

@@ -5,6 +5,8 @@ from django.views.decorators.csrf import csrf_exempt
 app_name = "order_app"
 
 urlpatterns = [
+    path('payment/<uuid:attempt_id>/status/', views.PaymentStatus, name='payment_status'),
+    path('payment/<uuid:attempt_id>/result/', views.PaymentResult, name='payment_result'),
     path(
         'checkout/', 
         views.CheckoutView.as_view(), 

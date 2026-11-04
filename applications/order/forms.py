@@ -2,22 +2,26 @@ import os
 
 from django import forms
 from django.conf import settings
-from django.core.exceptions import ImproperlyConfigured
+from django.core.exceptions import ImproperlyConfigured, ValidationError
+from django.core.validators import MaxLengthValidator
 from django.utils.translation import gettext_lazy as _
 from katyshop303.settings.base import get_secret
 # Imports forms
 from applications.user.forms import UserAddressForm
 from .stripe import stripe_calls_enabled, stripe_private_key_valid
+from .models import OrderAddress
 
 # website forms
 class CheckoutForm(UserAddressForm):
     terms_and_conditions = forms.BooleanField(required=True)
     name = forms.CharField(
+        max_length=40,
         widget=forms.TextInput(
         attrs={'class': 'form-control', 'maxlength': '40'})
     )
 
     last_name = forms.CharField(
+        max_length=40,
         widget=forms.TextInput(
         attrs={'class': 'form-control', 'maxlength': '40'})
     )
@@ -35,6 +39,17 @@ class CheckoutForm(UserAddressForm):
         widget=forms.RadioSelect()
     )
 
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get('name') and cleaned.get('last_name'):
+            full_name = f"{cleaned['name']} {cleaned['last_name']}"
+            limit = OrderAddress._meta.get_field('name').max_length
+            try:
+                MaxLengthValidator(limit)(full_name)
+            except ValidationError as exc:
+                self.add_error('last_name', exc)
+        return cleaned
+
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
         module = settings.SETTINGS_MODULE
@@ -43,9 +58,12 @@ class CheckoutForm(UserAddressForm):
         else:
             choices = []
             paypal_environment = getattr(settings, 'PAYPAL_ENVIRONMENT', '')
-            sandbox_ready = (module != 'katyshop303.settings.postgres_sandbox' or
-                             os.environ.get('KATYSHOP303_SANDBOX_PROVIDER_CALLS') == '1')
-            if (module in ('katyshop303.settings.prod', 'katyshop303.settings.postgres_sandbox')
+            sandbox_ready = ((module != 'katyshop303.settings.postgres_sandbox' or
+                              os.environ.get('KATYSHOP303_SANDBOX_PROVIDER_CALLS') == '1') and
+                             (module != 'katyshop303.settings.dev' or
+                              getattr(settings, 'LOCAL_PAYPAL_SANDBOX_ENABLED', False) is True))
+            if (module in ('katyshop303.settings.prod', 'katyshop303.settings.postgres_sandbox',
+                           'katyshop303.settings.dev')
                     and paypal_environment in ('sandbox', 'live') and sandbox_ready):
                 names = (('PAYPAL_SANDBOX_CLIENT_ID', 'PAYPAL_SANDBOX_CLIENT_SECRET',
                           'PAYPAL_SANDBOX_MERCHANT_ID') if paypal_environment == 'sandbox' else
@@ -59,7 +77,7 @@ class CheckoutForm(UserAddressForm):
             stripe_environment = getattr(settings, 'STRIPE_ENVIRONMENT', '')
             stripe_ready = stripe_calls_enabled()
             if (module in ('katyshop303.settings.prod', 'katyshop303.settings.postgres_sandbox',
-                           'katyshop303.settings.postgres_stripe_test')
+                           'katyshop303.settings.postgres_stripe_test', 'katyshop303.settings.dev')
                     and stripe_environment in ('test', 'live') and stripe_ready):
                 try:
                     key = get_secret(f'STRIPE_{stripe_environment.upper()}_PRIVATE_KEY')

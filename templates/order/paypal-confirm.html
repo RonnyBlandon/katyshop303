@@ -1,5 +1,5 @@
 {% extends 'order/paypal-layout.html' %}
-{% load i18n %}
+{% load i18n static %}
 
 {% block title %}{% get_current_language as current_language %}{% if current_language|slice:':2' == 'es' %}Procesando pago · KatyShop303{% else %}Processing payment · KatyShop303{% endif %}{% endblock title %}
 
@@ -11,13 +11,12 @@
   </div>
   <p class="ks-paypal-eyebrow">KatyShop303 / PayPal</p>
   {% if current_language|slice:':2' == 'es' %}
-    <h1 id="paypal-title">Procesando tu pago</h1>
-    <p class="ks-paypal-lead" role="status" aria-live="polite">Estamos verificando tu pago con PayPal. Esto puede tardar unos instantes.</p>
+    <h1 id="paypal-title">Estamos confirmando tu pago</h1>
   {% else %}
-    <h1 id="paypal-title">Processing your payment</h1>
-    <p class="ks-paypal-lead" role="status" aria-live="polite">We are verifying your PayPal payment. This may take a moment.</p>
+    <h1 id="paypal-title">We are confirming your payment</h1>
   {% endif %}
 
+  {% include 'order/includes/payment-wait.html' %}
   {% include 'order/includes/paypal-order-summary.html' %}
 
   <form id="paypal-processing" method="post">{% csrf_token %}
@@ -31,13 +30,5 @@
     {% endif %}
   </p>
 </section>
-<script>
-  (() => {
-    const form = document.getElementById('paypal-processing');
-    if (form && !form.dataset.submitted) {
-      form.dataset.submitted = '1';
-      form.requestSubmit();
-    }
-  })();
-</script>
+<script src="{% static 'js/payment-wait.js' %}?v=1" defer></script>
 {% endblock paypal_content %}

@@ -13,11 +13,12 @@ from django.contrib.auth.decorators import login_required
 from django.contrib.auth.mixins import LoginRequiredMixin
 from django.conf import settings
 from django.core.exceptions import ValidationError
-from django.http import HttpResponse, HttpResponseRedirect
+from django.http import HttpResponse, HttpResponseRedirect, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_http_methods, require_POST
 from django.views.generic import FormView
+from django.views.decorators.cache import never_cache
 from django.db import connection, transaction
 from django.utils import timezone
 
@@ -26,7 +27,7 @@ from applications.cart.models import Cart
 from katyshop303.settings.base import get_secret
 from .checkout_service import prepare_order
 from .forms import CheckoutForm
-from .models import Order, PaymentAttempt, PaymentEvent
+from .models import Order, PaymentAttempt, PaymentEvent, PaymentOperation
 from .payment_service import (PaymentValidationError, flag_payment_for_review,
                               process_verified_payment, renew_attempt)
 from .paypal import Paypal, parse_capture
@@ -94,6 +95,7 @@ def _attach_checkout(attempt, external_id, url, expires_at=None):
 
 
 def _start_payment(request, attempt):
+    _require_local_test_attempt(attempt)
     if attempt.provider == 'Stripe' and not stripe_calls_enabled():
         raise PaymentValidationError('Stripe calls are disabled in this configuration.')
     if attempt.status != 'Pending' or attempt.order.status != 'Pending':
@@ -137,7 +139,8 @@ def _start_payment(request, attempt):
         external_id, url = Paypal().create_order(
             order, attempt, callback, callback + '?cancel=1')
     else:
-        return_url = request.build_absolute_uri(reverse('user_app:user_orders'))
+        return_url = request.build_absolute_uri(
+            reverse('order_app:payment_result', args=[attempt.pk]))
         cancel_url = request.build_absolute_uri(
             reverse('order_app:retry_payment', args=[attempt.pk])) + '?cancel=1'
         external_id, url, expires_at = Stripe().create_order(
@@ -146,6 +149,11 @@ def _start_payment(request, attempt):
                                 _payment_destination('Stripe', url), expires_at)
     return _attach_checkout(attempt, external_id,
                             _payment_destination(attempt.provider, url))
+
+
+def _require_local_test_attempt(attempt):
+    from katyshop303.local_commercial import require_local_payment_attempt
+    require_local_payment_attempt(attempt)
 
 
 class CheckoutView(LoginRequiredMixin, FormView):
@@ -236,6 +244,9 @@ class CheckoutView(LoginRequiredMixin, FormView):
 @require_http_methods(['GET', 'POST'])
 def RetryPaymentView(request, attempt_id):
     attempt = _attempt_for_user(attempt_id, request.user)
+    if request.method == 'GET' and request.GET.get('cancel') == '1' and attempt.provider == 'Stripe':
+        # A browser cancellation is not evidence that a remote session cannot pay.
+        return _render_payment_result(request, attempt, cancelled_return=True)
     if attempt.order.status not in ('Pending', 'Failed', 'Cancelled',):
         return redirect('user_app:user_orders')
     attempt = attempt.order.payment_attempt
@@ -244,6 +255,9 @@ def RetryPaymentView(request, attempt_id):
     if request.method == 'GET':
         return render(request, 'order/retry-payment.html', {'attempt': attempt})
     try:
+        _require_local_test_attempt(attempt)
+        if attempt.status == 'Pending' and attempt.external_order_id and request.POST.get('restart') == '1':
+            raise PaymentValidationError('Reconcile the pending payment before starting another attempt.')
         attempt = renew_attempt(attempt.pk, restart=request.POST.get('restart') == '1')
         return HttpResponseRedirect(_start_payment(request, attempt))
     except Exception:
@@ -253,10 +267,15 @@ def RetryPaymentView(request, attempt_id):
 
 @login_required(login_url='user_app:user_login')
 @require_http_methods(['GET', 'POST'])
+@never_cache
 def CapturePaypalPayment(request, attempt_id):
     attempt = _attempt_for_user(attempt_id, request.user)
     if attempt.provider != 'Paypal':
         return HttpResponse(status=404)
+    try:
+        _require_local_test_attempt(attempt)
+    except (PaymentValidationError, ValueError):
+        return HttpResponse(status=403)
     token = request.GET.get('token') if request.method == 'GET' else request.POST.get('token')
     if not token or token != attempt.external_order_id:
         return HttpResponse(status=400)
@@ -271,7 +290,7 @@ def CapturePaypalPayment(request, attempt_id):
             return redirect('order_app:retry_payment', attempt_id=attempt.pk)
         if attempt.status != 'Pending' or attempt.order.payment_attempt.pk != attempt.pk:
             return redirect(result_url)
-        return render(request, 'order/paypal-confirm.html', {'attempt': attempt})
+        return render(request, 'order/paypal-confirm.html', _payment_context(attempt))
     if attempt.status == 'Pending' and attempt.order.status == 'Pending' and \
             attempt.order.payment_attempt.pk == attempt.pk:
         acquired = False
@@ -286,14 +305,25 @@ def CapturePaypalPayment(request, attempt_id):
             if acquired:
                 stage = 'refresh_attempt'
                 attempt.refresh_from_db()
-                if attempt.status == 'Pending' and attempt.order.status == 'Pending':
+                if (attempt.status == 'Pending' and attempt.order.status == 'Pending' and
+                        attempt.order.payment_attempt.pk == attempt.pk):
                     try:
                         stage = 'provider_status'
                         provider = Paypal()
                         status, data = provider.resume_order(attempt)
                         if status == 'APPROVED':
-                            stage = 'provider_capture'
-                            data = provider.capture_order(attempt)
+                            # Persist intent before I/O. A lost response must never
+                            # turn a reload or repeated POST into another capture.
+                            if attempt.operations.filter(action='paypal_capture_started').exists():
+                                data = None
+                            else:
+                                stage = 'provider_capture'
+                                PaymentOperation.objects.create(
+                                    order=attempt.order, attempt=attempt,
+                                    actor_id=attempt.order.id_user_id,
+                                    action='paypal_capture_started',
+                                    note='Capture requested once; reconcile uncertain results before retrying.')
+                                data = provider.capture_order(attempt)
                         elif status != 'COMPLETED':
                             data = None
                     except Exception as exc:
@@ -341,22 +371,68 @@ def CapturePaypalPayment(request, attempt_id):
                 except Exception as exc:
                     _log_paypal_return_failure(attempt, 'release_lock', exc)
                     connection.close()
+    if request.headers.get('Accept') == 'application/json':
+        attempt = _attempt_for_user(attempt_id, request.user)
+        return JsonResponse(_payment_payload(attempt))
     return redirect(result_url)
+
+
+def _payment_state(attempt):
+    order = attempt.order
+    if attempt.status == 'Review' or order.status == 'Review':
+        return 'review'
+    if order.status == 'Refunded':
+        return 'refunded'
+    if attempt.status == 'Paid' and order.status in ('On hold', 'Shipped'):
+        return 'confirmed'
+    if order.status in ('Cancelled', 'Failed'):
+        return order.status.lower()
+    if attempt.status in ('Failed', 'Cancelled', 'Expired'):
+        return attempt.status.lower()
+    if (order.status in ('On hold', 'Shipped') or
+            order.payment_attempt.pk != attempt.pk):
+        return 'superseded'
+    return 'pending'
+
+
+def _payment_context(attempt):
+    return {'attempt': attempt, 'state': _payment_state(attempt),
+            'provider_label': 'PayPal' if attempt.provider == 'Paypal' else 'Stripe'}
+
+
+def _payment_payload(attempt):
+    state = _payment_state(attempt)
+    return {'state': state, 'attempt_status': attempt.status, 'order_status': attempt.order.status,
+            'result_url': reverse('order_app:payment_result', args=[attempt.pk])}
+
+
+def _render_payment_result(request, attempt, **context):
+    return render(request, 'order/paypal-result.html', {**_payment_context(attempt), **context})
 
 
 @login_required(login_url='user_app:user_login')
 @require_http_methods(['GET'])
+@never_cache
+def PaymentStatus(request, attempt_id):
+    """Read persisted evidence only: no capture, provider I/O or reconciliation."""
+    return JsonResponse(_payment_payload(_attempt_for_user(attempt_id, request.user)))
+
+
+@login_required(login_url='user_app:user_login')
+@require_http_methods(['GET'])
+@never_cache
+def PaymentResult(request, attempt_id):
+    return _render_payment_result(request, _attempt_for_user(attempt_id, request.user))
+
+
+@login_required(login_url='user_app:user_login')
+@require_http_methods(['GET'])
+@never_cache
 def PaypalPaymentResult(request, attempt_id):
     attempt = _attempt_for_user(attempt_id, request.user)
     if attempt.provider != 'Paypal':
         return HttpResponse(status=404)
-    if attempt.status == 'Review' or attempt.order.status == 'Review':
-        state = 'review'
-    elif attempt.status == 'Paid' and attempt.order.status in ('On hold', 'Shipped', 'Refunded'):
-        state = 'confirmed'
-    else:
-        state = 'pending'
-    return render(request, 'order/paypal-result.html', {'attempt': attempt, 'state': state})
+    return _render_payment_result(request, attempt)
 
 
 @require_POST
@@ -404,6 +480,9 @@ def WebhookStripeView(request):
     try:
         attempt_id = uuid.UUID(str(metadata.get('attempt_id')))
         attempt = PaymentAttempt.objects.select_related('order').get(pk=attempt_id)
+        _require_local_test_attempt(attempt)
+        if settings.SETTINGS_MODULE == 'katyshop303.settings.dev' and session.get('livemode') is not False:
+            return HttpResponse(status=400)
         if (attempt.provider != 'Stripe' or
                 str(attempt.order_id) != str(metadata.get('order_id')) or
                 str(attempt.order_id) != str(session.get('client_reference_id')) or

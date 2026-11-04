@@ -300,7 +300,9 @@ class PaypalReturnTests(TestCase):
     def test_return_auto_submits_once_without_a_manual_button_or_get_capture(self):
         response = self.client.get(self.url + '?token=' + self.attempt.external_order_id)
         self.assertEqual(response.status_code, 200)
-        self.assertContains(response, 'form.requestSubmit()')
+        self.assertContains(response, 'js/payment-wait.js')
+        self.assertContains(response, 'data-status-url=')
+        self.assertNotContains(response, 'form.requestSubmit()')
         self.assertContains(response, 'csrfmiddlewaretoken')
         self.assertNotContains(response, 'Capture approved payment')
         self.provider.resume_order.assert_not_called()
@@ -309,8 +311,8 @@ class PaypalReturnTests(TestCase):
     def test_processing_page_has_order_context_and_safe_fallback_in_both_languages(self):
         details_url = reverse('user_app:order_details', args=[self.order.pk])
         for language, title, fallback in (
-                ('es', 'Procesando tu pago', 'consulta el estado de tu pedido'),
-                ('en', 'Processing your payment', 'check your order status')):
+                ('es', 'Estamos confirmando tu pago', 'consulta el estado de tu pedido'),
+                ('en', 'We are confirming your payment', 'check your order status')):
             with self.subTest(language=language):
                 response = self.client.get(
                     self.url + '?token=' + self.attempt.external_order_id,

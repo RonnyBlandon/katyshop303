@@ -38,7 +38,13 @@ DATABASES = {
 # https://docs.djangoproject.com/en/4.1/howto/static-files/
 
 STATIC_URL = '/static/'
-STATICFILES_DIRS = [BASE_DIR / 'static']
+# Publish project assets; app finders provide the installed Admin/editor versions.
+# The root also contains legacy collected Admin and retired CKEditor resources.
+STATICFILES_DIRS = [
+    ('css', BASE_DIR / 'static/css'),
+    ('img', BASE_DIR / 'static/img'),
+    ('js', BASE_DIR / 'static/js'),
+]
 STATIC_ROOT = BASE_DIR / 'staticfiles/'
 
 MEDIA_URL = '/media/'

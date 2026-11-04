@@ -5,7 +5,7 @@
   </div>
   <div class="ks-paypal-summary__row">
     <dt>{% if current_language|slice:':2' == 'es' %}Método de pago{% else %}Payment method{% endif %}</dt>
-    <dd>PayPal</dd>
+    <dd>{{ provider_label }}</dd>
   </div>
   <div class="ks-paypal-summary__row ks-paypal-summary__row--total">
     <dt>

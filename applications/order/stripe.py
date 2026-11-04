@@ -27,6 +27,21 @@ def stripe_environment():
 
 def stripe_calls_enabled():
     module = settings.SETTINGS_MODULE
+    if module == 'katyshop303.settings.dev':
+        from katyshop303.local_commercial import require_local_commercial_database
+        from katyshop303.settings.secret_source import dev_commercial_flags
+
+        if (getattr(settings, 'LOCAL_STRIPE_TEST_ENABLED', False) is not True or
+                getattr(settings, 'HISTORICAL_DATA', False) or
+                getattr(settings, 'STRIPE_ENVIRONMENT', '') != 'test'):
+            return False
+        try:
+            if not dev_commercial_flags()[2]:
+                return False
+            require_local_commercial_database()
+        except Exception:
+            return False
+        return True
     if module == 'katyshop303.settings.postgres_sandbox':
         return os.environ.get('KATYSHOP303_SANDBOX_PROVIDER_CALLS') == '1'
     if module == 'katyshop303.settings.postgres_stripe_test':
@@ -102,6 +117,11 @@ class Stripe:
         self.client = stripe.StripeClient(key, **options)
 
     def create_order(self, order, attempt, return_url, cancel_url=None):
+        if settings.SETTINGS_MODULE == 'katyshop303.settings.dev':
+            from katyshop303.local_commercial import require_local_payment_attempt
+            require_local_payment_attempt(attempt)
+            if not stripe_calls_enabled() or self.environment != 'test':
+                raise ValueError('Local Stripe Test is disabled.')
         if (attempt.provider != 'Stripe' or order.payment_method != 'Stripe' or
                 attempt.order_id != order.pk or attempt.currency != 'USD' or
                 any(not value.is_finite() or value * 100 != int(value * 100)
@@ -127,7 +147,8 @@ class Stripe:
                   f'coupon_key=katyshop303-coupon-{attempt.pk}; {detail}'))
 
     def _create_order(self, order, attempt, return_url, cancel_url):
-        order_items = list(order.order_items.all())
+        # Stripe compares all retry parameters, including the order of line items.
+        order_items = list(order.order_items.order_by('pk'))
         if (not 0 < len(order_items) <= 100 or any(
                 item.amount <= 0 or item.unit_price < 0 or
                 item.unit_price * 100 != int(item.unit_price * 100) or
@@ -177,6 +198,13 @@ class Stripe:
             raise ValueError('Stripe session has no valid identity.')
         if _value(session, 'livemode') is not (self.environment == 'live'):
             raise ValueError('Stripe session environment does not match.')
+        metadata = _value(session, 'metadata')
+        if (_value(session, 'object') != 'checkout.session' or
+                _value(session, 'mode') != 'payment' or
+                _value(session, 'client_reference_id') != str(order.pk) or
+                _value(metadata, 'order_id') != str(order.pk) or
+                _value(metadata, 'attempt_id') != str(attempt.pk)):
+            raise ValueError('Stripe session association does not match the order and attempt.')
         url = _value(session, 'url')
         amount_total = _value(session, 'amount_total')
         currency = _value(session, 'currency')

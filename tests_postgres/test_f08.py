@@ -1,11 +1,57 @@
 """F-08 storefront rendering and safe cart actions on disposable PostgreSQL."""
+from html.parser import HTMLParser
+
 from django.test import Client, TestCase
 from django.urls import reverse
 
 from applications.product.models import Category, Product
 
 
+class CardControlsParser(HTMLParser):
+    def __init__(self):
+        super().__init__()
+        self.stack = []
+        self.controls = []
+
+    def handle_starttag(self, tag, attrs):
+        attrs = dict(attrs)
+        if tag in {'a', 'form', 'button'} and any(
+                name == 'article' and 'ks-product-card' in values.get('class', '').split()
+                for name, values in self.stack):
+            self.controls.append((tag, attrs, [name for name, _ in self.stack]))
+        if tag not in {'input', 'img', 'meta', 'link', 'br', 'hr', 'source', 'wbr'}:
+            self.stack.append((tag, attrs))
+
+    def handle_endtag(self, tag):
+        for index in range(len(self.stack) - 1, -1, -1):
+            if self.stack[index][0] == tag:
+                del self.stack[index:]
+                break
+
+
 class StorefrontTests(TestCase):
+    def assert_approved_product_card(self, response):
+        details = reverse('product_app:product', args=[self.product.slug])
+        # Assert native link semantics and the Bootstrap class covering the card.
+        self.assertContains(response,
+            f'<a class="stretched-link" href="{details}">{self.product.name}</a>', html=True)
+        self.assertNotContains(response, 'View product')
+        self.assertNotContains(response, 'Ver producto')
+        parser = CardControlsParser()
+        parser.feed(response.content.decode())
+        links = [attrs for tag, attrs, _ in parser.controls if tag == 'a']
+        self.assertEqual(links, [{'class': 'stretched-link', 'href': details}])
+        forms = [attrs for tag, attrs, _ in parser.controls if tag == 'form']
+        self.assertEqual(forms, [{'method': 'post', 'action': reverse(
+            'cart_app:add_cart_store', args=[self.product.pk])}])
+        buttons = [(attrs, ancestors) for tag, attrs, ancestors in parser.controls if tag == 'button']
+        self.assertEqual(len(buttons), 1)
+        attrs, ancestors = buttons[0]
+        self.assertEqual(attrs['type'], 'submit')
+        self.assertIn('btn-add-cart', attrs['class'].split())
+        self.assertIn('form', ancestors)
+        self.assertNotIn('a', ancestors)
+
     def setUp(self):
         self.category = Category.objects.create(name='Synthetic category')
         self.product = Product.objects.create(
@@ -62,7 +108,7 @@ class StorefrontTests(TestCase):
                                            args=[self.category.slug]))
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, self.product.name)
-        self.assertContains(response, 'View product')
+        self.assert_approved_product_card(response)
         self.assertContains(response, reverse('product_app:store'))
 
     def test_card_controls_only_offer_available_products(self):
@@ -111,6 +157,6 @@ class StorefrontTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, '<html lang="es">')
         self.assertContains(response, 'Explora la tienda')
-        self.assertContains(response, 'Ver producto')
+        self.assert_approved_product_card(response)
         self.assertContains(response, 'Categorías')
         self.assertContains(response, 'Carrito actualizado.')

@@ -36,6 +36,9 @@ class StripeTestModeTests(TestCase):
         self.sdk = Mock()
         self.response = {
             'id': 'cs_test_f14', 'url': 'https://checkout.stripe.com/c/pay/cs_test_f14',
+            'object': 'checkout.session', 'mode': 'payment',
+            'client_reference_id': str(self.order.pk),
+            'metadata': {'order_id': str(self.order.pk), 'attempt_id': str(self.attempt.pk)},
             'amount_total': 900, 'currency': 'usd', 'livemode': False,
             'expires_at': int(time.time()) + 3600,
         }

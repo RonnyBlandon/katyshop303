@@ -57,18 +57,12 @@ class ProductAdmin(admin.ModelAdmin):
         if change and 'description' not in form.changed_data:
             # Do not rewrite legacy HTML when an admin edits another field.
             obj.description = Product.objects.only('description').get(pk=obj.pk).description
-        if change:  # Check if an existing object is being edited
-            if form.has_changed():
-                if 'price' in form.changed_data:
-                    # The carts of all users who have this product are updated with the new price.
-                    cart_list = Cart.objects.filter(cart_items__product=obj.id)
-                    for cart in cart_list:
-                        cart_item = cart.cart_items.filter(product=obj.id).first()
-                        cart_item.subtotal = form.cleaned_data["price"] * cart_item.amount
-                        cart_item.save()
-                        calculate_cart(cart)
-
         super().save_model(request, obj, form, change)
+        if change and 'price' in form.changed_data:
+            # Repricing reads Product from the database; persist the new price first.
+            # Django's admin change view wraps the product and cart writes in atomic().
+            for cart in Cart.objects.filter(cart_items__product=obj.pk).distinct():
+                calculate_cart(cart)
 
 
 admin.site.register(Category, CategoryAdmin)

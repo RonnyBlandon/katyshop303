@@ -10,8 +10,8 @@
   <form method="post">{% csrf_token %}
     <button type="submit" class="btn btn-primary">{% trans 'Continue to payment' %}</button>
     {% if attempt.status == 'Pending' and attempt.external_order_id %}
-    <button type="submit" name="restart" value="1" class="btn btn-outline-secondary">{% trans 'Start a new payment attempt' %}</button>
     <p>{% trans 'An earlier payment may still complete. Contact support if you see more than one charge.' %}</p>
+    <a href="{% url 'order_app:payment_result' attempt.pk %}">{% trans 'View orders' %}</a>
     {% endif %}
   </form>
   <a href="{% url 'user_app:user_orders' %}">{% trans 'View orders' %}</a>

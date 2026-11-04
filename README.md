@@ -1,320 +1,395 @@
 # KatyShop303
 
-KatyShop303 es una tienda de comercio electrónico existente para una clienta real. Permite publicar productos, recibir pedidos y administrar compras, inventario y puntos. **F-04** validó localmente Python 3.14.9, Django 6.1.2 y PostgreSQL 18.6 en un clúster exclusivo con datos sintéticos. Conserva las correcciones F-02 de recuperación de contraseñas y autorización de pedidos. El despliegue y los datos reales siguen pendientes de validación.
+Tienda de comercio electrónico existente, recuperada y modernizada como proyecto profesional de portafolio. Permite explorar productos, gestionar cuentas y direcciones, comprar con descuentos por puntos y administrar pedidos e inventario. Conserva la arquitectura Django MVT y la organización de la tienda original.
 
-## Funcionalidad comprobada en el código
+**Estado al cierre F-16, 26 de octubre de 2026:** modernización general concluida para portafolio, con regresión local en PostgreSQL 18.6. La instalación productiva y las integraciones externas requieren validación y autorización independientes; este repositorio no acredita un despliegue realizado.
 
-- Cuenta de usuario propia, verificación por correo, perfil, direcciones y recuperación de contraseña.
-- Catálogo, categorías, búsqueda por trigramas de PostgreSQL, imágenes y descripción HTML.
-- Carrito en base de datos para usuarios y cookie para visitantes; descuentos por puntos.
-- Checkout con creación de pedidos y conexiones con Stripe Checkout y PayPal; seguimiento de envío y correo.
-- Panel administrativo Django, textos en inglés y catálogo de traducciones al español.
+**Preparación de despliegue, 2 de noviembre de 2026:** código preparado para un ensayo de despliegue autorizado; **el corte a producción todavía está condicionado** a verificar IIS/proceso Python/TLS, respaldo reciente y restauración final, integridad, reversión y activación de proveedores. La auditoría local corrigió la publicación de estáticos heredados del Admin. El procedimiento vigente y los bloqueantes están al final de este README y en `docs/MODERNIZACION.md`, sección «Auditoría final de preparación para despliegue». No se accedió al VPS ni se desplegó.
 
-La existencia de código no acredita el funcionamiento de los proveedores ni del despliegue. Las integraciones de pago requieren verificación autorizada antes de producción.
+**Configuración productiva prevista: PayPal y Stripe Live disponibles simultáneamente.** Stripe Live ya está admitido por el código y usa los nombres privados existentes mediante alias; no requiere claves Stripe Test. La falta de Dashboard/Test no retira Stripe del plan productivo. Las variables y comprobaciones pendientes figuran en «Stripe Live definitivo en producción» al final de este documento; su activación efectiva se hará durante el despliegue autorizado.
 
-## Arquitectura y tecnología heredada
+## Funcionalidades
 
-`manage.py` y `katyshop303/` contienen la entrada, rutas y settings. `applications/` agrupa `user`, `home`, `product`, `cart`, `points` y `order`; `templates/` contiene la presentación Django; `static/` contiene Bootstrap, CSS y JavaScript; `locale/` contiene traducciones; `media/` contiene archivos de producto. `requirements.txt` fija las dependencias directas verificadas en F-03: Django, django-prose-editor con nh3, django-model-utils, django-recaptcha, Pillow, psycopg 3, Requests y Stripe. Las dependencias transitivas las resuelve pip. Producción usa PostgreSQL; no se verificó qué versiones ejecuta realmente el VPS.
+- Registro, activación por enlace firmado, login, recuperación de contraseña, perfil y direcciones.
+- Catálogo por categorías, búsqueda PostgreSQL por trigramas, imágenes y descripciones HTML saneadas.
+- Carrito de visitante en cookie, combinación con el carrito autenticado e importes recalculados en el servidor.
+- Checkout con snapshot de artículos, dirección, precios, descuento y puntos; identidad para evitar pedidos duplicados.
+- Stripe Checkout alojado y PayPal Orders v2, con entornos seleccionados explícitamente, intentos y eventos persistentes.
+- Confirmación transaccional de pago, inventario y movimientos de puntos; reintentos y pagos adicionales sujetos a revisión.
+- Historial y detalle de pedidos exclusivos del comprador, seguimiento y notificaciones por correo.
+- Administración Django de catálogo, inventario, pedidos y conciliación; interfaz responsive en inglés y español.
 
-## Desarrollo y pruebas aisladas
+## Tecnología y organización
 
-El entorno autorizado está fuera del repositorio, en `../../entornos/katyshop303` respecto a esta carpeta. Debe contener Python 3.14.9; el antiguo `.venv` local se retiró. `manage.py` exige seleccionar `katyshop303.settings.test` o `katyshop303.settings.dev` de forma explícita. `test` utiliza SQLite en memoria, secretos sintéticos y correo en memoria mediante `MAILERS`; `dev` utiliza `.local/dev.sqlite3` y el mismo correo aislado. Ninguno lee `secret.json` ni contiene claves de pago.
+Python **3.14.9**, Django **6.1.2**, PostgreSQL **18.6**, Django Templates, Bootstrap **5.3.8** y JavaScript sin framework adicional. `requirements.txt` fija las dependencias directas: django-prose-editor con nh3, django-model-utils, django-recaptcha, Pillow, psycopg 3, Requests y Stripe. F-16 comprobó las versiones instaladas y `pip check`, sin actualizar paquetes. Las pruebas locales de compatibilidad no equivalen a una declaración de soporte oficial de cada tercero.
 
-Desde Git Bash, en la raíz del repositorio:
+| Carpeta | Responsabilidad |
+| --- | --- |
+| `katyshop303/` | Rutas, entrada WSGI/ASGI y configuración por entorno |
+| `applications/user/` | Cuenta, autenticación, recuperación, direcciones y presentación de compras |
+| `applications/product/` | Catálogo, búsqueda, imágenes, editor y saneamiento HTML |
+| `applications/cart/` | Carritos, cantidades y cálculo de importes |
+| `applications/points/` | Configuración, saldo, descuentos e historial |
+| `applications/order/` | Checkout, pedidos, proveedores, confirmación transaccional y conciliación |
+| `applications/home/` | Inicio, contacto e información pública |
+| `templates/`, `static/`, `locale/` | Presentación, recursos locales y traducciones |
+| `tests_postgres/`, `tests_isolation/` | Integración PostgreSQL y protección de configuración |
+
+Las vistas coordinan formularios y servicios ORM. `checkout_service.py` prepara pedidos; `payment_service.py` confirma resultados verificados sin contactar proveedores. El retorno del navegador no acredita por sí solo un pago. No hay microservicios, colas ni infraestructura de CI/CD añadida.
+
+## Desarrollo local
+
+Leer el `AGENTS.md` del directorio padre. KatyShop303 utiliza exclusivamente su entorno externo `../../entornos/katyshop303`, con Python 3.14.9 y Django 6.1.2. Verificar ejecutable, versión y `sys.prefix` antes de pruebas o instalaciones. No crear `.venv` dentro del repositorio, cambiar versiones para resolver fallos ni compartir el entorno con otro proyecto. La preparación de un entorno nuevo o cambios de dependencias requieren su tarea autorizada.
+
+`manage.py` exige un `DJANGO_SETTINGS_MODULE` explícito y coherente con `--settings`. **Todas las suites con base de datos usan `postgres_test` en el servidor existente 127.0.0.1:5432, con una base nueva y vacía; no usar SQLite ni las copias comerciales para regresiones destructivas.** El cargador consume internamente solo las credenciales PostgreSQL locales existentes; las claves de proveedores y correo de la suite siguen siendo sintéticas/locmem. `dev` selecciona `katyshop303_local` y correo en memoria. Gmail, PayPal Sandbox y Stripe Test requieren activaciones independientes descritas abajo. La selección de la restauración histórica conserva su aislamiento. Las credenciales de pagos Live no se cargan.
+
+`secret.json` conserva la convención privada original y permanece fuera de Git. No copiar secretos a documentación, pruebas ni paquetes. `prod` se conserva separado. `postgres_sandbox` y `postgres_stripe_test` están retirados: fallan antes de abrir una conexión y ya no dependen del clúster antiguo; usar `dev` para compras manuales PayPal Sandbox y `postgres_test` para regresiones con mocks. No se inicia ni crea ningún servidor adicional.
+
+### Compra manual local con PayPal Sandbox y Gmail
+
+Preparación del **31 de octubre de 2026**, autorizada exclusivamente sobre `katyshop303_local`. PayPal y SMTP están **desactivados por defecto**. `KATYSHOP303_DEV_PAYPAL_SANDBOX=1` carga solo `PAYPAL_SANDBOX_CLIENT_ID`, `PAYPAL_SANDBOX_CLIENT_SECRET` y `PAYPAL_SANDBOX_MERCHANT_ID` del JSON privado; reutiliza Orders v2. `KATYSHOP303_DEV_SMTP_TEST=1` activa Gmail mediante el backend protegido. Los flags solo admiten `0`/`1`. No editar credenciales ni usar cuentas PayPal reales.
+
+Desde **Git Bash**, abrir una consola dedicada:
 
 ```bash
-export KATYSHOP303_PYTHON="../../entornos/katyshop303/Scripts/python.exe"
-"$KATYSHOP303_PYTHON" --version
-"$KATYSHOP303_PYTHON" -m pip install -r requirements.txt
-"$KATYSHOP303_PYTHON" -m pip check
-export DJANGO_SETTINGS_MODULE=katyshop303.settings.test
-"$KATYSHOP303_PYTHON" -B manage.py check --settings=katyshop303.settings.test
-"$KATYSHOP303_PYTHON" -B manage.py test applications.user.tests applications.order.tests applications.home.tests applications.product.tests --settings=katyshop303.settings.test -v 1
-"$KATYSHOP303_PYTHON" -B -m unittest discover -s tests_isolation -v
+cd '/c/Users/Ronny/Desktop/Django projects/katyshop303'
+KATYSHOP303_PYTHON='/c/Users/Ronny/Desktop/entornos/katyshop303/Scripts/python.exe'
+"$KATYSHOP303_PYTHON" -B -c 'import sys,django; print(sys.executable); print(sys.version); print(sys.prefix); print(django.get_version())'
+export DJANGO_SETTINGS_MODULE=katyshop303.settings.dev
+export KATYSHOP303_DEV_DATABASE=katyshop303_local
+export KATYSHOP303_DEV_PAYPAL_SANDBOX=1
+export KATYSHOP303_DEV_SMTP_TEST=1
+"$KATYSHOP303_PYTHON" -B manage.py check
+"$KATYSHOP303_PYTHON" -B manage.py check_local_commercial
+# Diagnóstico opcional explícito: OAuth Sandbox y UN correo sintético real.
+# Ya se verificaron ambos; repetir este comando envía otro mensaje.
+# "$KATYSHOP303_PYTHON" -B manage.py check_local_commercial --paypal-auth --send-email
+"$KATYSHOP303_PYTHON" -B manage.py runserver 127.0.0.1:8001
 ```
 
-Si el entorno se ubica en otra carpeta, ajustar `KATYSHOP303_PYTHON` a su intérprete. Crear `.local/` antes de usar settings `dev`. Esas pruebas históricas usan una base SQLite temporal y no certifican PostgreSQL. Las de servicios externos emplean mocks y bloquean conexiones de red. No ejecutar formularios con reCAPTCHA, pagos o correo real fuera de pruebas aisladas.
+Abrir `http://localhost:8001/`; se usa 8001 porque ya había un servidor en 8000. No se modificó ni detuvo aquel proceso. Un servidor anterior no hereda los flags de esta consola; reiniciar el proceso correspondiente para cambiar configuración. El dominio `localhost` debe estar autorizado en las claves reCAPTCHA v3 TEST existentes. Se conservan acción, umbral 0.5, hostname y token obligatorio, sin bypass. Si hay variables Live o endpoint PayPal personalizado heredados, la activación falla: retirarlas de esta consola dedicada antes de continuar.
 
-### PostgreSQL 18.6 local de F-04
+Cada conexión comercial y cada operación del proveedor comprueba la base efectiva y la identidad real del servidor: PostgreSQL **18.6**, `katyshop303_local`, `127.0.0.1:5432`. Se rechazan la restauración, otros hosts/puertos/versiones y bases de pruebas. PayPal exige el endpoint fijo `https://api-m.sandbox.paypal.com`; se bloquean redirecciones de la API. Stripe queda apagado salvo el opt-in Test de la sección siguiente y credenciales válidas. El checkout local solo admite al usuario cuyo email almacenado coincide exactamente con **buyer@example.invalid**, los proveedores de prueba habilitados y pedidos nuevos con identidad de checkout. No se modifican pedidos ni emails históricos para habilitarlo.
 
-El clúster exclusivo está en `C:/Users/Ronny/Desktop/entornos/katyshop303_pg18_data`, escucha solo en `127.0.0.1:55432` y no es un servicio Windows. La base desechable de migraciones es `katyshop303_f04`; Django crea y elimina `test_katyshop303_f04` para la suite. Las credenciales están fuera del repositorio, en el directorio hermano `katyshop303_pg18_auth`, con acceso restringido al usuario local. No reutilizar el servicio `postgresql-x64-18`, otras bases ni sus directorios de datos. Si la base de pruebas ya existe, el ejecutor falla antes de sobrescribirla.
+El backend central `katyshop303.local_mail.EmailBackend` valida **todo el lote antes de abrir SMTP**, incluidos To/CC/BCC y cabeceras alternativas, sin redirigir direcciones. Los mensajes del comprador solo admiten **buyer@example.invalid**. Los avisos administrativos de pedidos solo admiten **katyshop303@gmail.com**, siempre que sea el administrador original configurado y que la base verifique un pedido con `checkout_key` del comprador autorizado. Se conserva la procedencia interna de la plantilla y se impide mezclar destinatarios de ambos roles. Se rechazan otros usuarios, pedidos históricos sin identidad de checkout y avisos genéricos sin procedencia (stock, cuentas, contacto plano). No se cambian emails almacenados ni el funcionamiento productivo de notificaciones.
 
-Desde Git Bash, en la raíz del repositorio, con el clúster de F-04 ya inicializado:
+La primera compra manual ya fue completada satisfactoriamente **según confirmó el propietario**, y recibió el correo del comprador. La consulta de solo lectura encontró el pedido **14299** en `On hold`, con `PaymentNotification=Failed`, `attempts=1` y `last_error=SMTPException`; el administrador configurado coincide con el autorizado. El bloqueo local anterior explica la ausencia del aviso administrativo. **No se modificó esa notificación, no se reenvió el par y no se repitió el pago.** El registro conserva su fallo parcial; una respuesta duplicada no lo convierte en pendiente ni reenvía. Antes de cualquier recuperación futura comprobar qué mensajes llegaron; no utilizar el reenvío conjunto para un mensaje ya recibido.
+
+En la solicitud del 2 de noviembre de 2026 el propietario confirmó que **PayPal Sandbox ya fue validado manualmente**, incluidos Paid, On hold, inventario, puntos y ambos correos. El procedimiento siguiente se conserva como referencia; esta tarea no repite esa compra ni reenvía el pedido 14299:
+
+1. Iniciar sesión en la tienda con la cuenta autorizada. La comprobación de lectura confirmó una cuenta activa. Usar la contraseña existente o recuperación normal; no cambiar credenciales históricas mediante scripts.
+2. Anotar el carrito/saldo actuales de esa cuenta. Añadir un producto original desde el catálogo y modificar cantidad, por ejemplo 1 → 2 → 1. Para comprobar decremento físico elegir un producto con `amount_stock` entero suficiente. `NULL` conserva la regla existente: disponibilidad limitada a 10 por compra, sin decremento de una cantidad desconocida; no modificar el catálogo para forzar el caso.
+3. Comprobar subtotal = suma de precio × cantidad, descuento y total. Sin canje, descuento cero. Con puntos disponibles y configuración válida, descuento = puntos utilizables / tasa de canje, redondeado hacia abajo a centavos y limitado para conservar total mínimo de USD 5; el canje efectivo se redondea hacia arriba. Los puntos a ganar se fijan en el snapshot del pedido según la tasa vigente. No inventar saldo ni modificar el historial.
+4. Introducir una dirección **ficticia** en checkout (por ejemplo nombre Prueba Sandbox, ciudad San Juan, calle Calle Ficticia 123, código 00901 y un país/estado válidos del formulario). Revisar que no queden datos personales precargados en el envío. Aceptar términos y elegir PayPal.
+5. Continuar a `www.sandbox.paypal.com`, entrar con una cuenta **Personal Sandbox** distinta de la Business vendedora y aprobar. Su email ficticio puede ser distinto del Gmail de la tienda: no cambiar el usuario ni el destinatario de KatyShop303. Obtener/consultar esa cuenta en el [panel de cuentas Sandbox](https://developer.paypal.com/sandbox-testing/accounts).
+6. Al volver a la tienda, esperar la confirmación automática: JavaScript consulta el estado y realiza el POST protegido por CSRF sin abandonar la pantalla. El GET de retorno por sí solo no acredita pago. Comprobar resultado confirmado, un pedido nuevo `On hold`, intento `Paid`, ID de captura, totales y dirección del snapshot.
+7. Verificar descuento de stock finito por la cantidad comprada, movimientos de canje/acreditación una sola vez y retiro de los artículos comprados del carrito. El saldo aumenta al confirmar pago según el comportamiento existente; no se espera al envío.
+8. Comprobar **ambos buzones**: confirmación en `buyer@example.invalid` y aviso «New order» en `katyshop303@gmail.com`, incluidos spam. Verificar que ambos asuntos corresponden al **mismo pedido nuevo** y registrar su recepción por separado. `Sent` solo acredita aceptación del backend. Recargar el resultado no debe enviar otro par. Ante `Failed` o entrega parcial, revisar antes de solicitar reenvío en Admin.
+9. Recargar resultado y consultar el mismo pedido/intento. Si se repite la confirmación, debe conservar la captura y los efectos locales. No crear intencionadamente otro intento para probar el reenvío del mismo. Comprobar que no aparecen pedidos, movimientos de puntos ni descuentos de inventario adicionales. Los reintentos concurrentes, respuesta perdida y duplicados se cubren además con mocks en PostgreSQL; repetir la prueba manual no certifica todas esas condiciones.
+10. En otro checkout de prueba, cancelar en PayPal antes de aprobar/capturar. Debe volver al flujo de reintento, sin pedido pagado, captura, acreditación ni decremento y con el carrito conservado. `Pending` local tras cancelar la aprobación es el comportamiento esperado; no equivale a captura ni a anulación remota certificada. No editar pedidos históricos.
+
+PayPal usa `intent=CAPTURE`: la aprobación del comprador se captura en el retorno confirmado; no es una integración adicional de autorización diferida. `PayPal-Request-Id` estable permite reintentos; ante resultado incierto no abrir otro pago sin conciliar. Sus [notificaciones Sandbox](https://developer.paypal.com/sandbox-testing/calls/) se consultan en el panel Sandbox, separadas de los correos SMTP que genera la tienda. No se esperan esos avisos simulados de PayPal en Gmail.
+
+**Registro histórico de la preparación anterior, conservado sin reinterpretar sus resultados:** identidad DB y esquema sin migraciones pendientes; 12 productos disponibles; OAuth PayPal Sandbox aceptado, **sin creación/captura de orden en aquella tarea**; un correo sintético aceptado por Gmail con código `f58b5ddbb035` y recepción en **Recibidos confirmada por el propietario**. La compra manual posterior fue confirmada por el propietario como se indica arriba. En esta corrección no se hizo otro pago ni se enviaron correos reales; la recepción del aviso administrativo corregido sigue pendiente de la nueva compra manual.
+
+**Registro histórico de la regresión anterior; sustituido como estado vigente por la nueva validación documentada al final:**
+
+| Bloque | Descubiertas | Ejecutadas | Aprobadas | Fallidas | Errores | Omitidas |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Suite Django PostgreSQL 18.6 aislado | 342 | 342 | 340 | 2 | 0 | 0 |
+| Seis nuevas comerciales, incluidas en la anterior | 6 | 6 | 6 | 0 | 0 | 0 |
+| Aislamiento sin DB | 48 | 48 | 48 | 0 | 0 | 0 |
+| Seguridad del ejecutor PostgreSQL | 4 | 4 | 4 | 0 | 0 | 0 |
+
+Total sin sumar el subconjunto: **394 descubiertas/ejecutadas, 392 aprobadas, 2 fallidas, 0 errores, 0 omitidas**. No se utilizó SQLite. Los dos fallos son `test_f08.StorefrontTests.test_category_keeps_product_card_and_navigation` y `test_spanish_catalog_and_language_attribute`: aún esperan «View product»/«Ver producto», retirados en la fase anterior. Se conservan las tarjetas aceptadas y las pruebas anteriores sin alterarlas para aprobar. La suite global **no está verde**. Se documentan los intentos iniciales y correcciones en MODERNIZACION.md. `check`, `makemigrations --check --dry-run`, AST de 138 Python, 17 inicializadores vacíos y `git diff --check HEAD`: correctos. Las suites usaron bases nuevas del clúster aislado existente en 55432, con secretos reales y red externa bloqueados; nunca las copias históricas. El clúster iniciado para estas comprobaciones se detiene al cerrar la tarea.
+
+Para desactivar: detener este servidor con Ctrl+C y ejecutar en la misma consola:
 
 ```bash
-export KATYSHOP303_PYTHON="../../entornos/katyshop303/Scripts/python.exe"
-export KATYSHOP303_PG_BIN="/c/Program Files/PostgreSQL/18/bin"
-export KATYSHOP303_PG_DATA_DIR="C:/Users/Ronny/Desktop/entornos/katyshop303_pg18_data"
-export KATYSHOP303_PG_PASSWORD_FILE="C:/Users/Ronny/Desktop/entornos/katyshop303_pg18_auth/password.txt"
-export KATYSHOP303_PG_HOST=127.0.0.1
-export KATYSHOP303_PG_PORT=55432
-export KATYSHOP303_PG_DATABASE=katyshop303_f04
-export KATYSHOP303_PG_TEST_DATABASE=test_katyshop303_f04
-export KATYSHOP303_PG_USER=katyshop303_owner
-export DJANGO_SETTINGS_MODULE=katyshop303.settings.postgres_test
+unset KATYSHOP303_DEV_PAYPAL_SANDBOX KATYSHOP303_DEV_SMTP_TEST
+unset KATYSHOP303_DEV_STRIPE_TEST KATYSHOP303_DEV_STRIPE_WEBHOOK_SECRET
+unset KATYSHOP303_DEV_DATABASE
+"$KATYSHOP303_PYTHON" -B manage.py runserver 127.0.0.1:8001
+```
 
-"$KATYSHOP303_PG_BIN/pg_ctl.exe" -D "$KATYSHOP303_PG_DATA_DIR" -l "C:/Users/Ronny/Desktop/entornos/katyshop303_pg18_auth/server.log" -w start
+Se vuelve a `dev` con `katyshop303_local`, correo en memoria y pagos deshabilitados. No seleccionar la base `katyshop303_migracion` para comprar. `manage.py test` con `dev` rechaza ambas copias; el procedimiento vigente siguiente usa una base temporal nueva del servidor existente en **5432** y proveedores simulados.
+
+### Ensayo local con datos históricos
+
+`KATYSHOP303_DEV_DATABASE` solo admite `katyshop303_local` o `katyshop303_migracion`; si no está definida se usa siempre la primera, incluso si el nombre guardado en el JSON privado era la restauración. No hace falta editar credenciales. Ejecutar desde la raíz del repositorio, en una consola local dedicada:
+
+```powershell
+$env:DJANGO_SETTINGS_MODULE = 'katyshop303.settings.dev'
+$env:KATYSHOP303_DEV_DATABASE = 'katyshop303_migracion'
+& 'C:\Users\Ronny\Desktop\entornos\katyshop303\Scripts\python.exe' -B manage.py migrate --plan
+& 'C:\Users\Ronny\Desktop\entornos\katyshop303\Scripts\python.exe' -B manage.py runserver 127.0.0.1:8000
+```
+
+Abrir `http://127.0.0.1:8000/`. Esta opción exige PostgreSQL **18.6**, base `katyshop303_migracion`, dirección `127.0.0.1` y puerto `5432`; cada conexión Django comprueba esa identidad. Reutiliza internamente solo las credenciales locales de PostgreSQL. El correo queda en memoria, Stripe y PayPal están deshabilitados, reCAPTCHA rechaza envíos sin contactar a Google y la política CSP bloquea cargas externas automáticas del navegador. Los formularios que requieren reCAPTCHA quedan indisponibles; no se añade una vía alternativa de autenticación. No publicar este servidor ni abrir enlaces comerciales externos. Las ediciones manuales en el sitio o Admin sí pueden modificar esta copia histórica.
+
+Tras detener el servidor con Ctrl+C, volver a la selección predeterminada con `Remove-Item Env:KATYSHOP303_DEV_DATABASE`. Reiniciar Django para cambiar de base. No ejecutar suites automatizadas contra datos históricos; `manage.py test` rechaza esa combinación y las pruebas con base siguen requiriendo `postgres_test` y su base desechable exclusiva.
+
+Ensayo realizado el **30 de octubre de 2026**: respaldo custom PostgreSQL 15.3 leído íntegramente con `pg_restore` 18.6 y cotejado con las 27 tablas restauradas. Se aplicaron `cart.0003`, `product.0003` y `order.0005`–`0008`: 35 migraciones registradas, ninguna pendiente, 31 tablas. Se conservaron todos los valores de las columnas comerciales históricas: 12 productos, 7 categorías, 52 usuarios, 81 pedidos, 92 líneas, 2 direcciones de cuenta, 81 direcciones de pedido, 35 saldos y 18 movimientos de puntos. Inventario sumado: 5; puntos: 2164. Las cuatro tablas nuevas de pagos están vacías. No se reconstruyeron referencias de productos ni importes/puntos nuevos en pedidos antiguos.
+
+La auditoría posterior comprobó 36 claves foráneas sin huérfanos, seis CHECK sin infracciones y cero índices inválidos/restricciones sin validar. Permanecen anomalías anteriores: 11 productos con stock nulo, una línea con importe incoherente, un pedido con diferencia entre total y subtotal menos descuento, y un pedido con diferencia entre subtotal y suma de líneas; estos últimos conteos pueden corresponder al mismo pedido. No se corrigieron ni recalcularon datos. Esta migración de esquema no certifica que todos los registros históricos sean aptos para nuevos flujos comerciales ni verifica los archivos multimedia.
+
+Pruebas finales de esta tarea: **48 descubiertas, ejecutadas y aprobadas; 0 fallidas, 0 omitidas** (35 de aislamiento sin DB y 13 de reCAPTCHA con `settings.test`, sin crear/abrir SQLite). La migración y las consultas de conservación se verificaron en PostgreSQL 18.6 sobre la restauración expresamente autorizada. La regresión automatizada PostgreSQL no se ejecutó: no había listener en `127.0.0.1:55432`; no se inició ningún clúster/servicio ni se usó la restauración para sustituir su base de pruebas.
+
+### reCAPTCHA v3 por entorno
+
+| Configuración | Clave pública en `secret.json` | Clave privada en `secret.json` |
+| --- | --- | --- |
+| `katyshop303.settings.dev` | `RECAPTCHA_TEST_PUBLIC_KEY` | `RECAPTCHA_TEST_PRIVATE_KEY` |
+| `katyshop303.settings.prod` | `RECAPTCHA_PUBLIC_KEY` | `RECAPTCHA_PRIVATE_KEY` |
+
+En el desarrollo predeterminado, el cargador de `dev` asigna el par TEST a los nombres internos `RECAPTCHA_PUBLIC_KEY` / `RECAPTCHA_PRIVATE_KEY` usados por django-recaptcha. Ambas claves TEST son obligatorias y no vacías; no hay alternativa con claves productivas. La selección histórica usa valores sintéticos y bloquea la verificación externa. El prefijo TEST identifica las credenciales propias de desarrollo, no las claves públicas de prueba v2 de Google. `postgres_test` usa valores sintéticos; `settings.test` y los antiguos módulos operativos del clúster separado están retirados y fallan sin abrir conexiones.
+
+En la consola privada de Google, comprobar que el par de desarrollo pertenece a la misma credencial **v3**, con `localhost` autorizado; usar ese hostname en el navegador y reiniciar el proceso Django tras cambiar claves. Esta propiedad externa no puede deducirse del formato de las claves y no se verificó accediendo a la cuenta. Google recomienda [claves distintas para desarrollo y producción](https://developers.google.com/recaptcha/docs/faq). El widget genera un token al enviar el formulario; según [Google v3](https://developers.google.com/recaptcha/docs/v3), los tokens caducan a los dos minutos y las puntuaciones pueden diferir en entornos de pruebas.
+
+Se mantienen token obligatorio, acción (`register`, `login`, `profile`, `contact`), puntuación mínima **0.5**, hostname permitido y rechazo de errores del proveedor. Si persiste el fallo, consultar solo la categoría del registro: `invalid_token`, `expired_or_reused_token`, `provider_credentials`, `provider_error`, `action_mismatch`, `score_rejected` o `hostname_mismatch`; `verification unavailable` indica transporte o respuesta no interpretable. `provider_credentials` orienta a revisar el par en Google, pero no prueba por sí sola una mezcla de claves. Google agrupa caducidad y reutilización en `timeout-or-duplicate`; no se distinguen inventando una causa. No imprimir tokens ni respuestas completas, ni reducir automáticamente el umbral por poco tráfico.
+
+Verificación de este ajuste (27 de octubre de 2026): **35 pruebas descubiertas y ejecutadas, 35 aprobadas, 0 fallidas, 0 omitidas por el ejecutor**: 27 de aislamiento con unittest y 8 de validación v3 sin base de datos (`manage.py test applications.user.test_captcha` con `settings.test`). Esta última usa configuración SQLite, sin crear ni abrir una base. Se importaron `dev` y `prod` en procesos separados con JSON ficticio y red bloqueada, verificando las claves del HTML y de `client.submit` en los cuatro formularios. No hubo llamadas a Google/SMTP ni lectura del JSON privado. Las regresiones con base de datos de autenticación/registro no se ejecutaron: el puerto del clúster aislado `127.0.0.1:55432` estaba cerrado; no se inició ni modificó ningún servicio/base existente. No se certifica PostgreSQL ni el registro real con Google en esta entrega.
+
+### Pruebas PostgreSQL en el único servidor local: 5432
+
+**Instrucciones vigentes, sustituyen definitivamente el procedimiento F-04.** No iniciar el clúster antiguo, crear otro ni usar su autenticación. Los registros de lo ejecutado antes se conservan como historia en este README y en MODERNIZACION.md.
+
+El ejecutor de Django usa `postgres` exclusivamente como base de mantenimiento y crea **test_katyshop303 desde template0**, nunca un clon comercial. Solo después de registrar OID y marca aleatoria de esta ejecución habilita `pg_trgm` y aplica migraciones sobre esa base nueva. Verifica versión **18.6**, IP **127.0.0.1**, puerto **5432**, destino efectivo y rol. El borrado solo admite la misma base, OID y marca. Se rechazan bases preexistentes, nombres inesperados o protegidos, templates comerciales, mirrors, alias adicionales, `--keepdb` y paralelismo. `katyshop303_local` y `katyshop303_migracion` no son destinos del ejecutor.
+
+El cargador consume internamente `USER`/`PASSWORD` de la configuración PostgreSQL local existente, sin imprimirlos ni modificarlos; no utiliza archivos de autenticación externos al proyecto. Si el rol carece de CREATEDB o acceso necesario, la suite se detiene y se informa: no modifica roles/permisos/servicios. Si queda una base de pruebas tras una interrupción, no borrarla ni reutilizarla a ciegas: el ejecutor falla antes de sobrescribirla. No ejecutar suites simultáneas ni cambiar a otra base para eludir una protección.
+
+En **Git Bash**, desde una consola dedicada:
+
+```bash
+cd '/c/Users/Ronny/Desktop/Django projects/katyshop303'
+KATYSHOP303_PYTHON='/c/Users/Ronny/Desktop/entornos/katyshop303/Scripts/python.exe'
+"$KATYSHOP303_PYTHON" -B -c 'import sys,django; print(sys.executable); print(sys.version); print(sys.prefix); print(django.get_version())'
+export DJANGO_SETTINGS_MODULE=katyshop303.settings.postgres_test
+export KATYSHOP303_PG_HOST=127.0.0.1
+export KATYSHOP303_PG_PORT=5432
+export KATYSHOP303_PG_DATABASE=postgres
+export KATYSHOP303_PG_TEST_DATABASE=test_katyshop303
+unset KATYSHOP303_PG_USER
+unset KATYSHOP303_DEV_PAYPAL_SANDBOX KATYSHOP303_DEV_SMTP_TEST
 "$KATYSHOP303_PYTHON" -B manage.py check
 "$KATYSHOP303_PYTHON" -B manage.py makemigrations --check --dry-run
-"$KATYSHOP303_PYTHON" -B manage.py test applications.user.tests applications.order.tests applications.home.tests applications.product.tests tests_postgres.test_integration tests_postgres.test_f05a tests_postgres.test_f05b tests_postgres.test_f05c tests_postgres.test_f05d tests_postgres.test_f06 -v 1
-"$KATYSHOP303_PYTHON" -B -m unittest tests_postgres.runner_safety_checks -v
+"$KATYSHOP303_PYTHON" -B manage.py test applications.user.tests applications.user.test_captcha applications.order.tests applications.home.tests applications.product.tests applications.cart.tests applications.points.tests tests_postgres --noinput -v 1
 "$KATYSHOP303_PYTHON" -B -m unittest discover -s tests_isolation -v
-"$KATYSHOP303_PG_BIN/pg_ctl.exe" -D "$KATYSHOP303_PG_DATA_DIR" -m fast -w stop
+# Solo después de terminar la suite Django y eliminar su base:
+"$KATYSHOP303_PYTHON" -B -m unittest tests_postgres.runner_safety_checks -v
+git diff --check HEAD
 ```
 
-Si el clúster ya está activo, omitir `start`; si se necesitan varias sesiones de prueba, detenerlo solo al terminar. `postgres_test` exige todos los valores anteriores, comprueba versión, host, puerto y directorio de datos antes de abrir operaciones Django y usa secretos sintéticos y correo en memoria. El ejecutor rechaza `--keepdb`, pruebas paralelas y cualquier base temporal preexistente. Crea `test_katyshop303_f04`, habilita `pg_trgm` **antes** de aplicar migraciones y comprueba identificador y marca de propiedad antes de eliminarla; si no puede acreditar su identidad, falla sin borrarla. Las comprobaciones de recuperación se ejecutan por separado, fuera de `manage.py test`. `pg_trgm` se habilitó exclusivamente en `katyshop303_f04` y en las bases temporales creadas por cada ejecución. En un despliegue futuro, verificar su disponibilidad y habilitarla únicamente en la base de KatyShop303 mediante un procedimiento autorizado antes de usar la búsqueda.
+`postgres_test` solo admite por manage.py `test`, `check` y `makemigrations --check --dry-run`. No lanzar `migrate`, `flush`, servidor ni shell con la base de mantenimiento. Las migraciones de pruebas las dirige Django dentro del ejecutor sobre la base temporal. Al finalizar se elimina únicamente su temporal; **no se detiene el servidor PostgreSQL existente**. Para volver a la tienda usar otra consola con `DJANGO_SETTINGS_MODULE=katyshop303.settings.dev` y los flags comerciales de la sección anterior.
 
-## Integraciones y límites
+Registro de validación de la corrección administrativa y del cambio a un único servidor (**31 de octubre de 2026**); la regresión nueva figura al final:
 
-F-05C fija una identidad de operación por formulario: repetir el mismo envío reutiliza el pedido; tras cambiar el carrito o completar una compra, una nueva visita al checkout genera otra identidad. Cada reintento externo queda en `PaymentAttempt`; los enlaces Stripe con caducidad conocida no se reutilizan vencidos, y PayPal consulta el estado del pedido externo antes de ofrecer de nuevo su enlace. El comprador puede iniciar expresamente otro intento, conservando los anteriores. Los cobros adicionales quedan en `Review` para conciliación, sin repetir inventario ni puntos. Admin muestra intentos, eventos, motivos y notas de revisión; el reenvío de un aviso interrumpido exige registrar antes la comprobación de que no llegó.
+| Bloque | Descubiertas | Ejecutadas | Aprobadas | Fallidas | Errores | Omitidas |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Suite Django PostgreSQL 18.6 en 5432 | 346 | 346 | 346 | 0 | 0 | 0 |
+| Focalizada correo/tarjetas, incluida en la anterior | 18 | 18 | 18 | 0 | 0 | 0 |
+| Aislamiento sin DB (50 en discovery + una focalizada nueva) | 51 | 51 | 51 | 0 | 0 | 0 |
+| Seguridad del ejecutor, en 5432 | 9 | 9 | 9 | 0 | 0 | 0 |
 
-F-05D coteja método, dirección, artículos, precios, cantidades, puntos y totales antes de reutilizar una `checkout_key`. Los nuevos intentos PayPal guardan un `invoice_id` determinista por pedido e intento; las órdenes PayPal anteriores conservan su identificador original. Si un intento ya pagado recibe otra captura, el evento de revisión conserva el nuevo ID, importe, moneda y motivo sin alterar la captura original ni aplicar de nuevo inventario o puntos.
+Total sin duplicar subconjuntos: **406 descubiertas/ejecutadas/aprobadas, cero fallidas, errores y omitidas**. Se actualizaron las dos expectativas de tarjetas para exigir enlace nativo `stretched-link`, un único enlace, POST de carrito fuera del enlace y ausencia del botón redundante; se conserva la prueba real de POST/CSRF/carrito. No se cambió el diseño. `check`, comprobación de migraciones, AST de 140 Python, 17 inicializadores vacíos y `git diff --check HEAD`: correctos. Los pagos y SMTP fueron simulados; la recepción real del par de avisos corregido queda pendiente de la compra manual nueva elegida por el propietario. La notificación del pedido 14299 permanece sin intervenir.
 
-PayPal selecciona explícitamente `sandbox` o `live` mediante la configuración Django; los servicios solo usan el host del entorno elegido. `postgres_sandbox` lee del `secret.json` central únicamente `PAYPAL_SANDBOX_CLIENT_ID`, `PAYPAL_SANDBOX_CLIENT_SECRET` y `PAYPAL_SANDBOX_MERCHANT_ID` para uso de pagos. La configuración productiva conserva `PAYPAL_CLIENT_ID` y `PAYPAL_CLIENT_SECRET` originales; el merchant ID Live debe estar configurado por separado en el cargador antes de iniciar pagos Live. Stripe Checkout alojado conserva sus identificadores y obtiene en producción los valores originales `STRIPE_PRIVATE_KEY` y `STRIPE_ENDPOINT_SECRET` mediante la compatibilidad del cargador. No se habilitan credenciales Stripe Live en el sandbox. `postgres_test`, `dev` y `test` usan secretos sintéticos que no habilitan llamadas. La configuración y las integraciones reales deben verificarse antes del despliegue.
+## Interacción de tarjetas de productos
 
-### F-06: preparación de Stripe Test Mode y PayPal Sandbox
+Inicio, catálogo, resultados de búsqueda y categorías comparten `templates/includes/product-card.html`. El título es un enlace semántico con `stretched-link` de Bootstrap que cubre la tarjeta; se retiró la acción redundante «Ver producto» / «View product». El botón de carrito conserva su POST con CSRF y queda sobre el enlace mediante CSS. El foco de teclado señala la tarjeta y el botón conserva su foco independiente. Se mantienen imágenes, precios, disponibilidad, estilos responsive y transiciones; la tarjeta destacada del hero ya era un enlace completo. Las filas del carrito y minicarrito conservan sus controles específicos.
 
-La suite `tests_postgres.test_f06` usa PostgreSQL 18.6 local y ningún proveedor externo. Comprueba la firma Stripe con el SDK instalado (16.0.0), incluida una firma inválida y un evento `livemode=true`; respuestas PayPal y errores HTTP se interceptan con mocks. Un fallo detectado al recibir un objeto `stripe.Event` firmado se corrigió en la vista. Se probaron resultados tardíos no pagados, idempotencia y búsqueda de eventos `review` en Admin. Stripe Test Mode sigue sin una prueba real.
+Verificación del ajuste (30 de octubre de 2026): **4 pruebas temporales de plantillas descubiertas, ejecutadas y aprobadas; 0 fallidas y 0 omitidas**. Cubren ambos idiomas, cuatro estados de stock, enlace al slug correcto, formulario de carrito y render de las cuatro secciones con datos ficticios. Se bloquearon conexiones salientes y apertura de bases. `settings.test` configura SQLite, pero no se creó ni abrió ninguna base; no se certifica PostgreSQL ni una operación comercial de carrito. `git diff --check HEAD` correcto.
 
-Para la prueba real de PayPal se necesita una cuenta Business Sandbox con la aplicación REST y merchant ID correspondientes, y una cuenta Personal Sandbox distinta para comprar. El propietario ya colocó las tres claves PayPal Sandbox en el `secret.json` privado; no se copian a variables de entorno, Git, ZIP ni documentación. Debe comprobarse su procedencia en el panel Sandbox, pues el identificador por sí solo no distingue Sandbox de Live. Tres compras ficticias se completaron en PayPal Sandbox y el retorno local a `http://127.0.0.1:8000` funcionó en el mismo navegador. Stripe Test Mode es una prueba independiente y no se necesita para PayPal.
+La comprobación visual/interactiva quedó pendiente: el navegador de la app agotó la conexión a la vista previa y después bloqueó las acciones por su política de navegación al quedar en una página interna de error. El servidor temporal llegó a responder HTTP 200 desde PowerShell, pero eso no verifica clics en imagen/título/precio/espacio vacío, Tab/Enter, foco efectivo, carrito independiente en navegador, tamaños de escritorio/móvil ni tacto. No se cambiaron protecciones del navegador para continuar. No se ejecutaron suites con base ni se usó `katyshop303_local` o `katyshop303_migracion`.
 
-F-06 creó exclusivamente en el clúster local verificado la base **nueva** `katyshop303_f06_sandbox`, propiedad de `katyshop303_owner`, con comentario `katyshop303-f06-sandbox-only` y extensión `pg_trgm`; aplicó todas las migraciones y confirmó cero usuarios, productos, pedidos, intentos y eventos. El módulo `postgres_sandbox` exige ese nombre, marcador, versión 18.6, ruta de datos, rol, puerto y host local; falla si falta alguno. Estos comandos Git Bash solo comprueban configuración local; no contactan proveedores:
+## Validación del cierre
 
-```bash
-export KATYSHOP303_PYTHON="../../entornos/katyshop303/Scripts/python.exe"
-export DJANGO_SETTINGS_MODULE=katyshop303.settings.postgres_sandbox
-export KATYSHOP303_ALLOW_SANDBOX_COMMANDS=1
-export KATYSHOP303_PG_HOST=127.0.0.1
-export KATYSHOP303_PG_PORT=55432
-export KATYSHOP303_PG_DATABASE=katyshop303_f06_sandbox
-export KATYSHOP303_PG_USER=katyshop303_owner
-export KATYSHOP303_PG_DATA_DIR="C:/Users/Ronny/Desktop/entornos/katyshop303_pg18_data"
-export KATYSHOP303_PG_PASSWORD_FILE="C:/Users/Ronny/Desktop/entornos/katyshop303_pg18_auth/password.txt"
-"$KATYSHOP303_PYTHON" -B manage.py check
-"$KATYSHOP303_PYTHON" -B manage.py migrate --plan
+| Bloque F-16 | Descubiertas | Ejecutadas | Aprobadas | Fallidas / errores | Omitidas |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Regresión Django PostgreSQL 18.6 | 323 | 323 | 323 | 0 | 0 |
+| Específicas F-16, incluidas en la global | 12 | 12 | 12 | 0 | 0 |
+| Aislamiento, sin base de datos | 20 | 20 | 20 | 0 | 0 |
+| Seguridad del ejecutor PostgreSQL | 4 | 4 | 4 | 0 | 0 |
+
+No se suman los subconjuntos como pruebas independientes. Se aplicaron todas las migraciones sobre bases desechables nuevas; Django no detectó cambios de modelos sin migración. `check`, sintaxis de 127 Python y diez JavaScript propios, 15 inicializadores propios vacíos y `git diff --check HEAD`: correctos.
+
+`check --deploy` sobre `postgres_test` produce deliberadamente `mail.E001` por locmem y cuatro advertencias HTTPS/cookies/HSTS del entorno HTTP local. La comprobación de `prod` con secretos exclusivamente sintéticos dio cero problemas, sin conexión a su base ni a SMTP; no certifica TLS, proxy, servidor o configuración privada real.
+
+F-16 corrigió tres defectos reproducidos previamente en PostgreSQL: recálculo del carrito al editar precios desde Admin; validación del nombre del destinatario frente a los 60 caracteres de la dirección histórica; tracking que sobrescribía estados de pedido. Se conservan modelos, migraciones históricas, reglas de puntos y snapshots de pedidos. Las pruebas incluyen rollback de producto/carrito y conservación de estados al registrar tracking.
+
+## Límites conocidos y trabajo posterior
+
+- Stripe y PayPal se prueban automáticamente con respuestas simuladas. Hubo compras ficticias PayPal Sandbox en una fase anterior, pero no certifican la matriz externa completa ni producción. Stripe Test Mode, webhook real, duplicados externos y primer pago Live siguen pendientes de autorización y validación en su entorno.
+- SMTP/reCAPTCHA reales, recepción/spam/rebotes, dominios, cuotas y política de cuenta no se certifican con locmem o mocks. Se conservan los nombres originales privados de claves y la configuración SMTP/STARTTLS, con timeout.
+- `Sent` representa aceptación por el backend para los avisos del pedido; no garantiza entrega al buzón. Una recepción parcial o una interrupción exige verificar ambos destinatarios antes de reenviar. No se promete entrega exactamente una vez.
+- Las respuestas de cuenta son neutrales; persisten diferencias temporales y no hay limitación general de abuso por IP. El esquema histórico conserva ciertas restricciones incompletas; los flujos comerciales rechazan datos incoherentes y requieren revisión de anomalías históricas antes de una migración real.
+- La página de puntos describe acreditación tras pago y envío; el código acredita al confirmar el pago. La propietaria debe decidir qué regla prevalece antes de cambiar texto o comportamiento. También debe acordar conciliación y compensación de cobros adicionales en `Review`.
+- La revisión visual previa cubrió ambos idiomas y cinco anchos; F-16 añadió comprobaciones representativas locales. La emulación efectiva de movimiento reducido, lectores de pantalla, dispositivos físicos y presentación de 403/500 siguen sin certificación integral. Son límites de validación, no una declaración de conformidad WCAG.
+- Se ensayó la migración del respaldo histórico PostgreSQL 15.3 restaurado localmente a PostgreSQL 18.6, dentro del alcance anterior. La anonimización, IIS/WSGI/ASGI, TLS, estáticos/media, una restauración independiente de reversión y el despliegue siguen pendientes. No se accedió al VPS ni se modificó producción.
+
+La modernización para portafolio está concluida dentro de la validación local descrita. La aprobación independiente de la entrega y cualquier puesta en producción son pasos separados.
+
+## Confirmación de pagos y preparación Stripe Test (2 de noviembre de 2026)
+
+**Estado vigente de Stripe (auditoría del 2 de noviembre de 2026): implementación técnicamente auditada mediante simulaciones, sin validación contra el proveedor.** No hay acceso autorizado a la cuenta de la propietaria; solo existen credenciales de producción privadas. No se solicitan claves Test, no se instala Stripe CLI, no se autentica ni se consultan credenciales Live. Stripe Live permanece bloqueado fuera de producción y la activación local Test existente queda apagada durante esta auditoría. Las comprobaciones privadas narradas en fases anteriores son registros históricos; no se repitieron.
+
+El indicador original tenía keyframes válidos. Su regla `prefers-reduced-motion: reduce` establece `animation: none`, y el estilo compartido reduce la duración a `.01ms !important`. El navegador disponible declaró esa preferencia y mostró `animationName=none`, duración `1e-05s`, ancho 40px. Esa es la causa de inmovilidad comprobada en ese entorno. Además, el retorno anterior enviaba inmediatamente un formulario mediante navegación y el resultado Pending mostraba un reloj estático sin consultar cambios posteriores. La posible congelación adicional durante la navegación no quedó medida.
+
+Ahora PayPal usa un POST con `fetch`, CSRF e idempotencia del servidor, manteniendo visible la página; Stripe reutiliza el mismo componente y controlador. El mensaje es «Estamos confirmando tu pago» y «Por favor, esperá mientras verificamos tu transacción. No actualicés la página ni intentés realizar otro pago», con equivalente inglés, `role=status` y `aria-live`. La rotación CSS queda activa con movimiento normal y se conserva un indicador estático con texto cuando se solicita movimiento reducido.
+
+`GET /payment/<UUID>/status/` requiere sesión y propiedad del pedido, no usa proveedores ni escribe registros y responde sin caché. Solo presenta evidencia persistida. Consulta cada cinco segundos, sin solapamientos, hasta 18 lecturas automáticas o 90 segundos; cada lectura tiene timeout de ocho segundos. Después muestra el aviso de demora y permite «Consultar nuevamente el estado», que únicamente hace GET. Tres errores consecutivos detienen las consultas automáticas; el error inicial habilita la recuperación sin enviar una captura. Una respuesta terminal navega al resultado del intento. Se distinguen Pending, Paid confirmado, Failed, Cancelled, Review, Expired, Refunded e intento sustituido; Shipped conserva la confirmación del pago.
+
+La captura PayPal tiene timeout de cliente de 45 segundos y no se reenvía automáticamente ante incertidumbre. La marca de sesión evita el envío automático tras recargar; el bloqueo PostgreSQL, `PayPal-Request-Id` estable y el registro persistente `paypal_capture_started` protegen también otras pestañas y navegadores sin almacenamiento. Un POST repetido puede leer y conciliar la misma orden remota, pero no vuelve a capturar si ya existe esa marca. Una caída entre guardar la marca y llegar al proveedor exige conciliación operativa: no se elimina la marca para intentar de nuevo a ciegas. La consulta GET no concilia PayPal remoto; un Pending del proveedor requiere evidencia posterior por el flujo existente o revisión. La página de reintento rechaza crear otro intento mientras haya una identidad externa Pending, incluso si la caducidad local ya venció. El botón de consultar no crea órdenes ni reintenta cobros.
+
+Stripe conserva Checkout alojado, centavos y descuento calculados por el backend, metadata y claves estables por intento. Su retorno solo muestra el estado. El webhook verifica firma SDK sobre el cuerpo original, entorno, sesión/intento/pedido, importe/moneda y evento compatible; en dev exige también `livemode=false` explícito en la sesión y un pedido nuevo del comprador autorizado. El servicio transaccional existente aplica stock, puntos y notificación una sola vez; un fallo transitorio revierte y permite reentregar el evento. Se mantiene la evidencia Snapshot firmada; no se incorpora consulta remota por GET ni se cambia el tratamiento de Review. Los controles locales verifican PostgreSQL 18.6 / `katyshop303_local` / 127.0.0.1:5432 antes de las llamadas; `katyshop303_migracion` queda excluida.
+
+### Auditoría Stripe sin credenciales ni solicitudes al proveedor
+
+Se verificó el SDK **stripe-python 16.0.0** instalado, Python **3.14.9**, Django **6.1.2** y sus métodos `StripeClient.v1.coupons.create`, `v1.checkout.sessions.create` y `Webhook.construct_event`. La aplicación no sobrescribe `stripe_version`: el SDK envía **2026-09-30.endive**, comprobado mediante su transporte en memoria. No se actualizaron dependencias ni API. La versión del endpoint webhook de la cuenta sigue desconocida; no se deduce de la versión del SDK ([versionado oficial](https://docs.stripe.com/sdks/versioning)).
+
+| Requisito y documentación oficial | Evidencia local / resultado |
+| --- | --- |
+| [Checkout](https://docs.stripe.com/payments/checkout) y [creación de Sessions](https://docs.stripe.com/api/checkout/sessions/create) | Checkout alojado, `mode=payment`, solo `card`; importes ORM, cantidades, USD y descuento calculados en servidor. Respuesta cotejada con pedido/intento, importe y entorno antes de devolver URL. |
+| [Idempotencia](https://docs.stripe.com/api/idempotent_requests) | Claves distintas y estables por UUID para cupón/sesión; líneas ordenadas por PK. Incertidumbre registrada sin datos sensibles; después de 24 horas se exige conciliación. |
+| [Webhooks](https://docs.stripe.com/webhooks) | Firma SDK sobre bytes originales, secreto sintético en pruebas, modo Test/Live, metadata y sesión; 400 ante firma inválida, 503 reintentable ante fallo temporal. Duplicados/concurrencia y eventos tardíos ejercitan PostgreSQL real. |
+| [Fulfillment](https://docs.stripe.com/checkout/fulfillment.md?ui=full-page) | Solo `payment_status=paid` confirma. `completed` impago queda pendiente; éxito/fallo asíncronos y expiración están cubiertos defensivamente. Se conserva el servicio transaccional común a PayPal. |
+| [Pruebas automatizadas](https://docs.stripe.com/automated-testing) | Respuestas simuladas, serialización real SDK sin HTTP y eventos firmados localmente. No acredita una integración externa de extremo a extremo. |
+| [Claves y entornos](https://docs.stripe.com/keys) | Suites sin claves de proveedores; transporte Stripe aislado, correo en memoria. Live prohibido en desarrollo. No se accedió a claves reales. |
+
+**Correcciones comprobadas:** (1) `order_items.all()` no fijaba orden; una precarga inversa cambiaba los parámetros del mismo reintento: ahora se ordenan por PK. (2) una respuesta de creación con metadata, referencia, modo u objeto ajenos podía devolver URL si el importe coincidía: ahora se rechaza y conserva la identidad recibida en el diario. Las pruebas nuevas fallaron antes de ambas correcciones. No se atribuyen a un fallo observado en Stripe real. Se completaron dos fixtures antiguos con los campos documentados; se conservaron sus aserciones. La guía anterior de activación/CLI se sustituyó por este alcance y el checklist futuro.
+
+El pago confirmado cambia intento a Paid y pedido a On hold, descuenta stock y puntos canjeados, acredita puntos, actualiza carrito y registra un único aviso de pedido tras commit. Se verifican las plantillas reales de comprador/administrador con locmem; el aviso existente de stock bajo también se conserva. Una falla SMTP deja evidencia Failed sin deshacer el pago ni reenviar automáticamente. Reenviar exige comprobar entrega; locmem no acredita recepción Gmail.
+
+**Límites:** se usa el snapshot firmado del webhook y el snapshot local, sin recuperar Session/line_items por API como en la receta oficial de fulfillment. Eso evita introducir llamadas adicionales, pero deja pendiente contrastar el estado remoto y la configuración real. Sin reserva de inventario, un cobro tardío sin stock/puntos o un cobro adicional se conserva en Review para conciliación; no se promete impedir todo cobro remoto duplicado ni reembolso automático. Precios finales, moneda, descuentos y métodos efectivos requieren comprobación autorizada; los mínimos de cobro dependen de la moneda de liquidación de la cuenta ([monedas Stripe](https://docs.stripe.com/currencies)).
+
+### Checklist pendiente antes de activar Stripe
+
+Solo con acceso y autorización futuros de la propietaria:
+
+1. Verificar credenciales activas, cuenta/modo y permisos de Checkout/cupones; no usar Live desde localhost.
+2. Comprobar versión efectiva de API y versión Snapshot del endpoint; contrastarlas con el contrato probado `2026-09-30.endive`.
+3. Verificar endpoint HTTPS `/webhook-stripe/`, secreto de firma correspondiente y suscripciones a `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.async_payment_failed` y `checkout.session.expired`.
+4. Confirmar que la cuenta admite tarjeta/USD, descuentos y sus límites; no habilitar métodos asíncronos adicionales sin ampliar la validación externa.
+5. Realizar una compra de prueba expresamente autorizada y verificar recepción real de eventos, asociación/importe, Paid/On hold, stock, puntos, carrito, ambos avisos y reentrega sin efectos duplicados. Probar también rechazo y cancelación sin otro cobro.
+
+Ninguno de estos pasos externos se realizó en esta tarea. No se solicita resolverlos para completar la auditoría técnica actual. El detalle, archivos y regresión vigente están en `docs/MODERNIZACION.md`, sección «Auditoría Stripe sin acceso a la cuenta».
+
+### Regresión anterior: confirmación de pagos
+
+| Bloque | Descubiertas | Ejecutadas | Aprobadas | Fallidas | Errores | Omitidas |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Global Django PostgreSQL 18.6:5432 (118.173 s) | 357 | 357 | 357 | 0 | 0 | 0 |
+| Aislamiento sin DB (31.847 s) | 56 | 56 | 56 | 0 | 0 | 0 |
+| Seguridad del ejecutor PostgreSQL (4.517 s) | 9 | 9 | 9 | 0 | 0 | 0 |
+| Controlador JavaScript, Node con DOM/red/reloj sintéticos | 10 | 10 | 10 | 0 | 0 | 0 |
+
+Total **432 descubiertas, ejecutadas y aprobadas; cero fallidas, errores y omitidas**. La focalizada previa pasó 103/103 y está contenida en la global. El primer lanzamiento restringido falló al abrir TCP local **antes de descubrir/ejecutar pruebas**; se repitió con el permiso de acceso local autorizado. Se usó únicamente `postgres_test`, mantenimiento `postgres`, temporal nueva `test_katyshop303` desde template0, proveedores sintéticos y SMTP simulado; no SQLite ni datos comerciales. `check` pasó y `makemigrations --check --dry-run` no detectó cambios.
+
+Las dos pruebas antiguas del retorno se ajustaron a la nueva carga del controlador y al mensaje solicitado; la de reinicio de una sesión vencida ahora exige conciliación y ausencia de una nueva sesión, reforzando la protección. Se conservaron las demás aserciones comerciales. Las nuevas pruebas comprueban propietario, GET sin escrituras ni proveedor, estados, recarga, firma/entorno, CSRF, captura incierta no repetida y los dos sobres de correo Stripe; Node verifica límites, timeout, doble envío, recarga, back/forward y recuperación.
+
+Se abrió una vista sintética real en el navegador de la app (sin DB, credenciales ni pagos) y se comprobó la pantalla española de escritorio con movimiento reducido. La rotación con movimiento normal y móvil quedan **pendientes**: el navegador de la app usa movimiento reducido y, al intentar contrastar en Chrome, el control se detuvo porque no pudo determinar su URL con seguridad. No se cambiaron esas protecciones. Los timeouts iniciales de localhost se resolvieron ejecutando únicamente la vista sintética fuera del sandbox. Esto no certifica una compra Stripe Test, webhook externo o recepción Gmail: los tres siguen pendientes manuales.
+
+No se hicieron compras, SMTP real, acceso al VPS/producción, cambios de modelos/migraciones, tarjetas de productos, dependencias, servicios, commits ni push. El ZIP único `../katyshop303_revision.zip` incluye todo el delta pendiente desde HEAD, cambios previos, AGENTS.md y MODERNIZACION.md, con manifiesto, CRC y SHA-256 verificados antes de sustituirlo.
+
+### Regresión vigente: auditoría Stripe sin credenciales (2 de noviembre de 2026)
+
+| Bloque | Descubiertas | Ejecutadas | Aprobadas | Fallidas | Errores | Omitidas |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Django global, PostgreSQL 18.6 / 127.0.0.1:5432 (118.569 s) | 364 | 364 | 364 | 0 | 0 | 0 |
+| Aislamiento, sin DB (32.006 s) | 56 | 56 | 56 | 0 | 0 | 0 |
+| Seguridad del ejecutor PostgreSQL (4.396 s) | 9 | 9 | 9 | 0 | 0 | 0 |
+| JavaScript, Node con DOM/fetch/reloj sintéticos | 10 | 10 | 10 | 0 | 0 | 0 |
+| **Total sin duplicar focalizadas** | **439** | **439** | **439** | **0** | **0** | **0** |
+
+Las 50 focalizadas Stripe pasaron y son subconjunto de la global. Se agregaron siete pruebas; la reproducción definitiva anterior a corregir el código dio cinco métodos aprobados y dos fallidos (nueve aserciones/subcasos), demostrando los dos defectos descritos. Un primer intento restringido no pudo abrir el socket PostgreSQL local y no descubrió ni ejecutó pruebas; se repitió con acceso local autorizado y un wrapper temporal que bloquea sockets/DNS externos. Cada ejecución con DB creó su temporal nueva desde template0 y el ejecutor retiró exclusivamente la que le pertenecía. No se usaron SQLite, datos comerciales, claves reales Stripe, SMTP real ni CLI. La validación externa de Stripe continúa pendiente.
+
+`check`: cero problemas; `makemigrations --check --dry-run`: sin cambios; AST de 143 Python válido, 17 inicializadores propios vacíos y `git diff --check HEAD` correcto. El único ZIP externo contiene el delta completo, AGENTS.md y MODERNIZACION.md con manifiesto, CRC32 y SHA-256; las exclusiones de seguridad no omiten código necesario. No hubo commits ni push. Mensaje sugerido: `fix: validar asociación de Stripe y estabilizar reintentos de Checkout`.
+
+## Preparación final para despliegue (2 de noviembre de 2026)
+
+La aplicación pasa la preparación local pertinente con Python 3.14.9, Django 6.1.2 y PostgreSQL 18.6. `pip check` no detecta dependencias rotas y las ocho dependencias directas siguen fijadas. **Esto permite pasar al ensayo autorizado del servidor, no autoriza ni certifica el corte productivo.** No se repitieron las auditorías comerciales aprobadas ni compras; las 439 pruebas de la fase anterior conservan su fecha y alcance.
+
+Se demostró un defecto nuevo: `STATICFILES_DIRS=[BASE_DIR/'static']` encontraba primero copias heredadas de `static/admin`, distintas del Django instalado, y publicaba también CKEditor retirado. En prod se recogen ahora únicamente los namespaces propios `css`, `img` y `js`; los finders de aplicaciones aportan Admin y ProseMirror actuales. No se borraron archivos ni se tocaron tarjetas o reglas comerciales. En el despliegue se debe generar **staticfiles nuevo y vacío por release**, mapear `/static/` allí y evitar servir directamente `static/` o reutilizar una colección antigua con archivos sobrantes. MEDIA_ROOT no se limpia ni forma parte de collectstatic ([despliegue de estáticos Django](https://docs.djangoproject.com/en/6.1/howto/static-files/deployment/)).
+
+| Clasificación | Pendiente real |
+| --- | --- |
+| Bloqueante para el corte | Inspección autorizada de IIS, adaptador/servidor WSGI o ASGI compatible con Python 3.14, entorno exclusivo, rutas/ACL, HTTPS/proxy, mapa estáticos/media y arranque/reinicio. No existe un adaptador de producción fijado en requirements; no se conoce el activo en el VPS. |
+| Bloqueante para el corte | Respaldo final reciente de base y media, restauración verificada, control de pagos en tránsito, aceptación de anomalías históricas y reversión ensayada. **Ni katyshop303_local con compras ficticias ni el respaldo de octubre son la base del corte definitivo.** |
+| Validación externa | PayPal Live, Stripe de la propietaria, SMTP/reCAPTCHA productivos, DNS/certificado y recepción real de eventos/avisos. PayPal Sandbox aprobado no certifica Live. La configuración productiva prevista conserva PayPal y Stripe Live; la activación efectiva de ambos se realizará en el despliegue autorizado, sin exigir claves Stripe Test. |
+| Observación no bloqueante por sí sola | Inventario NULL histórico con regla existente, observaciones visuales residuales y ausencia de recuperación automática de Session cuando se mantiene el contrato de pago actual. No se reabren defectos resueltos. |
+
+Los callables WSGI/ASGI arrancaron con **configuración productiva sintética**, sin conectarse a servicios. El operador debe fijar `DJANGO_SETTINGS_MODULE=katyshop303.settings.prod`, PYTHONPATH/entorno y directorio de trabajo raíz de la release: el default heredado de los entrypoints no selecciona prod y `secret.json` se busca respecto al directorio de trabajo. No se inspeccionó web.config privado ni se inventó un archivo IIS. [Microsoft advierte que WFastCGI no se mantiene](https://learn.microsoft.com/en-us/visualstudio/python/configure-web-apps-for-iis-windows?view=visualstudio); si el VPS lo usa, queda pendiente resolver y probar ese componente, sin instalarlo como solución aquí.
+
+Se conservaron DEBUG=False, dominio permitido `katyshop303.com`, redirección HTTPS, cookies Secure/SameSite=Lax y HSTS. Same-origin CSRF pasa y origen ajeno se rechaza; no hace falta agregar CSRF_TRUSTED_ORIGINS para el mismo origen. `www`, subdominios, HSTS/preload y detección HTTPS detrás de proxy se deciden al conocer el servidor; no se confía ciegamente en X-Forwarded-Proto.
+
+**Stripe y fulfillment:** la guía recupera Session con line_items; el [handler Snapshot oficial](https://docs.stripe.com/webhooks#snapshot-event-handler) también permite consumir data.object autenticado. La evaluación para KatyShop303 no encuentra una corrección de pagos necesaria por esa diferencia: productos/cantidades/descuento son del backend, el Admin no altera líneas del pedido, no hay ajustes de cantidad/promociones/impuestos dinámicos y se cotejan firma, identidades, monto, moneda y paid. Es una conclusión técnica condicionada a conservar ese contrato, no validación externa ni cumplimiento literal de la receta. Si se permiten cambios remotos de líneas, Payment Links o precios dinámicos, revisar el contrato e incorporar recuperación/paginación antes de habilitarlos. No se agregaron llamadas remotas ni infraestructura.
+
+Procedimiento futuro, **sin ejecutar ahora**:
+
+1. Autorizar inspección y fijar responsables, topología, ventana, umbrales de aceptación y reversión. Preparar release completa y entorno exclusivo; el ZIP de auditoría es un delta, no un instalador completo.
+2. Ensayar con respaldo reciente autorizado en un destino separado y protegido. No reutilizar las bases locales ni exportar datos personales al equipo de desarrollo.
+3. Cerrar nuevas compras/escrituras de web, Admin y tareas; conciliar pagos/sesiones en tránsito y planificar reentregas. Mantener el sitio viejo recuperable.
+4. Obtener dump final reciente de la base original y copia coordinada de media, configuraciones y release anterior; verificar hashes, permisos y restaurabilidad en almacenamiento privado.
+5. Restaurar con herramientas 18.6 en la base final nueva autorizada, con roles/extensiones/encoding/collation revisados; aplicar migraciones reales, sin fake ni saneamiento comercial implícito.
+6. Comparar datos, importes, secuencias, constraints y hashes/rutas de media antes/después. Registrar anomalías existentes y aprobar su tratamiento; cualquier diferencia nueva no explicada bloquea abrir la tienda.
+7. Configurar IIS/TLS, secreto privado y proveedores inicialmente deshabilitados; collectstatic en destino nuevo. Ejecutar check --deploy, migrate --check y pruebas de humo controladas antes de abrir escrituras. Activar cada proveedor solo con validación y autorización separadas.
+8. Aceptar el corte o revertir la pareja código/configuración/base y mapa media/estáticos. Si hubo escrituras o cobros nuevos, cerrar de nuevo y conciliar primero: volver ciegamente al dump anterior perdería operaciones. No usar migraciones inversas para borrar registros de pagos.
+
+El procedimiento detallado, comandos con parámetros pendientes y matriz de integridad/reversión se encuentran en MODERNIZACION.md. Las anomalías del respaldo de octubre —11 stocks NULL, una línea con importe incoherente y dos comprobaciones de totales de pedidos, posiblemente solapadas— se conservan; no se volvieron a consultar ni modificar registros comerciales.
+
+| Comprobaciones de esta fase | Descubiertas | Ejecutadas | Aprobadas | Fallidas | Errores | Omitidas |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Aislamiento, incluidas 2 nuevas de producción | 58 | 58 | 58 | 0 | 0 | 0 |
+| PostgreSQL: grafo/migraciones/constraints y Admin | 3 | 3 | 3 | 0 | 0 | 0 |
+| **Total pertinente, sin repetir subconjuntos** | **61** | **61** | **61** | **0** | **0** | **0** |
+
+El check --deploy de prod pasó con secretos sintéticos y red/DB bloqueadas; collectstatic real sobre un temporal autorizado cotejó bytes de todos los recursos propios y Admin instalado y excluyó CKEditor. PostgreSQL usó exclusivamente 127.0.0.1:5432 y test_katyshop303 nueva desde template0, retirada por su ejecutor; tras aplicar migraciones el grafo quedó con plan vacío y makemigrations --check --dry-run no detectó cambios. No se usó SQLite ni las bases comerciales. El defecto estático falló antes de la corrección; un intento intermedio de colección encontró permisos del temporal del sandbox y se repitió en una ubicación autorizada. La regresión comercial global anterior no se declara ejecutada de nuevo.
+
+Se cotejaron las ocho versiones instaladas con requirements.txt; AST de 144 Python válido, 17 inicializadores propios vacíos y git diff --check HEAD correcto. El ZIP único conserva todo el delta desde HEAD con manifiesto, CRC32 y SHA-256; no es una release completa ni respaldo de media/base. Mensaje sugerido, sin commit ni push: `fix: preparar estáticos de producción y documentar despliegue y reversión`.
+
+## Stripe Live definitivo en producción (2 de noviembre de 2026)
+
+**El código actual ya admite PayPal y Stripe Live juntos. No fue necesario modificar settings.prod, el cargador, formularios, clientes ni webhook en esta fase.** Se añadieron pruebas de configuración y se precisó la documentación; no se debilitaron controles. No se exige acceso al Dashboard ni credenciales Test para arrancar la aplicación productiva. Los datos reales de la cuenta/endpoint siguen pendientes de comprobación externa, sin realizarla aquí.
+
+Variables del proceso de KatyShop303 que deberán configurarse en el VPS durante el despliegue autorizado:
+
+```text
+DJANGO_SETTINGS_MODULE=katyshop303.settings.prod
+KATYSHOP303_PAYPAL_ENVIRONMENT=live
+KATYSHOP303_STRIPE_ENVIRONMENT=live
+KATYSHOP303_STRIPE_LIVE_ENABLED=1
 ```
 
-El cargador de `postgres_sandbox` abre el `secret.json` local durante el arranque, conserva para Django valores sintéticos de sesión y correo, y expone al servicio de pagos solo las tres claves PayPal Sandbox permitidas. Falla si falta cualquiera de ellas; no vuelve a PayPal Live ni carga las claves Stripe productivas. `KATYSHOP303_SANDBOX_PROVIDER_CALLS=1` habilita llamadas externas solo durante un ensayo autorizado: es un interruptor, no una credencial. El retorno a `http://127.0.0.1:8000` funcionó en el mismo navegador durante la prueba Sandbox; no se necesitó un túnel público. Si un retorno futuro exige un host público, usar únicamente un túnel HTTPS de confianza y `KATYSHOP303_SANDBOX_PUBLIC_HOST` con su hostname exacto; Django debe permanecer enlazado a localhost. Ese host exige claves reCAPTCHA válidas para él y nunca admite el modo local sintético. No registrar claves ni tokens en logs.
+Mantener el entorno/PYTHONPATH y directorio de trabajo de la release verificados según el runbook. KATYSHOP303_ALLOW_PRODUCTION_COMMANDS=1 solo habilita los comandos administrativos autorizados de manage.py; no sustituye estos selectores ni es requisito del proceso web. No configurar flags locales DEV/Sandbox para activar producción.
 
-Solo después de verificar las cuentas ficticias, el retorno y la autorización de llamadas, con la sesión Git Bash anterior y la base migrada se puede iniciar el servidor local con `export KATYSHOP303_SANDBOX_PROVIDER_CALLS=1` y `"$KATYSHOP303_PYTHON" -B manage.py runserver --noreload --insecure 127.0.0.1:8000`. Comprobar que solo ese proceso escucha el puerto 8000; `--insecure` sirve estáticos únicamente en este ensayo local. Desactivar de nuevo las llamadas al proveedor al terminar. Las pruebas Stripe y su listener quedan para su autorización y configuración separadas.
+En el despliegue autorizado, iniciar o reiniciar únicamente el proceso de KatyShop303 después de definir las variables: flags y alias se resuelven al cargar la configuración. No se cambió ningún proceso ahora.
 
-En la prueba real posterior, PayPal Sandbox confirmó una captura ficticia de USD 15.00 para el pedido local #1. PostgreSQL registró el intento `Paid`, el pedido `On hold`, una reducción de una unidad de inventario y un único abono de 15 puntos. El retorno original mostraba un segundo botón manual; ahora presenta una pantalla transitoria que envía un POST interno con CSRF y redirige a un resultado específico del pedido. La suite automatizada simula PayPal y cubre retorno, captura, repetición, CSRF, fallos y revisión. El recorrido externo completo con esta interfaz nueva sigue pendiente de una prueba autorizada; no se creó otra orden ni captura externa durante la corrección.
+Las credenciales continúan en el `secret.json` privado de la instalación, sin copiarlas a variables nuevas, código o ZIP:
 
-En la validación siguiente se autorizó una segunda compra ficticia de USD 12.00: una sola orden y una sola captura `COMPLETED` en PayPal Sandbox, pedido local #2 `On hold`, intento `Paid`, una unidad de inventario descontada y 12 puntos acreditados una vez. Un servidor `runserver` antiguo seguía ocupando el puerto 8000 y atendió ese retorno con el código anterior, que redirigió al historial; por ello la captura inicial **no** valida el POST automático de la versión nueva. Tras detener ese proceso e iniciar el código actualizado, repetir por GET el retorno pagado mostró «Compra confirmada» sin botón ni nueva captura. La nueva captura no tiene `PaymentEvent` porque la procesó el servidor antiguo. Antes de otro ensayo externo se debe comprobar el PID que escucha en 8000 y su hora de inicio. Los fallos del retorno actualizado registran etapa y categoría sin texto de excepciones ni respuestas de proveedor.
+| Nombre existente en JSON | Nombre resuelto en memoria con el selector live |
+| --- | --- |
+| STRIPE_PRIVATE_KEY | STRIPE_LIVE_PRIVATE_KEY |
+| STRIPE_ENDPOINT_SECRET | STRIPE_LIVE_ENDPOINT_SECRET |
 
-La matriz pendiente en sandbox incluye creación/cancelación/caducidad de Checkout Session, pago y webhook firmado, duplicados y eventos fuera de orden, fallo de red y respuesta perdida; para PayPal incluye creación, aprobación con comprador ficticio, captura, consulta, repetición, `ORDER_ALREADY_CAPTURED`, importes/monedas/merchant discrepantes y varios intentos. Tras cada escenario hay que cotejar `Order`, `PaymentAttempt`, `PaymentEvent`, `PaymentNotification`, `PaymentOperation`, inventario, puntos e IDs en la base exclusiva. La transición a producción requiere cerrar esas pruebas, verificar IIS/WSGI/ASGI y acordar conciliación y compensación de cobros `Review`.
+El cliente consume la clave privada Live y el webhook el secreto de firma a través de esos alias. No es necesario renombrar ni duplicar las claves existentes. Si ambos nombres de una credencial ya existen con valores distintos, el cargador rechaza el conflicto deliberadamente. La clave privada debe corresponder a Live (`sk_live_` o `rk_live_`); el secreto `whsec_` debe pertenecer al endpoint Live correcto. Aquí solo se verificó la resolución con valores sintéticos, no su validez real. PayPal conserva sus nombres actuales PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET y PAYPAL_LIVE_MERCHANT_ID; no se modificó su integración.
 
-### F-06B: datos ficticios y acceso local
+El checkout ofrece las opciones internas `Paypal` y `Stripe` (tarjeta) cuando ambos proveedores están completos, los dos indicadores Stripe están activos y la conexión efectiva es una PostgreSQL productiva. El rechazo de bases de pruebas o de un gate Live apagado es una protección, no una exigencia de claves Test. Dev y postgres_test siguen rechazando seleccionar Live; en las pruebas de producción solo se usan configuraciones y secretos ficticios con transportes/red bloqueados.
 
-`seed_f06b_sandbox.py` carga una sola vez, y solo en la base F-06 vacía y verificada, un administrador, dos compradores activos, dos productos limitados, direcciones y puntos ficticios. Requiere tres contraseñas distintas de al menos 16 caracteres en `KATYSHOP303_F06B_ADMIN_PASSWORD`, `KATYSHOP303_F06B_BUYER1_PASSWORD` y `KATYSHOP303_F06B_BUYER2_PASSWORD`; no imprimirlas ni guardarlas en Git o el ZIP. Rechaza la ejecución si hay datos previos, un host público o llamadas a proveedores habilitadas.
+**Endpoint productivo existente:** `https://katyshop303.com/webhook-stripe/`, POST, barra final. No se creó otra ruta. El responsable con acceso autorizado a Stripe debe comprobar en su cuenta Live:
 
-Para comprobar el login local con las claves reCAPTCHA sintéticas, se puede establecer `KATYSHOP303_SANDBOX_LOCAL_CAPTCHA=1` al ejecutar `runserver 127.0.0.1:8000` bajo `postgres_sandbox`, sin `KATYSHOP303_SANDBOX_PUBLIC_HOST` ni `KATYSHOP303_SANDBOX_PROVIDER_CALLS`. Solo el formulario de login servido desde el host y la dirección locales utiliza un campo sintético. Nunca usar ese modo con un túnel público. Producción conserva reCAPTCHA; la configuración sandbox rechaza combinar esta opción con un host público.
+- Que el endpoint entrega exactamente a esa URL, con HTTPS válido y sin redirección/login; IIS/proxy debe preservar el cuerpo y Stripe-Signature.
+- Que STRIPE_ENDPOINT_SECRET corresponde a ese endpoint Live; el prefijo por sí solo no acredita cuenta/entorno.
+- Formato Snapshot y versión efectiva de API compatible con los campos utilizados. SDK instalado: stripe-python 16.0.0, API de peticiones 2026-09-30.endive; no se cambió la versión de la cuenta.
+- Suscripción a checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed y checkout.session.expired; se mantiene el pago por tarjeta.
+- Permisos de la clave para Sessions/cupones y recepción/reintentos efectivos. Confirmar una operación real solo mediante autorización futura separada; no se hizo ni se propone ejecutarla en esta fase.
 
-En F-06B se verificaron login, catálogo, carrito y vista de checkout por HTTP local. El webhook Stripe exige un valor booleano explícito de `livemode` acorde al entorno; una prueba de firma válida sin ese campo se rechaza. Después se autorizó el recorrido PayPal Sandbox, se cambió su fuente de credenciales al JSON privado y se completaron tres compras ficticias con retorno local. El login público y el retorno HTTPS no se han probado. Stripe Test Mode sigue pendiente por separado.
+La falta actual de acceso al Dashboard deja esas comprobaciones pendientes; **no elimina Stripe del checkout productivo previsto ni introduce claves Test como requisito**. Se conservan firma oficial del cuerpo original, modo, identidades, importe/USD, paid, idempotencia, Review y transacción compartida de inventario/puntos/carrito/avisos. La activación efectiva queda reservada al despliegue autorizado.
 
-### F-06C: compatibilidad y arquitectura
+| Regresión de esta fase | Descubiertas | Ejecutadas | Aprobadas | Fallidas | Errores | Omitidas |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Stripe PostgreSQL 18.6:5432, incluidas 6 nuevas (16.398 s) | 56 | 56 | 56 | 0 | 0 | 0 |
+| Aislamiento, incluida nueva carga productiva con alias (41.088 s) | 59 | 59 | 59 | 0 | 0 | 0 |
+| **Total sin duplicar focalizadas** | **115** | **115** | **115** | **0** | **0** | **0** |
 
-La tienda conserva un monolito Django MVT con seis aplicaciones (`user`, `home`, `product`, `cart`, `points`, `order`); checkout e integridad de pagos usan servicios ORM separados de las vistas. En producción, las claves originales del JSON permanecen intactas: PayPal Live usa `PAYPAL_CLIENT_ID` y `PAYPAL_CLIENT_SECRET`; Stripe Live conserva `STRIPE_PRIVATE_KEY` y `STRIPE_ENDPOINT_SECRET` mediante la compatibilidad del cargador. El cargador mantiene las correspondencias internas de F-06C únicamente con selección expresa `live` y rechaza valores contradictorios; no modifica el JSON. `STRIPE_PUBLIC_KEY` se conserva, aunque el Checkout alojado actual no la consume. Ninguna correspondencia Live se aplica en sandbox, `dev` o `test`. El merchant ID de cada entorno permanece separado y es obligatorio para iniciar un pago PayPal.
+La nueva carga real de prod se verificó con JSON sintético y sin ORM/red; las pruebas PostgreSQL modelan el contrato productivo sin cambiar settings/DB efectivos del ejecutor. El checkout real muestra ambos radios; la creación simulada usa el alias Live y el webhook firmado ficticio confirma Paid/On hold una sola vez con inventario, puntos y avisos. Firmas/entornos incorrectos se rechazan e importe/moneda incorrectos van a Review. No se usó SQLite, proveedores, SMTP real ni datos comerciales. Se conservaron todos los cambios anteriores y el ZIP único con manifiesto, CRC32 y SHA-256; no hubo commit ni push. Mensaje sugerido: `test: verificar Stripe Live y PayPal en el checkout productivo`.
 
-El propietario mantiene `PAYPAL_SANDBOX_CLIENT_ID`, `PAYPAL_SANDBOX_CLIENT_SECRET` y `PAYPAL_SANDBOX_MERCHANT_ID` directamente en el `secret.json` privado. Django los carga desde ahí al seleccionar `katyshop303.settings.postgres_sandbox`; no hay que exportarlos en Git Bash. El archivo debe permanecer fuera de Git y del ZIP. La aplicación no comprueba por sí sola si el merchant ID corresponde a una cuenta Business Sandbox: el propietario debe verificar la asociación de la aplicación REST y la cuenta Business en el [Dashboard de PayPal](https://developer.paypal.com/api/get-started/), y disponer de una cuenta Personal Sandbox distinta. No compartir los valores por chat ni registrarlos en logs.
-
-El retorno PayPal requiere la misma sesión del comprador y CSRF válido para la captura POST; el parámetro `token` por sí solo no confirma un pago. En localhost funcionó con `http://127.0.0.1:8000`, sin túnel. Si se usa un host público, debe tener HTTPS estable: con `KATYSHOP303_SANDBOX_PUBLIC_HOST`, las cookies de sesión y CSRF se marcan `Secure` y reCAPTCHA toma sus claves del JSON privado. Desactivar `KATYSHOP303_SANDBOX_LOCAL_CAPTCHA` antes de habilitar un host público y proteger adicionalmente el acceso al túnel. `wsgi.py` y `asgi.py` aún usan `katyshop303.settings` como valor predeterminado; verificar la configuración efectiva de IIS/Windows Server antes del despliegue. No se cambiaron esos puntos de entrada sin conocer la instalación real.
-
-La búsqueda de productos ya no materializa todos los resultados para decidir si existen: usa `EXISTS` con `LIMIT 1` y deja la paginación sobre un QuerySet sin evaluar. Medido en PostgreSQL sandbox: una consulta de comprobación antes y después, pero antes quedaba el resultado completo en memoria y después no. El contexto del carrito autenticado hizo cuatro consultas de lectura y ya carga sus productos con `select_related`; no se introdujo caché. La actualización de precios en el admin recorre carritos y merece revisión de rendimiento e integridad sobre un volumen representativo. La estructura de índices y otros refactors generales quedan para una tarea con evidencia adicional.
-
-Stripe sigue creando Checkout Sessions alojadas con importe, descuento, `order_id`, `attempt_id`, firma de webhook e idempotencia. Respecto al código original, ahora usa `customer_email` en vez de buscar o reutilizar el `id_customer_stripe` persistido; la continuidad de clientes Stripe debe decidirse y probarse en Test Mode antes de afirmar equivalencia. No se cambió ese contrato sin evidencia de proveedor.
-
-Stripe, Google reCAPTCHA en host público y SMTP requieren servicios externos y configuración separada; sus flujos reales no se probaron. PayPal Sandbox sí se probó con datos ficticios, sin validar PayPal Live. El editor activo es `django-prose-editor`. Una compatibilidad local permite aplicar la migración histórica de CKEditor 4 sin instalar ese paquete; `product.0003` solo actualiza el estado de migraciones y no transforma el HTML almacenado. Editar una descripción sí aplica la nueva sanitización y puede cambiar atributos HTML legados no admitidos: revisar una copia autorizada antes de desplegar. F-04 verificó trigramas y concurrencia en PostgreSQL 18.6 local; eso no valida producción ni datos reales. La carpeta `media/` debe preservarse por separado de la base. No usar datos ni credenciales reales en desarrollo.
-
-La tercera compra ficticia PayPal Sandbox autorizada (pedido local #3, USD 15.00) confirmó el retorno actualizado: GET mostró la pantalla de procesamiento, el navegador envió un POST interno con CSRF y recibió «Compra confirmada», sin botón adicional. PayPal Orders v2 informó orden y captura `COMPLETED`; PostgreSQL registró un único intento `Paid`, un evento `paid`, una disminución de inventario y un movimiento de puntos. Repetir solo el GET de retorno no volvió a capturar ni cambió esos registros. El servidor se inició con `--noreload`, se verificó un único proceso en el puerto 8000 y los estáticos respondieron HTTP 200.
-
-El diagnóstico de modernización se conserva como documento local privado y se incluye únicamente en el ZIP de auditoría.
-
-### F-07: presentación del retorno PayPal
-
-Las pantallas de procesamiento, compra confirmada, pago pendiente y pedido en revisión comparten `templates/order/paypal-layout.html`, el resumen del pedido y `static/css/paypal-flow.css`. La interfaz usa los colores del logotipo, un indicador de actividad que respeta `prefers-reduced-motion`, mensajes en español e inglés y enlaces al pedido. «Seguir comprando» aparece solo tras una confirmación. La pantalla de procesamiento conserva el POST automático con CSRF y ofrece un enlace informativo al pedido si no avanza; no contiene un botón manual de captura. La lógica financiera y las rutas no cambiaron.
-
-Se inspeccionaron en navegador los cuatro estados con datos sintéticos, en 360–390, 768 y 1366–1440 px; la hoja CSS respondió HTTP 200. El envío automático se probó en una base PostgreSQL temporal con proveedor simulado, sin contactar servicios de pago. La revisión visual de procesamiento utilizó una vista previa local de la misma plantilla con el envío desactivado solo para mantenerla visible durante la inspección.
-
-### F-08: inicio y catálogo
-
-La cabecera, el buscador, el minicarrito, el pie y el aviso de cookies comparten los colores y componentes de `static/css/site.css`. Inicio muestra categorías y productos activos reales; si no hay productos, informa el estado vacío. Tienda y categorías usan la misma tarjeta: imagen sin deformación, precio, disponibilidad y formularios POST con CSRF para agregar al carrito. Una búsqueda sin coincidencias muestra un mensaje y no vuelve al catálogo completo; continúa usando PostgreSQL `pg_trgm` y paginación. El selector de idioma mantiene inglés y español.
-
-En F-08 se conservó Bootstrap local `5.3.0-alpha1` hasta revisar las demás páginas; F-13 lo actualiza a `5.3.8` estable tras esa comprobación transversal. La cabecera nueva ya no necesita su JavaScript. Se retiró la carga global de Stripe.js, que no era utilizada por el Checkout alojado y causaba una petición externa al abrir cualquier página. No se modificó el inicio de Checkout, pagos, inventario ni puntos.
-
-### F-09: ficha de producto y correcciones F-08
-
-Portada, tienda, categoría y minicarrito precargan imágenes con `Prefetch` y usan la lista precargada para la primera imagen. La prueba PostgreSQL con 1 y 12 productos (dos imágenes por producto) observó una sola consulta a `ProductImage` por página; con 12 productos en minicarrito fueron dos consultas de imágenes en portada: una para productos destacados y otra para el carrito. No se cambió el esquema ni se añadió caché. El aviso de cookies minimizado libera la página y conserva ese estado durante la navegación en la sesión, sin registrar aceptación; restaurar y aceptar mantienen la decisión anterior en `localStorage`.
-
-La ficha usa la identidad visual F-08, galería con miniaturas accesibles, precio, disponibilidad, categorías, puntos y cantidad limitada por `available_limit` (10 cuando el stock es ilimitado). El formulario sigue siendo POST con CSRF y el backend valida inventario y cantidad; JavaScript solo facilita los controles y evita dobles envíos accidentales. Los productos inactivos dan 404. Las descripciones históricas se limpian al mostrarlas con `nh3`, conservando etiquetas de formato, enlaces HTTP/HTTPS/correo e imágenes, y descartando scripts, eventos HTML y enlaces peligrosos. No se reescribieron filas existentes.
-
-Se inspeccionó en navegador real con producto e imágenes sintéticos sobre la base PostgreSQL desechable: 360, 390, 768, 1024 y 1440 px sin desbordamiento horizontal; español e inglés; cambio de miniatura, cantidad y alta al carrito con mensaje de éxito. En un origen local nuevo, minimizar el aviso permitió navegar sin aceptar, el estado siguió minimizado al cambiar de página, los controles funcionaron con teclado y aceptación persistió tras recargar. No hubo errores de consola. Las pruebas de servicios de pago y datos comerciales históricos no se modificaron.
-
-Verificación F-09: 144/144 pruebas Django sobre PostgreSQL 18.6 aislado, 12/12 de aislamiento y 4/4 del ejecutor. `manage.py check` no encontró problemas y `makemigrations --check --dry-run` no detectó migraciones.
-
-### F-10: carrito y checkout
-
-El carrito presenta productos, imágenes o respaldo, precio unitario, cantidad, subtotal y resumen con importes calculados por el servidor. Las cantidades y la eliminación mantienen POST y CSRF; los errores y éxitos se muestran dentro de la página. Si un producto del carrito autenticado queda inactivo o sin stock suficiente, se muestra el problema y se oculta el acceso directo a checkout también en el minicarrito. El carrito de visitante sigue recalculando precios y validando su cookie en el servidor.
-
-Checkout muestra dirección, notas, puntos, resumen, método de pago y términos con etiquetas y errores por campo. El canje y retiro de puntos usan los endpoints existentes y recargan los importes autorizados por Django; JavaScript no decide el total. Las opciones PayPal y Stripe solo aparecen cuando el entorno y las credenciales del proveedor correspondiente están habilitados. `postgres_test` conserva opciones sintéticas para pruebas con proveedores simulados; `postgres_sandbox` requiere la habilitación explícita existente y solo puede mostrar credenciales Sandbox. No se modificaron los servicios financieros, las capturas, inventario ni puntos. Los archivos visuales usan la versión `f10` de URL para evitar CSS/JS antiguo en caché.
-
-La revisión visual usó PostgreSQL 18.6 desechable y datos sintéticos en navegador a 360, 390, 768, 1024 y 1440 px, español e inglés, con carrito lleno/vacío y checkout. Se comprobaron imágenes y respaldo, cambios de cantidad, eliminación, dirección, selección de pago y canje/retiro de puntos; no se inició ningún pago. La regresión F-10 descubrió y aprobó 158/158 pruebas Django sobre PostgreSQL 18.6 aislado (144 previas y 14 nuevas), 12/12 de aislamiento y 4/4 del ejecutor. `check` dio cero problemas y `makemigrations --check --dry-run` no detectó cambios.
-
-### F-11: área de cliente y pedidos
-
-Perfil, direcciones, pedidos y puntos comparten un layout de cuenta con navegación activa del servidor, menú lateral en escritorio y enlaces compactos en móvil. Las pantallas reutilizan los tokens de la tienda, muestran etiquetas asociadas a campos, errores, confirmaciones y cancelación. El perfil conserva el correo de acceso de solo lectura y el flujo de contraseña existente. Cerrar sesión ahora exige POST con CSRF. Se retiraron las cinco hojas y scripts heredados de cuenta sin consumidores.
-
-Las listas de pedidos y puntos exigen autenticación explícita; el detalle continúa filtrado por comprador y devuelve 404 para pedidos ajenos o identificadores inválidos. El historial mantiene 20 registros por página, orden estable y estados vacíos. El pago se presenta separado del estado del pedido: un cobro completado no equivale a envío. Se consultan intentos y eventos de revisión sin exponer sus motivos privados, transacciones ni respuestas del proveedor. Los pedidos históricos conservan nombres, cantidades, precios y direcciones; el seguimiento presenta todas las entradas, incluso sin enlace, y solo enlaza URLs HTTP/HTTPS válidas sin credenciales.
-
-El editor actual sigue trabajando sobre la primera dirección guardada; ahora conserva otras direcciones del comprador en vez de sobrescribirlas. No incorpora operaciones nuevas de alta múltiple, selección o eliminación. Las direcciones de pedidos anteriores permanecen intactas. Los límites de longitud de los campos se validan contra los tamaños ya existentes del modelo, también en el formulario compartido de checkout. No se cambian modelos, migraciones, servicios de pago, inventario ni movimientos de puntos.
-
-La cobertura F-11 está en `tests_postgres.test_f11` y requiere el ejecutor PostgreSQL aislado. Incluye autorización, perfil, direcciones, CSRF, estados, seguimiento, paginación, traducciones y consultas sin N+1. Para la regresión completa, usar los módulos de aplicaciones con su nombre completo, evitando que el descubrimiento por carpeta importe `product.tests` fuera de `applications`:
-
-```bash
-"$KATYSHOP303_PYTHON" -B manage.py test applications.user.tests applications.order.tests applications.home.tests applications.product.tests applications.cart.tests applications.points.tests tests_postgres --settings=katyshop303.settings.postgres_test -v 1
-```
-
-La revisión visual real utilizó datos sintéticos en PostgreSQL desechable a 360, 390, 768, 1024 y 1440 px: perfil, direcciones, errores, historial, detalle, puntos y estados vacíos, con español e inglés. Se verificaron guardado y cancelación, estado obligatorio por país, paginación, teclado, foco y navegación móvil. El captcha se sustituyó únicamente dentro del proceso temporal de vista previa para evitar contacto con Google; el formulario entregado conserva reCAPTCHA. No se contactaron proveedores de pago ni se abrieron enlaces externos de seguimiento. Las validaciones de Stripe Test Mode, PayPal Live y despliegue conservan su alcance pendiente independiente.
-
-Verificación final F-11: 183/183 pruebas Django sobre PostgreSQL 18.6 aislado (25 nuevas), 12/12 de aislamiento y 4/4 de seguridad del ejecutor; cero fallidas u omitidas en esos bloques finales. `check`, sintaxis y comprobación de migraciones pasaron. No se utilizó SQLite. La incidencia inicial de descubrimiento y su corrección de comando están registradas en la documentación privada de modernización.
-
-### F-12: autenticación y cierre visual verificados
-
-Se retomaron los cambios existentes sobre `f25bb63c37dbc38522423360df23db11c8eac1d2`, sin reiniciar el desarrollo. Login, registro, activación y recuperación comparten el diseño F-08/F-11, formularios con etiquetas, errores por campo, traducciones y controles de contraseña. Se conservan reCAPTCHA, el carrito de visitante, la sesión y el retorno seguro al checkout. El registro normaliza el correo, valida tamaños y contraseñas y serializa altas concurrentes por correo en PostgreSQL; usuario y carrito se crean en la misma transacción.
-
-La activación usa tokens Django con `PASSWORD_RESET_TIMEOUT` (valor predeterminado de Django: 259200 segundos, tres días), confirmación mediante POST y CSRF, bloqueo de usuario e invalidación tras activar o reenviar. Los enlaces históricos de seis caracteres no contienen fecha de emisión: `User.modified` no acredita su antigüedad y no se acepta como caducidad retroactiva. Se conserva la ruta antigua y presenta acceso al reenvío para obtener un enlace firmado nuevo; las cuentas y los datos se conservan. El reenvío responde de forma neutral para cuentas desconocidas, activas e inactivas y aplica un intervalo mínimo de 60 segundos con bloqueo de fila. El intervalo usa la fecha de modificación existente y puede alargarse si otra operación modifica al usuario; no se añadió un campo ni migración.
-
-La recuperación conserva `default_token_generator`, comprobación en GET y POST y consumo transaccional. Los avisos administrativos de registro, activación y cambio de contraseña se mantienen con sus destinatarios originales y solo el ID interno en el cuerpo; no incluyen nombres, correos de compradores, contraseñas ni tokens. Todas las pruebas utilizaron exclusivamente correo `locmem`. Un fallo de entrega no expone la excepción SMTP ni revierte una cuenta ya creada: se permite solicitar el reenvío. La corrección de presentación F-11 hace prevalecer `Refunded` sobre un evento histórico de revisión, manteniendo advertencia si existe un intento actualmente `Review`; el modelo no permite afirmar la resolución de un evento solo por sus notas.
-
-CSRF se verificó en el navegador de la app sobre un servidor temporal nuevo: un formulario fresco inició sesión y un formulario abierto antes de otro login recibió 403 por token anterior a la rotación. Recargar obtiene el token vigente. Las pruebas cubren también ausencia de token y origen ajeno (403) y POST válidos del mismo origen. No se deshabilitó CSRF, no se añadió `csrf_exempt` y no se cambiaron `trusted origins` ni cookies productivas. La causa exacta del rechazo de la conversación interrumpida no puede reconstruirse con la evidencia disponible.
-
-Validación del 25 de octubre de 2026: **219 descubiertas, ejecutadas y aprobadas** en la regresión Django sobre PostgreSQL 18.6 desechable; **12/12** de aislamiento y **4/4** del ejecutor; cero fallidas u omitidas. Primero pasaron las **36/36** específicas de F-12, incluidas concurrencia de registro, activación, reenvío y recuperación. `manage.py check`: cero problemas; `makemigrations --check --dry-run`: sin cambios; sintaxis de nueve archivos Python y `auth.js`, 14 `__init__.py` vacíos y `git diff --check`: correctos. No se utilizó SQLite, no se contactaron proveedores y no se hicieron commits ni push.
-
-La primera entrega dejó pendiente la matriz responsive porque la herramienta mantuvo unos 1100 px y Computer Use detuvo el intento de Chrome. Esas capturas siguen sin acreditar tamaños móviles. En la continuación de cierre, la capacidad documentada del navegador de la app sí adoptó los cinco tamaños: `window.innerWidth` fue 360, 390, 768, 1024 y 1440, con `documentElement.clientWidth` de 345, 375, 753, 1009 y 1425 px por la barra vertical. Se revisaron 15 pantallas/estados en cada idioma, 150 combinaciones, sin desbordamiento horizontal; también 150 recorridos Tab con orden correcto y foco visible de 3 px. Los estados incluyen errores y confirmaciones generados por las vistas reales con datos sintéticos, POST protegido y correo locmem; su inspección visual utiliza instantáneas de esas respuestas, sin volver a enviar contraseñas en el navegador.
-
-Se corrigieron dos defectos visuales demostrados: faltaba la traducción española de la confirmación neutral de recuperación y el borde de los campos tenía contraste 2.08:1 sobre blanco; ahora es 3.50:1. Se actualizó a `auth.css?v=f12.1` tras observar que el navegador conservaba el color anterior en caché. No cambian geometría, backend, tokens, CSRF ni sesiones. La confirmación y los bordes finales se verificaron de nuevo a los cinco tamaños; los siete CSS y cuatro JS respondieron HTTP 200 y no aparecieron errores/advertencias en la consola observada. Mostrar/ocultar contraseña funciona con Espacio, el menú móvil con Enter/Escape y el selector de idioma conserva su POST existente.
-
-**F-12 cerrada dentro de su alcance local.** Tras la traducción pasaron 7/7 pruebas de recuperación; después del último ajuste visual pasaron las dos específicas de plantilla/idioma y la regresión F-12 final de 36/36, sin fallidas ni omitidas en cada bloque. La regresión global anterior de 219/219, aislamiento 12/12 y ejecutor 4/4 se reutilizan: no se repitieron porque solo cambiaron un borde, su versión de CSS y una traducción. El catálogo MO conserva todas sus entradas previas y añade únicamente la traducción corregida. `git diff --check` correcto. La vista previa se cerró, eliminó su base desechable y restauró el viewport; el clúster existente se conserva. La revisión no certifica lector de pantalla, dispositivos físicos, reCAPTCHA externo ni despliegue. No se inicia F-13.
-
-### F-13: Bootstrap estable y coherencia visual
-
-Bootstrap local pasa de `5.3.0-alpha1` a **5.3.8**, última estable de la serie 5 confirmada en la documentación oficial al ejecutar la tarea. Se reemplazaron los 44 archivos distribuidos existentes (32 CSS/mapas y 12 JavaScript/mapas), con licencia MIT y sin instalar herramientas ni cambiar dependencias Python. La tienda carga una sola hoja local `bootstrap.min.css?v=5.3.8`; sus componentes propios no requieren cargar JavaScript Bootstrap. Los 44 recursos coinciden byte por byte con la distribución oficial.
-
-Se corrigieron defectos observados de presentación: contacto adopta los tokens compartidos, etiquetas y errores por campo; términos, privacidad y reglas conservan sus textos con títulos y contraste legibles; 404 conserva su estado HTTP y ofrece navegación común traducida. Los bordes de formularios compartidos alcanzan 3.50:1 sobre blanco, el foco usa azul de 3 px y el foco de cantidades queda dentro del control para evitar recortes. Se actualizaron las versiones de URL de las hojas afectadas. No cambian modelos, autenticación, sesiones, pagos, inventario ni puntos.
-
-Se abrieron 34 pantallas/estados en inglés y español a **360, 390, 768, 1024 y 1440 px efectivos**: 340 combinaciones finales sin desbordamiento horizontal, con `innerWidth` y `clientWidth` registrados. Incluyen tienda, cuenta, autenticación, contacto, información legal, errores y cuatro resultados PayPal sintéticos. Pasaron 110 recorridos de teclado y 20 comprobaciones adicionales del foco de cantidades; se comprobaron menú, minicarrito, cookies, buscador, idioma, galería, cantidades y retorno de autenticación a checkout. Los 27 CSS/JS referenciados respondieron HTTP 200 y no se observaron errores o advertencias de consola. La vista previa usó exclusivamente datos sintéticos y PostgreSQL aislado, correo locmem y red externa bloqueada; ya está cerrada y su base temporal eliminada.
-
-Validación final: **226 pruebas Django descubiertas/ejecutadas/aprobadas** sobre PostgreSQL 18.6 (incluye siete nuevas F-13), **12/12** de aislamiento y **4/4** del ejecutor; cero fallidas u omitidas en los bloques finales. Primero pasaron las siete específicas F-13. `check`, comprobación de migraciones, sintaxis de 120 archivos Python y 16 JavaScript, 15 `__init__.py` vacíos y `git diff --check` correctos. Un primer intento del bloque de seguridad se lanzó por error mientras seguía activa la suite global y falló en cuatro comprobaciones de preparación al encontrar su base ocupada; las protecciones conservaron la base y la repetición secuencial final pasó 4/4.
-
-**Pendiente concreto:** probar en navegador `prefers-reduced-motion: reduce`; las reglas CSS están presentes y revisadas, pero la herramienta disponible no ofrece emulación de esa preferencia y no se certifica su ejecución. En Chrome: DevTools → More tools → Rendering → Emulate CSS media feature prefers-reduced-motion → reduce; en una vista previa aislada de procesamiento, comprobar indicador estático, transiciones ausentes y navegación operativa, manteniendo desactivado el POST automático exclusivamente en esa vista previa. Las páginas genéricas 403/500 no se modernizaron ni se certificaron visualmente. Esta revisión no certifica lectores de pantalla, dispositivos físicos ni servicios externos. La documentación privada detalla evidencia y límites; no se inicia otra fase ni se hace commit o push.
-
-### Cierre puntual de F-13: reglas de puntos
-
-La vista pública de reglas ahora obtiene directamente las tasas de configuración para visitantes y compradores; el ejemplo de $100 refleja esa misma tasa. Si no hay configuración válida, omite las cifras de conversión en vez de mostrar importes vacíos o inventados. El encabezado «reserve of law» queda fuera del párrafo precedente. No se cambian las reglas ni los servicios de puntos, pagos o inventario. La frase contractual que sitúa la acreditación después del envío sigue intacta: su discrepancia aparente con el crédito tras el pago queda para decisión de la propietaria.
-
-El navegador de Windows interrumpió la comprobación de movimiento reducido porque Computer Use no pudo determinar la URL activa con confianza. **No se ha comprobado `reduce` en navegador.** Para completarla en Chrome, abrir únicamente una vista previa local aislada con datos sintéticos y procesamiento sin envío automático, activar DevTools → More tools → Rendering → Emulate CSS media feature `prefers-reduced-motion: reduce` y comprobar que el indicador está inmóvil, las transiciones generales son inmediatas y menú móvil/minicarrito siguen abriendo y cerrando. No usar una página de pago real para esta comprobación.
-
-Validación del cierre puntual: dos pruebas nuevas de puntos 2/2, regresión Django PostgreSQL 18.6 **228/228** (incluye las nuevas), aislamiento **12/12** y seguridad del ejecutor **4/4**; sin fallidas ni omitidas en los bloques finales. `check` y migraciones correctos. La vista previa y su base desechable se cerraron y el clúster local iniciado para esta comprobación se detuvo.
-
-### F-14: preparación local de Stripe Test Mode
-
-**Preparación local comprobada con mocks y eventos sintéticos; Stripe externo sigue pendiente.** No se leyó ni modificó `secret.json`, no se inició sesión en Stripe ni se crearon sesiones o pagos externos. Checkout alojado, modelos, migraciones y PayPal se conservan.
-
-El código ya seleccionaba `STRIPE_ENVIRONMENT=test/live`, comprobaba el prefijo de la clave privada y verificaba firmas y `livemode` del evento. El cargador sandbox solo admitía PayPal: ahora puede exponer también **`STRIPE_TEST_PRIVATE_KEY`** (`sk_test_…`) y **`STRIPE_TEST_ENDPOINT_SECRET`** (`whsec_…`) del JSON central, exclusivamente al seleccionar **`KATYSHOP303_SANDBOX_STRIPE_TEST=1`**. Son los nombres Test que ya esperaban los consumidores; no se requiere clave pública para el Checkout alojado. Ese selector no contiene credenciales ni habilita llamadas. Sin él se conserva la carga anterior; con él ambas claves son obligatorias y no hay alternativa Live. `STRIPE_PUBLIC_KEY`, `STRIPE_PRIVATE_KEY` y `STRIPE_ENDPOINT_SECRET` originales permanecen intactos. `postgres_test` nunca carga claves del JSON, aunque se active ese selector.
-
-El prefijo `whsec_` no identifica Test o Live: el propietario debe verificar la cuenta y el origen del secreto. El cargador rechaza reutilizar un secreto de webhook Live conocido en el mismo JSON; no puede acreditar por sí solo la procedencia de un valor etiquetado incorrectamente. El listener de Stripe CLI usa su propio secreto, distinto del endpoint del Dashboard. No copiar valores al chat, variables de entorno, argumentos de comandos, Git, logs ni ZIP.
-
-El ensayo Stripe dispone del módulo **`katyshop303.settings.postgres_stripe_test`**, independiente del sandbox PayPal: fija PostgreSQL 18.6, clúster/ruta/rol/puerto locales y la base **nueva** `katyshop303_f14_stripe_test` con comentario `katyshop303-f14-stripe-test-only`. Exige `KATYSHOP303_ALLOW_STRIPE_TEST_COMMANDS=1`, rechaza el ejecutor automatizado y cualquier destino distinto. Por defecto no abre el JSON ni habilita pagos; no carga claves PayPal y deja ese proveedor deshabilitado. La carga del par Test requiere el selector anterior; las llamadas y recepción de webhooks requieren además `KATYSHOP303_STRIPE_TEST_PROVIDER_CALLS=1`, que no habilita PayPal. Para login sin Google se puede activar `KATYSHOP303_STRIPE_TEST_LOCAL_CAPTCHA=1`, restringido al host/puerto `127.0.0.1:8000` o `localhost:8000` y solicitudes loopback; no se admite host público en esta configuración. Se comprobó el módulo sobre una base recién creada: migraciones completas, siete tablas comerciales vacías y posterior eliminación tras cotejar OID y marca, sin leer el JSON.
-
-F-14 valida el importe y moneda del snapshot del intento antes de crear cupones/sesiones y rechaza respuestas con `livemode` incorrecto o ausente, importes/monedas discrepantes, enlaces fuera de Checkout y caducidad pasada. `PaymentOperation` registra inicio, ID recibido y error por categoría, junto a las claves de idempotencia estables, sin serializar excepciones, respuestas, enlaces ni datos del comprador. Si la respuesta se pierde, el webhook firmado puede recuperar la sesión desde `order_id`/`attempt_id`; el reintento conserva las claves. La creación de un intento de 24 horas o más queda bloqueada para conciliación manual, incluso si no consta una llamada previa: es una barrera conservadora para intentos históricos. Stripe permite eliminar claves de idempotencia tras 24 horas; reutilizarlas después puede crear otra operación. [Contrato oficial de idempotencia](https://docs.stripe.com/api/idempotent_requests).
-
-Los eventos Stripe aceptados guardan ID, resultado y datos financieros disponibles en `PaymentEvent`, en la misma transacción que la confirmación. Un éxito asíncrono no marcado pagado deja evidencia idempotente de revisión. Firmas incorrectas o vencidas, entorno incorrecto, referencias ajenas y payloads inválidos se rechazan; duplicados y resultados tardíos conservan los efectos comerciales una sola vez. Volver por éxito/cancelación en el navegador no acredita un pago ni anula la sesión remota. `customer_email` sigue siendo el contrato vigente; no se ha probado externamente continuidad de clientes Stripe históricos.
-
-Pruebas específicas reproducibles, con las variables PostgreSQL aisladas de F-04 y el intérprete aprobado:
-
-```bash
-"$KATYSHOP303_PYTHON" -B manage.py test tests_postgres.test_f14 --settings=katyshop303.settings.postgres_test -v 1
-```
-
-La regresión completa usa el comando de F-11, que descubre también F-14. Ejecutar después, secuencialmente, `python -B -m unittest tests_postgres.runner_safety_checks -v` con ese mismo intérprete y settings, y `python -B -m unittest discover -s tests_isolation -v`. No usar SQLite ni ejecutar seguridad del ejecutor mientras la suite utiliza su base temporal.
-
-Para la **primera prueba externa futura**, pendiente de autorización expresa:
-
-1. El propietario debe autorizar cuenta/entorno Stripe Test, acceso, listener y una compra ficticia, e introducir privadamente las dos claves Test indicadas en `secret.json`. No se han comprobado su existencia ni procedencia. La CLI no estaba en PATH durante F-14; no se instaló ni autenticó.
-2. Crear una **base PostgreSQL 18.6 nueva y desechable** en el clúster local verificado, propiedad de `katyshop303_owner`, con el nombre y comentario F-14 indicados, y habilitar `pg_trgm` exclusivamente allí. Si ya existe, detenerse: no reutilizarla ni borrarla por nombre. No tocar `katyshop303_f06_sandbox`, que conserva el historial PayPal. Seleccionar el nuevo módulo y ejecutar `check` y `migrate --noinput` con la carga del JSON y llamadas desactivadas. Crear administrador, comprador, dirección, tasas de puntos y un producto de stock limitado enteramente ficticios. No copiar usuarios, productos o datos existentes.
-3. Con cuenta autorizada, correo locmem, acceso local y Test seleccionado, habilitar `KATYSHOP303_SANDBOX_STRIPE_TEST=1` y `KATYSHOP303_STRIPE_TEST_PROVIDER_CALLS=1`; iniciar un único proceso local sin autoreload. Mantener el mismo origen de retorno durante los reintentos. Las credenciales permanecen en el JSON; el selector genérico PayPal no es necesario. La sesión local de configuración se muestra debajo: las opciones de carga y llamadas solo se activan después de la autorización externa.
-4. Tras autorizar e instalar/autenticar la CLI para la cuenta Test correcta, usar `stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired --forward-to http://127.0.0.1:8000/webhook-stripe/`, **sin `--live`**. Guardar privadamente el secreto de ese listener en `STRIPE_TEST_ENDPOINT_SECRET` y reiniciar el proceso para recargarlo. Alternativamente, registrar un endpoint HTTPS Test con payload **Snapshot** y su propio secreto. [Webhooks y listener oficiales](https://docs.stripe.com/webhooks).
-5. Crear una compra pequeña ficticia desde el checkout de la aplicación; pagar solo con una [tarjeta de prueba oficial](https://docs.stripe.com/testing). Comprobar en Stripe y localmente sesión, `payment_intent`, evento firmado, importe/moneda y `livemode=false`. Cotejar `Order`, `PaymentAttempt`, `PaymentEvent`, `PaymentOperation`, `PaymentNotification`, inventario y movimientos de puntos; repetir la entrega del mismo evento y confirmar que no se duplican. Probar cancelación y expiración por separado. Los eventos de `stripe trigger` son sintéticos y no sustituyen una compra vinculada al pedido local.
-6. Detener listener/servidor y desactivar los selectores de llamadas/carga al finalizar; eliminar únicamente la base desechable cuya identidad se verificó. No repetir las compras PayPal ni iniciar Stripe Live o despliegue.
-
-Configuración Git Bash para esa futura base nueva, con el clúster local ya verificado y activo (estos valores no son credenciales):
-
-```bash
-export KATYSHOP303_PYTHON="../../entornos/katyshop303/Scripts/python.exe"
-export DJANGO_SETTINGS_MODULE=katyshop303.settings.postgres_stripe_test
-export KATYSHOP303_ALLOW_STRIPE_TEST_COMMANDS=1
-export KATYSHOP303_PG_HOST=127.0.0.1
-export KATYSHOP303_PG_PORT=55432
-export KATYSHOP303_PG_DATABASE=katyshop303_f14_stripe_test
-export KATYSHOP303_PG_USER=katyshop303_owner
-export KATYSHOP303_PG_DATA_DIR="C:/Users/Ronny/Desktop/entornos/katyshop303_pg18_data"
-export KATYSHOP303_PG_PASSWORD_FILE="C:/Users/Ronny/Desktop/entornos/katyshop303_pg18_auth/password.txt"
-unset KATYSHOP303_SANDBOX_STRIPE_TEST KATYSHOP303_STRIPE_TEST_PROVIDER_CALLS
-export KATYSHOP303_STRIPE_TEST_LOCAL_CAPTCHA=1
-"$KATYSHOP303_PYTHON" -B manage.py check
-"$KATYSHOP303_PYTHON" -B manage.py migrate --noinput
-# Tras autorización externa y configuración privada del par Test/listener:
-# export KATYSHOP303_SANDBOX_STRIPE_TEST=1
-# export KATYSHOP303_STRIPE_TEST_PROVIDER_CALLS=1
-# "$KATYSHOP303_PYTHON" -B manage.py runserver --noreload --insecure 127.0.0.1:8000
-```
-
-El acceso a la cuenta, las claves, el listener y la compra externa son pendientes explícitos; los mocks locales no los certifican. La base F-14 usada para comprobar configuración se eliminó: el ensayo futuro requiere crear otra nueva con identidad comprobada. Resultados finales y auditoría de esta fase constan en la documentación privada de modernización y el manifiesto del ZIP único.
-
-Resultado final F-14: **252 descubiertas, ejecutadas y aprobadas** en Django PostgreSQL 18.6 (incluye **24/24** específicas), **18/18** de aislamiento y **4/4** del ejecutor; cero fallidas y omitidas. `check`, migraciones, sintaxis de diez Python y `git diff --check HEAD` correctos; 14 inicializadores propios vacíos. Ambas bases desechables se eliminaron y se detuvo el clúster iniciado para la fase. Sin SQLite ni pruebas externas Stripe.
-
-### Stripe — Preparación productiva sin validación externa
-
-F-14B (25 de octubre de 2026) prepara la integración conservando Django MVT, Checkout alojado y los servicios financieros. **No autoriza activar producción.** No hay acceso autorizado a la cuenta Stripe de la propietaria: no se ejecutaron sesiones, cobros ni webhooks externos, tampoco en Test. No se leyó `secret.json`, ni se modificaron PayPal, sus compras, modelos, migraciones o dependencias.
-
-1. **Verificado localmente.** Python 3.14.9, Django 6.1.2, PostgreSQL 18.6 aislado y stripe-python 16.0.0. Se reforzaron las barreras locales/productivas, el formato de claves y secreto de firma, IDs, URLs nuevas/guardadas, centavos exactos y máximo de 100 líneas antes de crear cupones. `postgres_test` usa un transporte Stripe que impide HTTP incluso si se le inyecta una clave; `dev`, `test` y módulos desconocidos bloquean el inicio y la reutilización de enlaces.
-2. **Contratos oficiales.** La serialización real del SDK 16.0.0, interceptada en memoria, usa `client.v1.coupons.create(params, options=...)` y `client.v1.checkout.sessions.create(params, options=...)`, con API `2026-09-30.endive`. Se contrastaron [sesiones](https://docs.stripe.com/api/checkout/sessions), [fulfillment](https://docs.stripe.com/checkout/fulfillment), [webhooks](https://docs.stripe.com/webhooks), [idempotencia](https://docs.stripe.com/api/idempotent_requests), [claves](https://docs.stripe.com/keys), [pruebas](https://docs.stripe.com/testing) y [versionado](https://docs.stripe.com/api/versioning). Se conserva el payload previo para no cambiar parámetros durante un reintento idempotente. El receptor usa payload **Snapshot** firmado; los ejemplos Thin/v2 no son intercambiables. La matriz y diferencias respecto a la receta de fulfillment constan en `docs/MODERNIZACION.md` privado.
-3. **Simulado.** Pagos/pending/rechazo asíncrono/expiración, duplicados, segundo intento/cobro, eventos tardíos y fuera de orden, retorno antes/después del webhook, respuesta perdida, error SQL real controlado con rollback y repetición concurrente desde dos conexiones PostgreSQL. Un pago de USD 9 descuenta una unidad, canjea 35 puntos, acredita nueve y genera un aviso local una vez. No se garantiza entrega SMTP exactamente una vez ante una caída externa.
-4. **Sin verificación externa.** Cuenta, permisos, claves reales, procedencia del secreto, compatibilidad efectiva del endpoint/API, método habilitado, TLS, llegada/reentrega de eventos, correo y primer pago siguen pendientes. No se consideran certificadas por los mocks. La presentación de moneda mediante Adaptive Pricing depende del Dashboard; la moneda de integración continúa siendo USD y debe revisarse antes de activar.
-5. **Activación futura.** Conservar `STRIPE_PUBLIC_KEY`, `STRIPE_PRIVATE_KEY` y `STRIPE_ENDPOINT_SECRET` originales. La clave pública sigue sin consumirse en Checkout alojado. Live exige `katyshop303.settings.prod`, selección explícita `KATYSHOP303_STRIPE_ENVIRONMENT=live`, prefijo privado correspondiente y **`KATYSHOP303_STRIPE_LIVE_ENABLED=1`**, desactivado por defecto. Ese interruptor tampoco concede autorización humana. Se rechazan bases `test_*`, las tres bases locales conocidas y motores distintos de PostgreSQL, comprobando también la conexión efectiva. No existe alternativa automática Test/Live. El cliente admite `sk_` y `rk_` del entorno; el cargador Test operativo anterior mantiene su contrato `sk_test_`. Ningún prefijo acredita identidad de cuenta o permisos. Verificar cuenta titular, permisos de Checkout/cupones, par Live y secreto propio del endpoint, cuatro eventos suscritos, Snapshot y API del SDK, HTTPS/TLS y proxy/IIS, base productiva correcta, método `card`, recepción y entrega de eventos, responsables de conciliación y compensación. No habilitar nada en esta fase.
-6. **Primer pago autorizado.** Solo tras autorización y verificaciones anteriores, relacionar pedido/intento con Session, PaymentIntent y evento en la misma cuenta y entorno. Cotejar USD/importe, metadata, referencias y estado de pago antes de entregar; comprobar `Order`, `PaymentAttempt`, `PaymentEvent`, `PaymentOperation`, inventario, puntos y `PaymentNotification`. Reentregar autorizadamente el evento y confirmar ausencia de nuevos efectos. Documentar evidencia operativa sin claves ni payloads privados. No marcar pedidos pagados por el retorno del navegador.
-7. **Si falla el webhook.** Identificar HTTP: 400 para firma/payload/identidad inválidos; 503 para configuración deshabilitada, secreto ausente o fallo temporal; 200 para eventos procesados, duplicados o tipos ajenos. Corregir la causa y solicitar reentrega del evento desde Workbench con autorización; verificar de nuevo los efectos. Un 200 con `Review` exige intervención comercial. Si el resultado externo es incierto, conservar el intento y buscar por sus IDs/metadata en la cuenta autorizada antes de crear otro. Pasadas 24 horas no reintentar creación sin conciliación. No pegar firmas antiguas, cambiar estados por SQL ni realizar reembolsos automáticos. Un aviso `Sending` o de entrega incierta requiere comprobar recepción antes de reenviarlo.
-
-Pruebas F-14B con el entorno PostgreSQL aislado de F-04 y sin SQLite:
-
-```bash
-"$KATYSHOP303_PYTHON" -B manage.py test tests_postgres.test_f14 tests_postgres.test_f14b --settings=katyshop303.settings.postgres_test -v 1
-```
-
-Después ejecutar la regresión completa de F-11 y, secuencialmente al finalizar, aislamiento y seguridad del ejecutor. Los resultados finales F-14B se registran en la documentación privada y `MANIFEST.txt` del ZIP único de auditoría.
-
-Cierre F-14B: **271 descubiertas, ejecutadas y aprobadas** en Django PostgreSQL 18.6, **19/19** de aislamiento y **4/4** del ejecutor, sin fallidas ni omitidas. Las 43 Stripe y 50 focalizadas ampliadas son subconjuntos de la global. `check`, migraciones, sintaxis de siete Python y `git diff --check HEAD` correctos; 14 inicializadores propios vacíos. La base temporal y fixtures se eliminaron y el clúster iniciado se detuvo. No se utilizó SQLite ni se ejecutó integración externa Stripe.
-
-### F-15: auditoría local de correo y reCAPTCHA (26 de octubre de 2026)
-
-Se conservan Django MVT, django-recaptcha **4.1.0/v3**, SMTP por `MAILERS` y las claves originales `EMAIL`, `PASS_EMAIL`, `RECAPTCHA_PUBLIC_KEY` y `RECAPTCHA_PRIVATE_KEY` de `secret.json`. Su compatibilidad se comprobó con un cargador sintético; el JSON privado no se abrió. No cambian modelos, migraciones, proveedores de pago, inventario, puntos ni compensaciones.
-
-- **Validado localmente:** destinatarios separados de comprador/administración, activación y recuperación firmadas con caducidad e invalidación, neutralidad de recuperación/reenvío y del registro válido repetido, aislamiento de fallos de correo respecto al pago confirmado y descarte de avisos al revertir la transacción. El registro mantiene una sola cuenta/carrito bajo concurrencia. La alerta de stock ahora espera `on_commit`; los avisos de contraseña solo incluyen el ID interno.
-- **Defectos corregidos:** contacto imprimía excepciones SMTP y aceptaba un resultado cero como éxito; `PaymentNotification.last_error` guardaba texto privado de la excepción; el seguimiento administrativo fallaba sin dirección/tracking, no gestionaba SMTP y podía enviar enlaces inseguros. Los resultados cero del backend ya no acreditan envío. Se fija timeout SMTP de diez segundos, conservando Gmail/587/STARTTLS y los nombres privados existentes.
-- **reCAPTCHA:** los cuatro formularios protegidos mantienen el widget/transporte existente y exigen `success=true`, ausencia de errores del proveedor, acción exacta (`login`, `register`, `profile`, `contact`), puntuación numérica finita de **0.5 a 1** y hostname permitido por `ALLOWED_HOSTS`. Token ausente, rechazo, repetición comunicada por Google, timeout o respuesta mal formada bloquean la operación con un error genérico. Timeout de verificación: diez segundos. La clave privada y las respuestas del proveedor no se imprimen. El modo sintético local de login conserva sus barreras; no se habilita en producción.
-- **Simulado:** mensajes en locmem; backend SMTP real de Django con transporte totalmente mockeado, incluidos conexión/TLS/autenticación/envío fallidos; `siteverify` y errores HTTP/JSON/red/cuota. Los tokens reCAPTCHA no proceden de Google. [Google documenta verificación y uso único de tokens](https://developers.google.com/recaptcha/docs/verify); la aplicación verifica cada envío y depende del proveedor para caducidad y consumo. La [FAQ oficial](https://developers.google.com/recaptcha/docs/faq) advierte que ciertos excesos de cuota pueden devolver una puntuación fija alta: una respuesta con aviso de error también se rechaza.
-- **Pendiente externo:** recepción SMTP, spam/rebotes, SPF/DKIM/DMARC, credenciales y TLS reales; cuenta/tipo de claves v3, dominios, proyecto/migración y cuota/facturación aplicables, carga JavaScript, puntuaciones y UX reales de reCAPTCHA. Los detalles y referencias oficiales están en `docs/MODERNIZACION.md` privado. No se migró una cuenta ni se activó un servicio externo.
-
-`Sent` significa aceptación por el backend para los dos correos del pedido, no entrega al buzón. Si el comprador lo recibió y falló el aviso administrativo, el conjunto queda `Failed`: verificar **ambos** destinatarios antes de autorizar un reenvío. Los estados `Pending`/`Sending` tras una interrupción conservan la recuperación administrativa existente y no se reenvían automáticamente por duplicados de pago. El tracking es una acción manual repetible, sin garantía de envío único. Registro/recuperación/reenvío tienen respuesta pública neutral, pero no se han igualado tiempos SMTP ni implementado limitación general por IP; recuperación y reenvío conservan sus formularios sin captcha. Ninguna prueba local certifica ausencia total de enumeración por tiempos o abuso a gran escala.
-
-Con las variables PostgreSQL aisladas de F-04 y su clúster activo, ejecutar primero:
-
-```bash
-"$KATYSHOP303_PYTHON" -B manage.py test tests_postgres.test_f15 tests_postgres.test_f12 applications.home.tests --settings=katyshop303.settings.postgres_test --noinput -v 1
-```
-
-Después, la regresión completa indicada en F-11 y, de forma secuencial, aislamiento y seguridad del ejecutor. Resultado F-15: **308 pruebas Django descubiertas, ejecutadas y aprobadas** en PostgreSQL 18.6, incluidas **37 nuevas F-15**; focalizadas **74/74**, aislamiento **20/20**, seguridad del ejecutor **4/4**. Cero fallidas y omitidas en esos bloques finales. `check`: cero problemas; comprobación de migraciones: sin cambios; sintaxis de 125 Python, 14 inicializadores vacíos y `git diff --check HEAD`: correctos. Base temporal y fixtures eliminados; clúster iniciado para la tarea detenido. Sin SQLite, correo real ni validación externa de reCAPTCHA. El ZIP único incluye todo el delta Git, instrucciones, documentación privada y manifiesto, con CRC y SHA-256 verificados. Sin commit, push ni despliegue.
-
-### F-15B: correcciones menores de contacto y correo
-
-`ContactForm.email` usa ahora `EmailField` para rechazar direcciones inválidas también mediante POST directo; conserva su widget y CSS. Se retiró el argumento explícito `fail_silently=False` de cuatro llamadas a `EmailMessage.send()`, conservando su valor predeterminado y el comportamiento SMTP existente. Las tres nuevas pruebas PostgreSQL comprueban correo inválido sin envío, correo válido y rechazo por reCAPTCHA ausente/inválido/no disponible. Verificación final: **311/311 Django PostgreSQL**, focalizadas **77/77**, aislamiento **20/20** y seguridad del ejecutor **4/4**, cero fallidas/omitidas. Check, migraciones, sintaxis y diff correctos; sin SQLite ni servicios externos. Se preservó F-15 y se detuvo el clúster iniciado para F-15B. Los detalles de reproducción y cierre constan en la sección F-15B de la documentación privada.
+Verificación estática final: 146 Python con AST válido, 17 inicializadores propios vacíos y git diff --check HEAD correcto. No se excluye código necesario del delta por seguridad.

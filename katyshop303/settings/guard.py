@@ -15,11 +15,19 @@ def validate_cli_settings(environ, argv=()):
             continue
         if selected != module:
             raise RuntimeError('--settings debe coincidir con DJANGO_SETTINGS_MODULE.')
+    if module == 'katyshop303.settings.test':
+        raise RuntimeError('Configuración retirada: use postgres_test en 5432; no utilice SQLite.')
     if module in {
         'katyshop303.settings.dev',
-        'katyshop303.settings.test',
         'katyshop303.settings.postgres_test',
     }:
+        if module == 'katyshop303.settings.dev' and 'test' in options:
+            raise RuntimeError('Use postgres_test para pruebas; no utilice los datos históricos.')
+        if module == 'katyshop303.settings.postgres_test' and options:
+            if options[0] not in {'test', 'check', 'makemigrations'} or (
+                    options[0] == 'makemigrations' and
+                    not {'--check', '--dry-run'}.issubset(options)):
+                raise RuntimeError('postgres_test solo admite test, check y makemigrations --check --dry-run.')
         return module
     if module == 'katyshop303.settings.postgres_sandbox':
         if 'test' in options:
@@ -42,7 +50,6 @@ def validate_cli_settings(environ, argv=()):
         )
     raise RuntimeError(
         'Defina DJANGO_SETTINGS_MODULE como katyshop303.settings.dev o '
-        'katyshop303.settings.test, katyshop303.settings.postgres_test '
-        'o katyshop303.settings.postgres_sandbox '
+        'katyshop303.settings.postgres_test '
         'antes de ejecutar manage.py.'
     )

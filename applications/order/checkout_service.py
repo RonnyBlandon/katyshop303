@@ -1,6 +1,7 @@
 from decimal import Decimal
 
 from django.core.exceptions import ValidationError
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -66,6 +67,12 @@ def prepare_order(user, shipment, payment_method, checkout_key=None):
     """Create a consistent pending snapshot; provider calls happen after commit."""
     if not user.is_authenticated or not user.is_active:
         raise ValidationError('A valid buyer is required.')
+    if settings.SETTINGS_MODULE == 'katyshop303.settings.dev':
+        from katyshop303.local_commercial import (TEST_EMAIL, local_payment_enabled,
+                                                 require_local_commercial_database)
+        if not local_payment_enabled(payment_method) or user.email != TEST_EMAIL:
+            raise ValidationError('Local checkout requires the authorized Sandbox test buyer.')
+        require_local_commercial_database()
     if payment_method not in dict(PAYMENT_METHODS):
         raise ValidationError('Payment method is unavailable.')
     country = Country.objects.filter(name=shipment.get('country')).first()
@@ -78,6 +85,8 @@ def prepare_order(user, shipment, payment_method, checkout_key=None):
     for field in ('name', 'last_name', 'city', 'address_1', 'postal_code'):
         if not str(shipment.get(field) or '').strip():
             raise ValidationError('Shipping address is incomplete.')
+    if len(f"{shipment['name']} {shipment['last_name']}") > OrderAddress._meta.get_field('name').max_length:
+        raise ValidationError('Shipping recipient name is too long.')
 
     with transaction.atomic():
         User.objects.select_for_update().get(pk=user.pk)

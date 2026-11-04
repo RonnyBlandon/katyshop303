@@ -24,6 +24,7 @@ def send_order_to_user(order):
         raise SMTPException('Customer email was not accepted by the backend.')
     # Notify the administrators of the new order.
     mail_admin = create_html_mail(
+        source_email=order.id_user.email,
         user_email=get_secret("EMAIL"),
         subject=f"[Katy Shop 303]: New order #{order.id}",
         template_name='send_email/admin-order.html',
@@ -38,5 +39,7 @@ def send_order_to_user(order):
             'user_email': order.id_user.email, 'user_name': order.id_user.name+" "+order.id_user.last_name
         }
     )
+    mail_admin.local_test_kind = 'order_admin'
+    mail_admin.local_test_order_id = order.pk
     if mail_admin.send() != 1:
         raise SMTPException('Administrator email was not accepted by the backend.')

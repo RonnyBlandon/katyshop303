@@ -1,8 +1,6 @@
-"""Create and remove only this run's isolated PostgreSQL test database."""
+"""Guard Django's disposable test DB on the existing local PostgreSQL server."""
 
-import ipaddress
 import secrets
-from pathlib import Path
 from unittest.mock import patch
 
 import psycopg
@@ -10,11 +8,16 @@ from psycopg import sql
 from django.conf import settings
 from django.db import connection
 from django.test.runner import DiscoverRunner
+from .local_postgres import verify_local_postgres
 
 
 class IsolatedPostgresRunner(DiscoverRunner):
-    test_name = 'test_katyshop303_f04'
-    base_name = 'katyshop303_f04'
+    test_name = 'test_katyshop303'
+    base_name = 'postgres'
+
+    def _validate_names(self):
+        if self.test_name != 'test_katyshop303' or self.base_name != 'postgres':
+            raise RuntimeError('Nombre de base no autorizado; las bases comerciales están protegidas.')
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
@@ -23,7 +26,16 @@ class IsolatedPostgresRunner(DiscoverRunner):
         self._marker_confirmed = False
 
     def _connect(self, database):
+        self._validate_names()
         config = settings.DATABASES['default']
+        if database not in (self.base_name, self.test_name) or set(settings.DATABASES) != {'default'}:
+            raise RuntimeError('Destino PostgreSQL de pruebas no autorizado.')
+        for effective in (config, connection.settings_dict):
+            if (effective.get('ENGINE') != 'django.db.backends.postgresql' or
+                    effective.get('HOST') != '127.0.0.1' or str(effective.get('PORT')) != '5432' or
+                    effective.get('NAME') not in (self.base_name, self.test_name) or
+                    effective.get('TEST', {}).get('MIRROR')):
+                raise RuntimeError('Destino PostgreSQL de pruebas no autorizado.')
         return psycopg.connect(
             host=config['HOST'], port=config['PORT'], dbname=database,
             user=config['USER'], password=config['PASSWORD'],
@@ -31,25 +43,10 @@ class IsolatedPostgresRunner(DiscoverRunner):
         )
 
     def _verify_cluster(self, database_connection, expected_database):
-        with database_connection.cursor() as cursor:
-            cursor.execute(
-                "SELECT current_setting('server_version'), "
-                "current_setting('data_directory'), "
-                "current_setting('listen_addresses'), "
-                "inet_server_addr()::text, inet_server_port(), "
-                "current_database(), current_user"
-            )
-            version, directory, listeners, address, port, name, user = cursor.fetchone()
-        if (
-            version != '18.6'
-            or Path(directory).resolve() != settings.CLUSTER.resolve()
-            or listeners != '127.0.0.1'
-            or ipaddress.ip_interface(address).ip != ipaddress.ip_address('127.0.0.1')
-            or port != 55432
-            or name != expected_database
-            or user != 'katyshop303_owner'
-        ):
-            raise RuntimeError('La conexión no pertenece al clúster aislado esperado.')
+        self._validate_names()
+        if expected_database not in (self.base_name, self.test_name):
+            raise RuntimeError('Nombre de base PostgreSQL no autorizado.')
+        verify_local_postgres(database_connection, expected_database, settings.LOCAL_POSTGRES_TEST_USER)
 
     def _database_record(self, admin_connection):
         with admin_connection.cursor() as cursor:
@@ -61,32 +58,44 @@ class IsolatedPostgresRunner(DiscoverRunner):
             return cursor.fetchone()
 
     def _preflight(self):
+        self._validate_names()
         config = settings.DATABASES['default']
         if (
             config['ENGINE'] != 'django.db.backends.postgresql'
             or config['NAME'] != self.base_name
             or config['TEST']['NAME'] != self.test_name
+            or config['TEST'].get('TEMPLATE') != 'template0'
+            or config['TEST'].get('MIRROR')
+            or connection.settings_dict.get('NAME') != self.base_name
             or self.keepdb
             or self.parallel > 1
         ):
             raise RuntimeError('Configuración de pruebas PostgreSQL no autorizada.')
         with self._connect(self.base_name) as admin:
             self._verify_cluster(admin, self.base_name)
+            with admin.cursor() as cursor:
+                cursor.execute('SELECT rolcreatedb OR rolsuper FROM pg_roles WHERE rolname = current_user')
+                if cursor.fetchone() != (True,):
+                    raise RuntimeError('El rol local no tiene permiso CREATEDB; no se modifican permisos.')
             if self._database_record(admin):
                 raise RuntimeError('La base temporal ya existe; no se sobrescribirá.')
 
     def _create_test_database(self, verbosity, autoclobber, keepdb=False):
+        self._validate_names()
         if keepdb:
-            raise RuntimeError('--keepdb no está permitido en el clúster aislado.')
-        marker = 'katyshop303-f04-' + secrets.token_hex(16)
+            raise RuntimeError('--keepdb no está permitido para la base desechable.')
+        marker = 'katyshop303-django-tests-' + secrets.token_hex(16)
         with self._connect(self.base_name) as admin:
             self._verify_cluster(admin, self.base_name)
             if self._database_record(admin):
                 raise RuntimeError('La base temporal apareció antes de crearla.')
             with admin.cursor() as cursor:
-                cursor.execute(sql.SQL('CREATE DATABASE {}').format(
-                    sql.Identifier(self.test_name)
-                ))
+                # Use Django's standard PostgreSQL CREATE DATABASE operation,
+                # without its destructive duplicate-database fallback.
+                connection.creation._execute_create_test_db(cursor, {
+                    'dbname': connection.ops.quote_name(self.test_name),
+                    'suffix': 'WITH TEMPLATE template0',
+                }, keepdb=False)
             record = self._database_record(admin)
             if record is None or record[1] is not None:
                 raise RuntimeError('No se pudo acreditar la creación de la base temporal.')
@@ -115,6 +124,7 @@ class IsolatedPostgresRunner(DiscoverRunner):
         connection.settings_dict['NAME'] = self.base_name
 
     def _remove_owned_test_database(self):
+        self._validate_names()
         if self._created_oid is None or self._run_marker is None:
             return
         connection.close()

@@ -173,10 +173,8 @@ assert prod.STRIPE_LIVE_ENABLED is (os.environ.get('KATYSHOP303_STRIPE_LIVE_ENAB
             validate_cli_settings({})
         with self.assertRaises(RuntimeError):
             validate_cli_settings({'DJANGO_SETTINGS_MODULE': 'katyshop303.settings.prod'})
-        self.assertEqual(
-            validate_cli_settings({'DJANGO_SETTINGS_MODULE': 'katyshop303.settings.test'}),
-            'katyshop303.settings.test',
-        )
+        with self.assertRaisesRegex(RuntimeError, 'retirada'):
+            validate_cli_settings({'DJANGO_SETTINGS_MODULE': 'katyshop303.settings.test'})
         self.assertEqual(
             validate_cli_settings({'DJANGO_SETTINGS_MODULE': 'katyshop303.settings.postgres_test'}),
             'katyshop303.settings.postgres_test',
@@ -188,7 +186,7 @@ assert prod.STRIPE_LIVE_ENABLED is (os.environ.get('KATYSHOP303_STRIPE_LIVE_ENAB
             )
 
     def test_local_secret_source_never_opens_real_file(self):
-        for module in ('katyshop303.settings.dev', 'katyshop303.settings.test',
+        for module in ('katyshop303.settings.test',
                        'katyshop303.settings.postgres_test'):
             with self.subTest(module=module), patch('builtins.open') as open_file:
                 values = load_secret(module, Path('never-opened.json'))

@@ -102,6 +102,7 @@
 }
 
 .ks-paypal-spinner {
+  display: block;
   width: 40px;
   height: 40px;
   border: 3px solid #aac2ea;
@@ -215,6 +216,10 @@
   color: #fff;
   background: var(--ks-paypal-blue);
 }
+
+.ks-paypal-button[hidden] { display: none; }
+.ks-paypal-button:disabled { opacity: .65; cursor: wait; }
+.ks-paypal-card.is-settled .ks-paypal-spinner { animation: none; }
 
 .ks-paypal-button--primary:hover {
   color: #fff;
