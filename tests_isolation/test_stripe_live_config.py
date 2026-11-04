@@ -61,7 +61,8 @@ with patch.object(BaseDatabaseWrapper, 'ensure_connection', side_effect=Assertio
     with patch('applications.order.stripe.stripe.StripeClient') as client:
         Stripe()
         client.assert_called_once_with(source['STRIPE_PRIVATE_KEY'],
-                                       base_addresses={'api': 'https://api.stripe.com'})
+                                       base_addresses={'api': 'https://api.stripe.com'},
+                                       stripe_version='2026-09-30.endive')
         client.return_value.v1.checkout.sessions.create.assert_not_called()
     path = reverse('order_app:webhook_stripe')
     assert path == '/webhook-stripe/'

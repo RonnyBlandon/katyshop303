@@ -91,7 +91,8 @@ class ProductionStripeLiveTests(StripeFixtures, TestCase):
                 'https://katyshop303.com' + reverse('order_app:retry_payment', args=[self.attempt.pk]) + '?cancel=1')
             self.assertEqual(session[0], 'cs_live_synthetic_contract')
             factory.assert_called_once_with(self.live_secrets['STRIPE_PRIVATE_KEY'],
-                                           base_addresses={'api': 'https://api.stripe.com'})
+                                           base_addresses={'api': 'https://api.stripe.com'},
+                                           stripe_version='2026-09-30.endive')
             params = self.sdk.v1.checkout.sessions.create.call_args.args[0]
             self.assertEqual(params['payment_method_types'], ['card'])
             self.assertTrue(params['success_url'].startswith('https://katyshop303.com/'))

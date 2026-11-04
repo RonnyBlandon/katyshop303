@@ -172,6 +172,7 @@ class EditorAndAdminTests(TestCase):
         add_url = reverse('admin:product_product_add')
         response = self.client.get(add_url)
         self.assertEqual(response.status_code, 200)
+        self.assertContains(response, 'type="importmap"', count=1)
         self.assertContains(response, 'django_prose_editor/editor.js')
         for path in (
             'admin/css/base.css', 'django_prose_editor/editor.js',

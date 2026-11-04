@@ -178,12 +178,16 @@ class StripeAuditTests(StripeFixtures, TestCase):
                 requests.append((method, url, dict(headers), parse_qs(post_data)))
                 return json.dumps(responses.pop(0)), 200, {}
 
-        sdk = InstalledStripeClient('sk_test_f14b_synthetic', http_client=MemoryHTTP())
-        with patch('applications.order.stripe.stripe.StripeClient', return_value=sdk):
+        def make_client(key, **options):
+            options['http_client'] = MemoryHTTP()
+            return InstalledStripeClient(key, **options)
+
+        with patch('applications.order.stripe.stripe.StripeClient', side_effect=make_client):
             self.create_session()
         coupon, session = requests
         self.assertEqual((coupon[0], coupon[1]), ('post', 'https://api.stripe.com/v1/coupons'))
         self.assertEqual(session[1], 'https://api.stripe.com/v1/checkout/sessions')
+        self.assertEqual(coupon[2]['Stripe-Version'], '2026-09-30.endive')
         self.assertEqual(session[2]['Stripe-Version'], '2026-09-30.endive')
         self.assertEqual(session[2]['Idempotency-Key'], f'katyshop303-session-{self.attempt.pk}')
         self.assertEqual(coupon[2]['Idempotency-Key'], f'katyshop303-coupon-{self.attempt.pk}')

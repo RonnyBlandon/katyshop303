@@ -21,7 +21,11 @@ Tienda de comercio electrónico existente, recuperada y modernizada como proyect
 
 ## Tecnología y organización
 
-Python **3.14.9**, Django **6.1.2**, PostgreSQL **18.6**, Django Templates, Bootstrap **5.3.8** y JavaScript sin framework adicional. `requirements.txt` fija las dependencias directas: django-prose-editor con nh3, django-model-utils, django-recaptcha, Pillow, psycopg 3, Requests y Stripe. F-16 comprobó las versiones instaladas y `pip check`, sin actualizar paquetes. Las pruebas locales de compatibilidad no equivalen a una declaración de soporte oficial de cada tercero.
+Python **3.15.2**, Django **6.1.3**, PostgreSQL **18.6**, Django Templates, Bootstrap **5.3.8** y JavaScript sin framework adicional. `requirements.txt` fija Django, django-prose-editor con nh3, django-model-utils, django-recaptcha, Pillow, psycopg 3, Requests y Stripe. Django 6.1.3 incorpora soporte oficial para Python 3.15. [Notas de Django 6.1.3](https://docs.djangoproject.com/en/dev/releases/6.1.3/)
+
+El editor de productos usa **django-prose-editor 0.28.0** con **django-js-asset 5.0.0**, resuelto por el propio editor. Se retiró el pin transitivo temporal de 4.2.0. El controlador **psycopg 3.3.7** carga su componente binario de la misma versión. **Stripe SDK 16.1.0** envía explícitamente la API **2026-09-30.endive** para conservar el contrato de Checkout y cupones.
+
+La regresión de la actualización integral del **3 de noviembre de 2026** pasó **448/448 pruebas**. Incluye 370 en PostgreSQL 18.6, 9 de seguridad del ejecutor, 59 de aislamiento y configuración productiva, y 10 de JavaScript. El Admin abrió el formulario de productos con un único import map y permitió guardar y editar contenido saneado. `pip check`, `check --deploy` con configuración sintética y las comprobaciones de migraciones también pasaron. Granian 2.8.7 sirvió el WSGI del proyecto en el Windows local. El ensayo en Windows Server 2022 queda pendiente. El inventario y el procedimiento de reversión están en `docs/MODERNIZACION.md`.
 
 | Carpeta | Responsabilidad |
 | --- | --- |
@@ -39,7 +43,19 @@ Las vistas coordinan formularios y servicios ORM. `checkout_service.py` prepara 
 
 ## Desarrollo local
 
-Leer el `AGENTS.md` del directorio padre. KatyShop303 utiliza exclusivamente su entorno externo `../../entornos/katyshop303`, con Python 3.14.9 y Django 6.1.2. Verificar ejecutable, versión y `sys.prefix` antes de pruebas o instalaciones. No crear `.venv` dentro del repositorio, cambiar versiones para resolver fallos ni compartir el entorno con otro proyecto. La preparación de un entorno nuevo o cambios de dependencias requieren su tarea autorizada.
+Leer el `AGENTS.md` del directorio padre. KatyShop303 utiliza exclusivamente su entorno externo `../../entornos/katyshop303`, con Python 3.15.2 y Django 6.1.3. Verificar ejecutable, versión y `sys.prefix` antes de pruebas o instalaciones. No crear `.venv` dentro del repositorio, cambiar versiones para resolver fallos ni compartir el entorno con otro proyecto. La preparación de un entorno nuevo o cambios de dependencias requieren su tarea autorizada.
+
+Para arrancar el servidor local en Git Bash, desde una consola dedicada con pagos y SMTP desactivados:
+
+```bash
+cd '/c/Users/Ronny/Desktop/Django projects/katyshop303'
+KATYSHOP303_PYTHON='/c/Users/Ronny/Desktop/entornos/katyshop303/Scripts/python.exe'
+"$KATYSHOP303_PYTHON" -B -c 'import sys, django; print(sys.executable, sys.version, sys.prefix, django.get_version(), sep="\n")'
+export DJANGO_SETTINGS_MODULE=katyshop303.settings.dev
+unset KATYSHOP303_DEV_DATABASE KATYSHOP303_DEV_PAYPAL_SANDBOX KATYSHOP303_DEV_SMTP_TEST
+unset KATYSHOP303_DEV_STRIPE_TEST KATYSHOP303_DEV_STRIPE_WEBHOOK_SECRET
+"$KATYSHOP303_PYTHON" -B manage.py runserver 127.0.0.1:8001
+```
 
 `manage.py` exige un `DJANGO_SETTINGS_MODULE` explícito y coherente con `--settings`. **Todas las suites con base de datos usan `postgres_test` en el servidor existente 127.0.0.1:5432, con una base nueva y vacía; no usar SQLite ni las copias comerciales para regresiones destructivas.** El cargador consume internamente solo las credenciales PostgreSQL locales existentes; las claves de proveedores y correo de la suite siguen siendo sintéticas/locmem. `dev` selecciona `katyshop303_local` y correo en memoria. Gmail, PayPal Sandbox y Stripe Test requieren activaciones independientes descritas abajo. La selección de la restauración histórica conserva su aislamiento. Las credenciales de pagos Live no se cargan.
 
@@ -244,7 +260,7 @@ Stripe conserva Checkout alojado, centavos y descuento calculados por el backend
 
 ### Auditoría Stripe sin credenciales ni solicitudes al proveedor
 
-Se verificó el SDK **stripe-python 16.0.0** instalado, Python **3.14.9**, Django **6.1.2** y sus métodos `StripeClient.v1.coupons.create`, `v1.checkout.sessions.create` y `Webhook.construct_event`. La aplicación no sobrescribe `stripe_version`: el SDK envía **2026-09-30.endive**, comprobado mediante su transporte en memoria. No se actualizaron dependencias ni API. La versión del endpoint webhook de la cuenta sigue desconocida; no se deduce de la versión del SDK ([versionado oficial](https://docs.stripe.com/sdks/versioning)).
+En esa auditoría se verificaron **stripe-python 16.0.0**, Python **3.14.9**, Django **6.1.2** y los métodos `StripeClient.v1.coupons.create`, `v1.checkout.sessions.create` y `Webhook.construct_event`. El transporte en memoria confirmó que el SDK enviaba **2026-09-30.endive** por defecto. La aplicación ahora fija esa misma versión de API de forma explícita. La versión del endpoint webhook se comprueba por separado en la cuenta. [Versionado oficial de Stripe](https://docs.stripe.com/sdks/versioning)
 
 | Requisito y documentación oficial | Evidencia local / resultado |
 | --- | --- |
@@ -312,7 +328,7 @@ Se demostró un defecto nuevo: `STATICFILES_DIRS=[BASE_DIR/'static']` encontraba
 
 | Clasificación | Pendiente real |
 | --- | --- |
-| Bloqueante para el corte | Inspección autorizada de IIS, adaptador/servidor WSGI o ASGI compatible con Python 3.14, entorno exclusivo, rutas/ACL, HTTPS/proxy, mapa estáticos/media y arranque/reinicio. No existe un adaptador de producción fijado en requirements; no se conoce el activo en el VPS. |
+| Bloqueante para el corte | Inspección autorizada de IIS y del servidor WSGI o ASGI en el entorno productivo con Python 3.15.2, rutas/ACL, HTTPS/proxy, mapa estáticos/media y arranque/reinicio. La versión del servidor del VPS queda pendiente de comprobar. |
 | Bloqueante para el corte | Respaldo final reciente de base y media, restauración verificada, control de pagos en tránsito, aceptación de anomalías históricas y reversión ensayada. **Ni katyshop303_local con compras ficticias ni el respaldo de octubre son la base del corte definitivo.** |
 | Validación externa | PayPal Live, Stripe de la propietaria, SMTP/reCAPTCHA productivos, DNS/certificado y recepción real de eventos/avisos. PayPal Sandbox aprobado no certifica Live. La configuración productiva prevista conserva PayPal y Stripe Live; la activación efectiva de ambos se realizará en el despliegue autorizado, sin exigir claves Stripe Test. |
 | Observación no bloqueante por sí sola | Inventario NULL histórico con regla existente, observaciones visuales residuales y ausencia de recuperación automática de Session cuando se mantiene el contrato de pago actual. No se reabren defectos resueltos. |
@@ -378,7 +394,7 @@ El checkout ofrece las opciones internas `Paypal` y `Stripe` (tarjeta) cuando am
 
 - Que el endpoint entrega exactamente a esa URL, con HTTPS válido y sin redirección/login; IIS/proxy debe preservar el cuerpo y Stripe-Signature.
 - Que STRIPE_ENDPOINT_SECRET corresponde a ese endpoint Live; el prefijo por sí solo no acredita cuenta/entorno.
-- Formato Snapshot y versión efectiva de API compatible con los campos utilizados. SDK instalado: stripe-python 16.0.0, API de peticiones 2026-09-30.endive; no se cambió la versión de la cuenta.
+- Formato Snapshot y versión efectiva de API compatible con los campos utilizados. El cliente de stripe-python 16.1.0 envía `2026-09-30.endive`. La versión que usa el endpoint se comprueba por separado en la cuenta.
 - Suscripción a checkout.session.completed, checkout.session.async_payment_succeeded, checkout.session.async_payment_failed y checkout.session.expired; se mantiene el pago por tarjeta.
 - Permisos de la clave para Sessions/cupones y recepción/reintentos efectivos. Confirmar una operación real solo mediante autorización futura separada; no se hizo ni se propone ejecutarla en esta fase.
 

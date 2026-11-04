@@ -111,7 +111,11 @@ class Stripe:
         if not enabled:
             raise ValueError(disabled_message)
         self.environment = environment
-        options = {'base_addresses': {'api': 'https://api.stripe.com'}}
+        # Keep Checkout requests on the API version verified by the integration.
+        options = {
+            'base_addresses': {'api': 'https://api.stripe.com'},
+            'stripe_version': '2026-09-30.endive',
+        }
         if settings.SETTINGS_MODULE == 'katyshop303.settings.postgres_test':
             options['http_client'] = _IsolatedStripeHTTPClient()
         self.client = stripe.StripeClient(key, **options)
