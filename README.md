@@ -25,10 +25,10 @@ Con un entorno virtual activo, PostgreSQL configurado en la base `katyshop303_lo
 ```bash
 pip install -r requirements.txt
 python manage.py migrate
-python manage.py runserver 127.0.0.1:8001
+python manage.py runserver
 ```
 
-Abrir [http://localhost:8001](http://localhost:8001). En desarrollo los pagos utilizan PayPal Sandbox, sin dinero real. Los datos de conexión, correo, reCAPTCHA y PayPal se configuran en `secret.json`, que no se publica en Git.
+Abrir [http://127.0.0.1:8000](http://127.0.0.1:8000). En desarrollo los pagos utilizan PayPal Sandbox, sin dinero real. Los datos de conexión, correo, reCAPTCHA y PayPal se configuran en `secret.json`, que no se publica en Git.
 
 ## Pruebas
 

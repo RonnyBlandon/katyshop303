@@ -37,7 +37,7 @@ def order_receipt(order, *, admin=False):
         'footer': 'Payment receipt. This is not a tax invoice.',
         'help': 'Need help?', 'contact': 'Contact us',
     }
-    origin = ('http://localhost:8001' if settings.SETTINGS_MODULE == 'katyshop303.settings.dev'
+    origin = ('http://127.0.0.1:8000' if settings.SETTINGS_MODULE == 'katyshop303.settings.dev'
               else 'https://katyshop303.com')
     heading = (('Nuevo pedido pagado' if admin else '¡Gracias por tu compra!') if spanish else
                ('New paid order' if admin else 'Thank you for your purchase!'))
@@ -110,7 +110,7 @@ def send_order_to_user(order):
 def refund_receipt(refund, *, admin=False):
     order = refund.attempt.order
     spanish = (get_language() or 'en').startswith('es')
-    origin = 'http://localhost:8001' if settings.SETTINGS_MODULE == 'katyshop303.settings.dev' else 'https://katyshop303.com'
+    origin = 'http://127.0.0.1:8000' if settings.SETTINGS_MODULE == 'katyshop303.settings.dev' else 'https://katyshop303.com'
     path = (reverse('admin:order_order_refund', args=[order.pk]) if admin
             else reverse('user_app:order_details', args=[order.pk]))
     heading = ('Reembolso confirmado' if spanish else 'Refund confirmed')

@@ -29,8 +29,8 @@ with override('es'):
         assert 'cid:katyshop-logo' in html and 'max-width:600px' in html
         assert 'Content-ID: <katyshop-logo>' in msg.message().as_string()
         assert 'Leave at desk' in msg.body
-    assert '/my-account/orders/42/' in buyer.body
-    assert '/admin/order/order/42/change/' in admin.body
+    assert 'http://127.0.0.1:8000/my-account/orders/42/' in buyer.body
+    assert 'http://127.0.0.1:8000/admin/order/order/42/change/' in admin.body
     assert admin.local_test_order_id==42 and admin.local_test_kind=='order_admin'
     with patch('django.core.mail.EmailMultiAlternatives.send',return_value=1) as send:
         send_order_to_user(order)
