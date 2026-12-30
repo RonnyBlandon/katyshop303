@@ -91,7 +91,7 @@
         <p>We have finished processing your order.</p>
         <h3 class="order-sections">Status: <span class="order-status">{{ status }}</span></h3>
         <!-- Order Tracking -->
-        {% if tracking_link %}
+        {% if tracking %}
         <h3 class="order-sections">Tracking Information:</h3>
         <div class="container-tracking">
             <strong>shipping provider:</strong>
@@ -99,7 +99,7 @@
             <strong>Shipping date:</strong>
             <span>{{ shipping_date|date:'d F, Y' }}</span><br>
             <strong>shipping tracking:</strong>
-            <a href="{{ tracking_link }}" target="_blank" rel="noopener noreferrer">{{ tracking }}</a>
+            {% if tracking_link %}<a href="{{ tracking_link }}" target="_blank" rel="noopener noreferrer">{{ tracking }}</a>{% else %}{{ tracking }}{% endif %}
         </div>
         {% endif %}
         <!-- Order details -->

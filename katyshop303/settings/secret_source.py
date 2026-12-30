@@ -39,7 +39,11 @@ def dev_commercial_flags():
     for name in names:
         if os.environ.get(name, '0') not in ('0', '1'):
             raise ImproperlyConfigured(f'{name} solo admite 0 o 1.')
-    flags = tuple(os.environ.get(name) == '1' for name in names)
+    if os.environ.get('KATYSHOP303_DEV_STRIPE_TEST') == '1':
+        raise ImproperlyConfigured('Stripe is retired; remove KATYSHOP303_DEV_STRIPE_TEST.')
+    default_paypal = '1' if dev_database() == 'katyshop303_local' else '0'
+    flags = (os.environ.get(names[0], default_paypal) == '1',
+             os.environ.get(names[1], default_paypal) == '1', False)
     if any(flags):
         if dev_database() != 'katyshop303_local':
             raise ImproperlyConfigured('El ensayo comercial no admite la base histórica.')
@@ -184,15 +188,28 @@ def load_secret(settings_module, path):
                 if not isinstance(value, str) or not value.strip() or value != value.strip():
                     raise ImproperlyConfigured(f'Falta la credencial Sandbox {name}.')
                 paypal[name] = value
-        stripe_test = dev_stripe_test_keys(source) if stripe_enabled else {}
+            webhook_id = source.get('PAYPAL_SANDBOX_WEBHOOK_ID', '')
+            if not isinstance(webhook_id, str) or webhook_id != webhook_id.strip():
+                raise ImproperlyConfigured('Invalid Sandbox webhook ID.')
+            if webhook_id:
+                paypal['PAYPAL_SANDBOX_WEBHOOK_ID'] = webhook_id
+        buyer_email = source.get('LOCAL_TEST_BUYER_EMAIL', 'buyer@example.invalid')
+        from django.core.validators import validate_email
+        from django.core.exceptions import ValidationError
+        try:
+            if not isinstance(buyer_email, str) or buyer_email.strip() != buyer_email:
+                raise ValidationError('Invalid local test email.')
+            validate_email(buyer_email)
+        except ValidationError:
+            raise ImproperlyConfigured('LOCAL_TEST_BUYER_EMAIL debe ser un correo valido.') from None
         # Never resolve Live aliases in development.
         return {
+            'LOCAL_TEST_BUYER_EMAIL': buyer_email,
             'SECRET_KEY': 'katyshop303-isolated-synthetic-key-for-local-use-only',
             **{name: source[name] for name in required},
             'DB_NAME': selected_database,
             **captcha,
             **paypal,
-            **stripe_test,
         }
 
     if settings_module in ISOLATED_SETTINGS:
@@ -235,4 +252,7 @@ def load_secret(settings_module, path):
     if settings_module != 'katyshop303.settings.prod':
         raise ValueError(f'Módulo de configuración no permitido: {settings_module!r}')
     with open(path, encoding='utf-8') as source:
-        return _resolve_legacy_live_aliases(json.load(source))
+        # Historical Stripe records do not require access to the previous owner's keys.
+        values = {name: value for name, value in json.load(source).items()
+                  if not name.startswith('STRIPE_')}
+        return _resolve_legacy_live_aliases(values)

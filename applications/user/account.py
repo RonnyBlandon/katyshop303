@@ -1,15 +1,22 @@
 """Read-only presentation of a buyer's orders; no provider operations."""
-from django.db.models import Exists, OuterRef, Subquery
+from django.conf import settings
+from decimal import Decimal
+from django.db.models import Exists, OuterRef, Subquery, Sum, Value, DecimalField
+from django.db.models.functions import Coalesce
 from django.utils.translation import gettext_lazy as _
 from django.utils.http import url_has_allowed_host_and_scheme
 
-from applications.order.models import PaymentAttempt, PaymentEvent
+from applications.order.models import PaymentAttempt, PaymentEvent, PaymentRefund
 
 
 def account_orders(queryset):
     attempts = PaymentAttempt.objects.filter(order_id=OuterRef('pk'))
     latest = attempts.order_by('-created_at', '-pk')
+    refunds = PaymentRefund.objects.filter(attempt__order_id=OuterRef('pk'), status='Completed').order_by().values('attempt__order_id').annotate(total=Sum('amount')).values('total')
     return queryset.annotate(
+        refunded_total=(Value(Decimal('0.00'), output_field=DecimalField(max_digits=8, decimal_places=2))
+                        if getattr(settings, 'HISTORICAL_DATA', False) else
+                        Coalesce(Subquery(refunds[:1]), Value(Decimal('0.00')), output_field=DecimalField(max_digits=8, decimal_places=2))),
         latest_attempt_id=Subquery(latest.values('pk')[:1]),
         latest_payment_status=Subquery(latest.values('status')[:1]),
         display_currency=Subquery(latest.values('currency')[:1]),
@@ -27,6 +34,9 @@ def present_order(order):
     elif order.status == 'Review' or order.has_review_attempt or order.has_review_event:
         order.payment_label = _('Payment requires review')
         order.payment_tone = 'warning'
+    elif getattr(order, 'refunded_total', 0) > 0:
+        order.payment_label = _('Partially refunded')
+        order.payment_tone = 'neutral'
     elif order.has_paid_attempt or (order.transaction_id and order.status in ('On hold', 'Shipped')):
         order.payment_label = _('Payment completed')
         order.payment_tone = 'success'
@@ -44,6 +54,7 @@ def present_order(order):
         order.payment_label = _('Payment information unavailable')
     order.can_resume_payment = bool(
         order.latest_attempt_id and order.status == 'Pending' and
+        (order.payment_method != 'Stripe' or not getattr(settings, 'STRIPE_RETIRED', True)) and
         status in ('Pending', 'Failed', 'Cancelled', 'Expired') and
         not order.has_paid_attempt and not order.has_review_attempt and not order.has_review_event)
     order.display_currency = order.display_currency or 'USD'

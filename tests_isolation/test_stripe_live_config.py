@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class StripeLiveConfigurationTests(unittest.TestCase):
-    def test_production_bootstrap_resolves_legacy_keys_and_offers_both_without_test_keys(self):
+    def test_production_bootstrap_retires_stripe_despite_legacy_credentials_and_flags(self):
         code = '''
 import json
 from pathlib import Path
@@ -49,21 +49,26 @@ from django.urls import resolve, reverse
 from applications.order.views import WebhookStripeView
 with patch.object(BaseDatabaseWrapper, 'ensure_connection', side_effect=AssertionError('DB forbidden')):
     assert settings.SETTINGS_MODULE == 'katyshop303.settings.prod'
-    assert settings.PAYPAL_ENVIRONMENT == settings.STRIPE_ENVIRONMENT == 'live'
-    assert settings.STRIPE_LIVE_ENABLED is True
-    assert get_secret('STRIPE_LIVE_PRIVATE_KEY') == source['STRIPE_PRIVATE_KEY']
-    assert get_secret('STRIPE_LIVE_ENDPOINT_SECRET') == source['STRIPE_ENDPOINT_SECRET']
-    assert stripe_calls_enabled()
+    assert settings.PAYPAL_ENVIRONMENT == 'live'
+    assert settings.STRIPE_ENVIRONMENT == '' and settings.STRIPE_RETIRED
+    assert settings.STRIPE_LIVE_ENABLED is False
+    from katyshop303.settings.base import secret
+    assert not any(k.startswith('STRIPE_') for k in secret)
+    assert not stripe_calls_enabled()
     form = CheckoutForm()
-    assert [key for key, label in form.fields['payment_method'].choices] == ['Paypal', 'Stripe']
+    assert [key for key, label in form.fields['payment_method'].choices] == ['Paypal']
     assert 'value="Paypal"' in str(form['payment_method'])
-    assert 'value="Stripe"' in str(form['payment_method'])
+    assert 'value="Stripe"' not in str(form['payment_method'])
     with patch('applications.order.stripe.stripe.StripeClient') as client:
-        Stripe()
-        client.assert_called_once_with(source['STRIPE_PRIVATE_KEY'],
-                                       base_addresses={'api': 'https://api.stripe.com'},
-                                       stripe_version='2026-09-30.endive')
-        client.return_value.v1.checkout.sessions.create.assert_not_called()
+        try: Stripe()
+        except ValueError: pass
+        else: raise AssertionError('Retired provider constructed a client')
+        client.assert_not_called()
+    from django.test import RequestFactory
+    with patch('applications.order.views.stripe.Webhook.construct_event') as verify:
+        response = WebhookStripeView(RequestFactory().post('/webhook-stripe/', data='{}', content_type='application/json'))
+        assert response.status_code == 410
+        verify.assert_not_called()
     path = reverse('order_app:webhook_stripe')
     assert path == '/webhook-stripe/'
     match = resolve(path)

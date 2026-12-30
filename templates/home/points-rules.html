@@ -1,71 +1,32 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load i18n %}
+{% load static i18n %}
 
-{% block title %}{% trans 'Points Rules' %} · KatyShop303{% endblock title %}
-
-{% block css %} {% static 'css/terms.css' %}?v=f13 {% endblock css %}
-
+{% block title %}{% trans 'Points Rules' %} – KatyShop303{% endblock title %}
+{% block css %}{% static 'css/terms.css' %}?v=f13{% endblock css %}
 {% block content %}
 {% include 'includes/header.html' %}
 
-<!--Informacion de los Terminos y Condiciones de Uso*/-->
-
 <main class="terms ks-container" id="main-content">
     <h1>{% trans 'Points Rules' %}</h1>
+    <p class="ks-eyebrow">{% trans "Last updated: December 30, 2026." %}</p>
 
-    <p>
-        {% blocktrans %}KATY SHOP 303 has a points program that benefits customers for their loyalty, for each purchase
-        made in the store accumulates in a certain amount of points, points that can be exchanged for
-        discounts on future purchases.{% endblocktrans %}
-        <br><br>
-        {% blocktrans %}What is established in this points program is only for the United States, with the exception of the 
-        states of the Virgin Islands and Alaska is not available. It is the client's obligation to know and 
-        comply with the rules, update and report periodically on the katyshop303.com page to know their 
-        rights and accumulated points.{% endblocktrans %}
-        <br><br>
-        {% blocktrans %}Points will be credited to your account once the order has been paid for and shipped. The points do not have
-        expiration date and are not transferable from one account to another.{% endblocktrans %}
-        <br><br>
-        {% trans 'You can use your accumulated points on purchases, redeeming your points on the checkout page.' %}
-        <br><br>
-        {% if points_rates_available %}<strong>{% trans 'Conversion rates and redeemable points' %}</strong>
-        <br><br>
-        {% trans 'The number of points you can accumulate and redeem in discounts:' %}
-        <br><br>
-        {% if earning_points_rate > 1 %}
-        {% blocktrans %}Conversion rate into point accumulation on all wholesale products: $1 = {{ earning_points_rate }} points
-        Example: Shopping ${{ example_value }} in products and you earn {{ points_to_win }} points.{% endblocktrans %}
-        {% else %}
-        {% blocktrans %}Conversion rate into point accumulation on all wholesale products: $1 = {{ earning_points_rate }} point
-        Example: Shopping ${{ example_value }} in products and you earn {{ points_to_win }} points.{% endblocktrans %}
-        {% endif %}
-        <br><br>
-        {% blocktrans %}Conversion rate when redeeming points in discounts, this applies to all products in the store. {{ point_redemption_rate }} points
-        = $1 Example, you can redeem {{ point_redemption_rate }} points and have a discount of $1.{% endblocktrans %}
-        <br><br>
-        {% blocktrans %}The minimum you can redeem for a discount is {{ point_redemption_rate }} points per order.{% endblocktrans %}
-        <br><br>{% endif %}
-        {% blocktrans%}The maximum that you can redeem in points is determined by the minimum value of the order to pay, which
-        it's 5 dollars. This means that the maximum amount you can redeem in points will be equivalent to leaving
-        a minimum of 5 dollars to pay for the order. For example, if your total order is $100,
-        but you have points to redeem up to 120 dollars, you can redeem a maximum of 95 dollars in points,
-        since the minimum order value is 5 dollars.{% endblocktrans %}
-        <br><br>
-        
-    </p>
-    <h2>{% trans 'reserve of law' %}</h2>
-    <p>
-        {% blocktrans %}KATY SHOP 303 reserves the right to modify or cancel, partially or totally as necessary, the Rules, 
-        Terms and Conditions, rules, privileges, benefits or other special offers of the Points Program, 
-        without prior notice when modified or eliminated the program. This means that the Points program may 
-        make changes that affect, for example, the rules for crediting, redeeming or canceling Points, 
-        the value of Points, etc.{% endblocktrans %}
-        <br><br>
-        {% blocktrans %}In case of termination of the Program, all the Points accumulated by the clients will be cancelled, 
-        without generating any responsibility for the accumulated Balance or the Points not redeemed.{% endblocktrans %}
-        <br><br>
-    </p>
+    <h2>{% trans "How points work" %}</h2>
+    <p>{% trans "Points are credited to your account when your purchase payment is confirmed, based on the amount actually paid after discounts. They can be redeemed as discounts on eligible future purchases in checkout. Points have no cash value and cannot be transferred between accounts. There is no automatic expiration currently configured." %}</p>
+    <p>{% trans "Points redemption must leave at least $5 USD payable on the order. The actual discount cannot exceed your available points or the maximum allowed for that order. Checkout displays the current rates and any applicable limits." %}</p>
+
+    {% if points_rates_available %}
+    <p>{% blocktrans %}Earning rate: 1 USD paid = {{ earning_points_rate }} points. Example: for {{ example_value }} USD paid, you earn {{ points_to_win }} points.{% endblocktrans %}</p>
+    <p>{% blocktrans %}Redemption rate: {{ point_redemption_rate }} points = 1 USD discount. You must request at least {{ point_redemption_rate }} points to redeem a discount.{% endblocktrans %}</p>
+    {% else %}
+    <p>{% trans "Current conversion rates are not available. Please check again before redeeming points." %}</p>
+    {% endif %}
+    <h2>{% trans "Refunds and point adjustments" %}</h2>
+    <p>{% trans "For completed refunds, redeemed points are restored and points earned are reversed proportionally to the amount refunded; cumulative rounding accounts for all original points in a full refund. If earned points were already spent, deductions are limited to the available balance, without creating a negative balance. Any unrecovered points are recorded for review. The original purchase and points history remain available." %}</p>
+
+    <h2>{% trans "Program changes" %}</h2>
+    <p>{% trans "The store may update the conversion rates or program rules for future transactions. The current rules and rates are shown here. Changes do not remove mandatory consumer rights or alter points already accounted for on a confirmed purchase." %}</p>
+
+    <p><a href="{% url 'home_app:terms' %}">{% trans "Read the terms and conditions" %}</a></p>
 </main>
 
 {% include 'includes/footer.html' %}

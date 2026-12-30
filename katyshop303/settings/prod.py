@@ -3,9 +3,11 @@ from .base import *
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = False
 PAYPAL_ENVIRONMENT = os.environ.get('KATYSHOP303_PAYPAL_ENVIRONMENT', '')
-STRIPE_ENVIRONMENT = os.environ.get('KATYSHOP303_STRIPE_ENVIRONMENT', '')
-# Independent operational gate; installing Live keys or choosing the environment is insufficient.
-STRIPE_LIVE_ENABLED = os.environ.get('KATYSHOP303_STRIPE_LIVE_ENABLED') == '1'
+PAYPAL_WEBHOOK_ID = (secret.get('PAYPAL_LIVE_WEBHOOK_ID', '') if PAYPAL_ENVIRONMENT == 'live'
+                     else secret.get('PAYPAL_SANDBOX_WEBHOOK_ID', '') if PAYPAL_ENVIRONMENT == 'sandbox'
+                     else '')
+STRIPE_ENVIRONMENT = ''
+STRIPE_LIVE_ENABLED = False  # Retired; environment variables cannot reactivate Stripe.
 
 # HTTPS settings
 SECURE_SSL_REDIRECT = True

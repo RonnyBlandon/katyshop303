@@ -1,124 +1,44 @@
 {% extends 'base.html' %}
-{% load static %}
-{% load i18n %}
+{% load static i18n %}
 
-{% block title %}{% trans 'PRIVACY POLICY' %} · KatyShop303{% endblock title %}
-
-{% block css %} {% static 'css/terms.css' %}?v=f13 {% endblock css %}
-
+{% block title %}{% trans 'PRIVACY POLICY' %} – KatyShop303{% endblock title %}
+{% block css %}{% static 'css/terms.css' %}?v=f13{% endblock css %}
 {% block content %}
 {% include 'includes/header.html' %}
 
-<!--Informacion de los Terminos y Condiciones de Uso*/-->
-
 <main class="terms ks-container" id="main-content">
     <h1>{% trans 'PRIVACY POLICY' %}</h1>
+    <p class="ks-eyebrow">{% trans "Last updated: December 30, 2026." %}</p>
 
-    <p>
-        {% blocktrans %}This Privacy Policy establishes the terms in which "Katy Shop 303" uses and protects the information
-        what is provided by its users when using its website. This company is committed to security
-        of the data of its users. When we ask you to complete the personal information fields with which you
-        can be identified, we do so by ensuring that it will only be used in accordance with the terms of this
-        document. However, this Privacy Policy may change over time or be updated, so we
-        We recommend and emphasize that you continually review this page to ensure that you agree with such
-        changes.{% endblocktrans %} 
-    </p>
+    <h2>{% trans "1. Who is responsible for your information" %}</h2>
+    <p>{% trans "KatyShop303 is responsible for the personal information processed through its online store at katyshop303.com. This policy describes the information we collect, why we use it, who may receive it and how you can exercise your rights. For privacy requests, contact the store using the contact details below." %}</p>
 
-    <h2>{% trans 'Information that is collected' %}</h2>
-    
-    <p>
-        {% blocktrans%}Our website may collect personal information such as: Name, contact information such as your address
-        email address and demographic information. Likewise, when necessary, information may be requested
-        specific to process an order or make a delivery or billing.{% endblocktrans %}
-    </p>
+    <h2>{% trans "2. Information we collect" %}</h2>
+    <p>{% trans "Account information includes first and last name, email address, optional phone number, account status, authentication and verification information. Passwords are stored as hashes, not as readable passwords. When you place an order, we also collect the recipient, shipping address, country, state, city, postal code and any optional order notes. Do not include passwords, card numbers or sensitive personal information in order notes." %}</p>
+    <p>{% trans "We retain order items, quantities, prices, discounts, payment amounts, currency, transaction references, payment status and shipment tracking. Our records may include refund amounts, reasons, returned items, loyalty point adjustments and authorized administrative actions. Contact requests include the information you provide, such as your name, email, subject and message. Technical information, such as IP addresses, access times and browser information, may be processed for operation and security." %}</p>
 
-    <h2>{% trans 'Use of information collected' %}</h2>
-    
-    <p>
-        {% blocktrans %}Our website uses the information to provide the best possible service, particularly to maintain
-        a user registry, of orders if applicable, and to improve our products and services. It is possible that
-        emails are sent periodically through our site with special offers, new products and
-        other advertising information that we consider relevant to you or that may provide you with some benefit, these
-        Emails will be sent to the address you provide and may be canceled at any time.{% endblocktrans %}
-    </p>
-    
-    <h2>{% trans 'What are cookies?' %}</h2>
-    
-    <p>
-        {% blocktrans %}A cookie is a file that is downloaded to your computer when accessing certain web pages. The cookies
-        allow a web page, among other things, to store and retrieve information about the browsing habits of a
-        user or your computer, and depending on the information they contain and how you use your computer, they may be used to
-        recognize the user.{% endblocktrans %}
-    </p>
+    <h2>{% trans "3. How we use your information" %}</h2>
+    <p>{% trans "We process your information to register and verify accounts, authenticate users, manage carts, fulfill orders, process and reconcile payments and refunds, arrange delivery, administer loyalty points, respond to inquiries, prevent abuse and comply with legal and accounting obligations. We send transactional emails for account verification, password recovery, order confirmation, shipment tracking and refunds. These messages are related to your account or purchases, not advertising subscriptions." %}</p>
 
-    <h2>{% trans 'What types of cookies does this website use?' %}</h2>
+    <h2>{% trans "4. Payments and third parties" %}</h2>
+    <p>{% trans "New payments are handled by PayPal. You authorize payment on PayPal's site; KatyShop303 does not collect or store full card numbers, card security codes or your PayPal password. We retain the transaction identifiers, amount, status and other payment information needed to confirm the purchase and manage refunds. Historical records may identify Stripe as the provider of an earlier payment; Stripe is no longer active for new purchases." %}</p>
+    <p>{% trans "Necessary information may be shared with payment providers, carriers or fulfillment operators, hosting and email providers, and authorized staff to deliver the service. Google reCAPTCHA is used to detect abusive or automated activity on protected forms and may process device, IP and interaction signals. These third-party services may process data in other countries under their own privacy policies. We do not sell personal information or use advertising trackers in the current store implementation. Information may be disclosed when required by applicable law or to address legitimate security and fraud concerns." %}</p>
 
-    <p>
-        {% trans 'This website uses the following types of cookies:' %}<br>
-        <strong>{% trans 'Analysis cookies:' %}</strong> {% blocktrans %}Those that, well treated by us or by third parties, allow us to quantify the number of
-        users and thus carry out the measurement and statistical analysis of the use made by users of the service
-        offered. To do this, your browsing on our website is analyzed in order to improve the offer of products or
-        services we offer you.{% endblocktrans %}<br><br>
+    <h2>{% trans "5. Cookies and browser storage" %}</h2>
+    <p>{% trans "We use essential session and security cookies to keep you signed in, protect forms and support the shopping experience, a guest cart cookie to keep selected products and quantities, and preference cookies to remember your selected language. Browser local storage remembers acknowledgement of the cookie notice; session storage supports checkout and temporary interface messages. PayPal and Google reCAPTCHA may use their own cookies when their services are loaded. We do not currently use Google Analytics, Google AdSense or DoubleClick on the store." %}</p>
+    <p>{% trans "You can clear or block cookies and browser storage through your browser settings. Blocking essential cookies may prevent sign-in, cart or checkout functions from working correctly. Acknowledging the cookie notice does not disable or change the privacy settings of third-party providers." %}</p>
 
-        <strong>{% trans 'Technical cookies:' %}</strong> {% blocktrans %}They are those that allow the user to navigate through the restricted area and use its different
-        functions such as, for example, carrying out the process of purchasing an item.{% endblocktrans %}<br><br>
+    <h2>{% trans "6. Retention and security" %}</h2>
+    <p>{% trans "We keep personal information for as long as needed to provide the service and meet applicable legal, accounting, tax, fraud prevention and dispute resolution obligations. Paid orders, payment references, refunds and point adjustments may need to be retained even after account closure. We limit access to authorized personnel and protect authentication data. No online system can guarantee absolute security; backup copies may remain until the applicable backup retention cycle ends." %}</p>
 
-        <strong>{% trans 'Personalization cookies:' %}</strong> {% blocktrans %}They are those that allow the user to access the service with some characteristics of
-        general character predefined based on a series of criteria in the user's terminal, such as
-        They would be the language or the type of browser through which you connect to the service. Service.{% endblocktrans %}<br><br>
-    </p>
+    <h2>{% trans "7. Your rights and requests" %}</h2>
+    <p>{% trans "You can review and update available account and address information in your account. Depending on applicable law, you may request access, correction, removal or restriction of your personal information, or object to certain processing. Contact us to submit a request; we may verify your identity and explain any retention required by law or a valid dispute. Requests do not require you to share your password or payment credentials. You may also exercise applicable complaint rights with the relevant authority." %}</p>
+    <p>{% trans "We may update this policy to reflect changes to the store or applicable obligations. The date above identifies the current version. Material changes will be communicated where required." %}</p>
 
-    <h2>{% trans 'What are cookies?' %}</h2>
-
-    <p>
-        {% blocktrans %}A cookie is a file that is downloaded to your computer when accessing certain web pages. Cookies allow
-        that a web page, among other things, stores and retrieves information about the browsing habits of a user
-        or your computer, and depending on the information they contain and how you use your computer, they may be used to
-        recognize the user.{% endblocktrans %}
-    </p>
-
-    <h2>{% trans 'Disable cookies' %}</h2>
-
-    <p>
-        {% blocktrans %}You can allow, block or eliminate the cookies installed on your computer by configuring the options
-        of the browser installed on your computer.
-
-        Most web browsers offer the ability to allow, block or delete cookies.
-        installed on your computer.{% endblocktrans %}
-    </p>
-    
-    <h2>{% trans 'Third party cookies' %}</h2>
-
-    <p>
-        {% blocktrans %}This website uses third-party services to collect information for statistical and site usage purposes.
-        Web. DoubleClick cookies are used to improve the advertising included on the website. Are used to
-        target advertising according to content that is relevant to a user, thus improving the quality of the
-        experience in using it.
-
-        Specifically, we use the services of Google AdSense and Google Analytics for our statistics and
-        advertising. Some cookies are essential for the operation of the site, for example, the search engine
-        integrated.
-
-        Our site includes other features provided by third parties. You can easily share the content on networks
-        social networks such as Facebook, Twitter or Google +, with the buttons that we have included for this purpose.{% endblocktrans %}
-    </p>
-
-    <h2>{% trans 'Warning about the deletion of cookies.' %}</h2>
-
-    <p>
-        {% blocktrans %}You can delete and block all cookies on this site, but some of the site will not work or the quality of the site
-        website may be affected.{% endblocktrans %}<br>
-
-        {% blocktrans %}If you have any questions about our cookie policy, you can contact this website through our
-        Contact channels.{% endblocktrans %}<br>
-
-        {% blocktrans %}This company will not sell, assign or distribute personal information that is collected without your consent, except
-        that is required by a judge with a court order.{% endblocktrans %}<br><br>
-
-        {% trans '“Katy Shop 303” reserves the right to change the terms of this Privacy Policy at any time.' %}<br>
-    </p>
+    <p><a href="https://www.paypal.com/us/legalhub/paypal/privacy-full" rel="noopener noreferrer">PayPal</a> · <a href="https://policies.google.com/privacy" rel="noopener noreferrer">Google</a></p>
+    <p><a href="mailto:katyshop303@gmail.com">katyshop303@gmail.com</a> · <a href="{% url 'home_app:contact' %}">{% trans "Contact the store" %}</a></p>
+    <p><a href="{% url 'home_app:terms' %}">{% trans "Read the terms and conditions" %}</a></p>
 </main>
-
 
 {% include 'includes/footer.html' %}
 {% endblock content %}

@@ -14,6 +14,8 @@
     <section class="ks-account-card"><h2>{% trans 'Items in your order' %}</h2>
       <ul class="ks-order-items">{% for item in order.display_items %}<li><div><strong>{{ item.product_name }}</strong><p>{% trans 'Quantity' %}: {{ item.amount }} <span aria-hidden="true">·</span> {% trans 'Unit price' %}: {{ item.unit_price|floatformat:2 }} {{ order.display_currency }}</p></div><strong>{{ item.subtotal|floatformat:2 }} {{ order.display_currency }}</strong></li>{% empty %}<li>{% trans 'No item information is available for this order.' %}</li>{% endfor %}</ul>
     </section>
+    {% if order.refunded_total %}<section class="ks-account-card"><h2>{% trans 'Refunds' %}</h2><p>{% trans 'Total refunded' %}: {{ order.refunded_total|floatformat:2 }} {{ order.display_currency }}</p></section>{% endif %}
+    {% if order.notes %}<section class="ks-account-card"><h2>{% trans 'Order notes' %}</h2><p style="white-space:pre-wrap;overflow-wrap:anywhere">{{ order.notes }}</p></section>{% endif %}
     <section class="ks-account-card"><h2>{% trans 'Shipment tracking' %}</h2>{% for tracking in order.display_tracking %}<div class="ks-tracking"><h3>{{ tracking.shipping_company.name }}</h3><dl><div><dt>{% trans 'Shipping date' %}</dt><dd>{{ tracking.shipping_date|date:'d M Y' }}</dd></div><div><dt>{% trans 'Tracking number' %}</dt><dd>{{ tracking.tracking }}</dd></div></dl>{% if tracking.safe_url %}<a href="{{ tracking.safe_url }}" target="_blank" rel="noopener noreferrer">{% trans 'Track shipment' %} <span class="visually-hidden">{% trans '(opens in a new tab)' %}</span>↗</a>{% endif %}</div>{% empty %}<p class="ks-account-copy">{% trans 'No tracking information has been added yet.' %}</p>{% endfor %}</section>
   </div>
   <div class="ks-account-stack">

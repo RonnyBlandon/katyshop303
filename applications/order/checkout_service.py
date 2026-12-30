@@ -16,7 +16,7 @@ from .models import Order, OrderAddress, OrderItem, PaymentAttempt, PAYMENT_METH
 
 def _verify_existing_checkout(order, shipment, payment_method, country, state, user):
     """Accept only an exact repeat of the persisted commercial snapshot."""
-    if order.payment_method != payment_method:
+    if order.payment_method != payment_method or order.notes != (shipment.get('additional_info') or '').strip():
         raise ValidationError('Checkout details changed. Use the order payment flow.')
     addresses = list(order.order_address.all()[:2])
     expected_address = (f"{shipment['name']} {shipment['last_name']}", country.pk,
@@ -65,6 +65,8 @@ def _verify_existing_checkout(order, shipment, payment_method, country, state, u
 
 def prepare_order(user, shipment, payment_method, checkout_key=None):
     """Create a consistent pending snapshot; provider calls happen after commit."""
+    if payment_method == 'Stripe' and getattr(settings, 'STRIPE_RETIRED', True):
+        raise ValidationError('Stripe is no longer an available payment method.')
     if not user.is_authenticated or not user.is_active:
         raise ValidationError('A valid buyer is required.')
     if settings.SETTINGS_MODULE == 'katyshop303.settings.dev':
@@ -88,6 +90,9 @@ def prepare_order(user, shipment, payment_method, checkout_key=None):
     if len(f"{shipment['name']} {shipment['last_name']}") > OrderAddress._meta.get_field('name').max_length:
         raise ValidationError('Shipping recipient name is too long.')
 
+    notes = (shipment.get('additional_info') or '').strip()
+    if len(notes) > 1000:
+        raise ValidationError('Order notes must contain at most 1000 characters.')
     with transaction.atomic():
         User.objects.select_for_update().get(pk=user.pk)
         if checkout_key is not None:
@@ -145,7 +150,7 @@ def prepare_order(user, shipment, payment_method, checkout_key=None):
             points_to_redeem=cart.points_to_redeem,
             points_to_earn=points_to_earn,
             payment_method=payment_method,
-            checkout_key=checkout_key,
+            checkout_key=checkout_key, notes=notes,
         )
         OrderAddress.objects.create(
             name=f"{shipment['name']} {shipment['last_name']}",

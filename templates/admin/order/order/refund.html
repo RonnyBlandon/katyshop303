@@ -1,0 +1,22 @@
+{% extends "admin/base_site.html" %}
+{% load i18n %}
+{% block breadcrumbs %}<div class="breadcrumbs"><a href="{% url 'admin:index' %}">{% trans 'Home' %}</a> &rsaquo; <a href="{% url 'admin:order_order_changelist' %}">Orders</a> &rsaquo; <a href="{% url 'admin:order_order_change' order.pk %}">#{{ order.pk }}</a> &rsaquo; PayPal refunds</div>{% endblock %}
+{% block content %}
+<div class="module">
+  <h2>{% trans 'Refund summary' %}</h2>
+  <p>Original payment: <strong>{{ order.total|floatformat:2 }} USD</strong> &nbsp; Refunded: <strong>{{ refunded|floatformat:2 }} USD</strong> &nbsp; Remaining: <strong>{{ remaining|floatformat:2 }} USD</strong></p>
+  {% if records %}<table><thead><tr><th>Date</th><th>Amount</th><th>Status</th><th>PayPal ID</th><th>Reason</th><th>Restocked units</th><th>Points</th><th>Customer / Admin mail</th></tr></thead><tbody>
+  {% for row in records %}{% with r=row.refund %}<tr><td>{{ r.created_at }}</td><td>{{ r.amount }} {{ r.currency }}</td><td>{{ r.status }}{% if r.review_note %}<br>{{ r.review_note }}{% endif %}</td><td>{{ r.provider_refund_id|default:"—" }}</td><td>{{ r.reason }}</td><td>{% for product,qty in row.returns %}{{ product }} × {{ qty }}<br>{% empty %}—{% endfor %}</td><td>+{{ r.points_restored }} / −{{ r.points_revoked }}{% if r.points_unrecovered %}<br>Unrecovered: {{ r.points_unrecovered }}{% endif %}</td><td>{{ r.customer_mail }} / {{ r.admin_mail }}</td></tr>{% endwith %}{% endfor %}
+  </tbody></table>{% endif %}
+</div>
+{% if open_refund %}<p class="errornote">A refund is awaiting verification. Do not submit another refund until it is resolved.</p>{% endif %}
+{% if remaining > 0 and not open_refund and order.status != 'Refunded' %}
+  <form method="post">{% csrf_token %}<input type="hidden" name="operation" value="refund">
+    <fieldset class="module aligned"><h2>Request a refund</h2><p>PayPal returns funds to the original payment method. Keep the original order; enter stock only for goods physically returned or not shipped.</p>
+    {{ form.as_p }}</fieldset><div class="submit-row"><input type="submit" value="Confirm refund" class="default"></div>
+  </form>
+{% endif %}
+<form method="post">{% csrf_token %}<input type="hidden" name="operation" value="reconcile">
+<fieldset class="module aligned"><h2>Verify refund already issued in PayPal</h2><p>This checks an existing refund; it never issues another payment.</p><p><label for="refund-id">PayPal refund ID:</label> <input id="refund-id" name="refund_id" maxlength="128" required></p></fieldset><div class="submit-row"><input type="submit" value="Verify with PayPal"></div>
+</form>
+{% endblock %}

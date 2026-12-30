@@ -12,3 +12,13 @@ web.config
 .venv/
 .vscode/
 docs/
+
+# Archivos locales y resultados de despliegue
+.env
+.env.*
+!.env.example
+staticfiles/
+*.dump
+*.backup
+*.sqlite3
+*.log

@@ -3,6 +3,7 @@
 from collections import Counter
 from decimal import Decimal, InvalidOperation
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 
@@ -21,6 +22,8 @@ class PaymentValidationError(ValueError):
 def renew_attempt(attempt_id, *, restart=False):
     """Return the current attempt or open a new one without erasing old identities."""
     candidate = PaymentAttempt.objects.select_related('order').get(pk=attempt_id)
+    if (candidate.provider == 'Stripe' or candidate.order.payment_method == 'Stripe') and getattr(settings, 'STRIPE_RETIRED', True):
+        raise PaymentValidationError('Historical Stripe orders require manual reconciliation.')
     with transaction.atomic():
         User.objects.select_for_update().get(pk=candidate.order.id_user_id)
         order = Order.objects.select_for_update().get(pk=candidate.order_id)

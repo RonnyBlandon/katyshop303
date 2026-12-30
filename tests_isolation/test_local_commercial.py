@@ -55,13 +55,21 @@ from katyshop303.local_commercial import TEST_EMAIL
                                 env=env, capture_output=True, text=True, timeout=20)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_default_excludes_payment_keys_and_uses_memory_mail(self):
-        self.assertFalse(any('PAYPAL' in name or 'STRIPE' in name for name in self.load()))
+    def test_default_uses_sandbox_and_restricted_mail(self):
+        values = self.load()
+        self.assertEqual(values['PAYPAL_SANDBOX_CLIENT_ID'], FIXTURE['PAYPAL_SANDBOX_CLIENT_ID'])
+        self.assertNotIn('PAYPAL_CLIENT_SECRET', values)
+        self.assertFalse(any('STRIPE' in name for name in values))
         self.isolated('''
-assert settings.MAILERS == {'default': {'BACKEND': 'django.core.mail.backends.locmem.EmailBackend'}}
-assert not settings.LOCAL_PAYPAL_SANDBOX_ENABLED and not settings.LOCAL_TEST_SMTP_ENABLED
+assert settings.MAILERS['default']['BACKEND'] == 'katyshop303.local_mail.EmailBackend'
+assert settings.LOCAL_PAYPAL_SANDBOX_ENABLED and settings.LOCAL_TEST_SMTP_ENABLED
 assert settings.RECAPTCHA_PRIVATE_KEY == fixture['RECAPTCHA_TEST_PRIVATE_KEY']
+from applications.order.forms import CheckoutForm
+assert CheckoutForm().initial['payment_method'] == 'Paypal'
+assert CheckoutForm().fields['terms_and_conditions'].required
 ''')
+        self.assertFalse(any('PAYPAL' in name or 'STRIPE' in name for name in
+                             self.load(KATYSHOP303_DEV_PAYPAL_SANDBOX='0')))
 
     def test_opt_in_loads_only_sandbox_keys(self):
         values = self.load(KATYSHOP303_DEV_PAYPAL_SANDBOX='1')
@@ -130,8 +138,8 @@ from applications.order.paypal import Paypal
 with patch('katyshop303.local_commercial.require_local_commercial_database', side_effect=AssertionError('DB forbidden')):
     try: Paypal()
     except ValueError: pass
-    else: raise AssertionError('PayPal enabled by default')
-''')
+    else: raise AssertionError('Explicitly disabled PayPal accepted')
+''', KATYSHOP303_DEV_PAYPAL_SANDBOX='0')
 
     def test_smtp_requires_authorized_recipients_and_provenance_for_entire_batch(self):
         self.isolated('''
@@ -156,6 +164,36 @@ with patch('katyshop303.local_mail.SMTPBackend.open', side_effect=AssertionError
         except SMTPException: pass
         else: raise AssertionError('Foreign/unclassified data accepted')
 ''', KATYSHOP303_DEV_SMTP_TEST='1')
+
+    def test_account_auth_alias_only(self):
+        self.isolated('''
+from katyshop303.local_mail import TEST_ACCOUNT_EMAIL
+from applications.user.functions import create_html_mail
+backend = get_connection()
+with patch('katyshop303.local_mail.SMTPBackend.send_messages', return_value=1) as send:
+    allowed = create_html_mail(TEST_ACCOUNT_EMAIL, 'synthetic',
+                               'send_email/email-verification-user.html', {})
+    assert backend.send_messages([allowed]) == 1
+    send.assert_called_once()
+    for kind, source, target in (
+            ('order_admin', TEST_ACCOUNT_EMAIL, TEST_ACCOUNT_EMAIL),
+            ('order_admin', TEST_ACCOUNT_EMAIL, TEST_EMAIL),
+            ('', TEST_ACCOUNT_EMAIL, TEST_ACCOUNT_EMAIL),
+            ('account_auth', TEST_EMAIL, TEST_ACCOUNT_EMAIL),
+            ('account_auth', TEST_ACCOUNT_EMAIL, TEST_EMAIL),
+            ('account_auth', TEST_ACCOUNT_EMAIL, 'other@example.invalid')):
+        denied = EmailMessage('synthetic', 'synthetic', fixture['EMAIL'], [target])
+        denied.local_test_kind = kind
+        denied.local_test_source_email = source
+        try: backend.send_messages([denied])
+        except SMTPException: pass
+        else: raise AssertionError('Alias policy accepted forbidden message')
+    allowed.cc = ['other@example.invalid']
+    try: backend.send_messages([allowed])
+    except SMTPException: pass
+    else: raise AssertionError('Alias CC accepted')
+    send.assert_called_once()
+''')
 
     def test_authorized_mail_preserves_recipients_and_uses_gmail_tls(self):
         self.isolated('''

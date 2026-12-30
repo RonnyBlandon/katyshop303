@@ -30,6 +30,10 @@
       <h1 id="paypal-title">Order needs review</h1>
       <p class="ks-paypal-lead" role="alert">Your purchase needs an additional check. Please do not pay again; we will review the outcome.</p>
     {% endif %}
+  {% elif state == 'retired' %}
+    <p class="ks-paypal-eyebrow">KatyShop303 / Stripe</p>
+    <h1 id="paypal-title">{% if current_language|slice:':2' == 'es' %}Pago histórico de Stripe{% else %}Historical Stripe payment{% endif %}</h1>
+    <p class="ks-paypal-lead" role="alert">{% if current_language|slice:':2' == 'es' %}Stripe ya no está disponible. No vuelvas a pagar este pedido sin consultar con soporte.{% else %}Stripe is no longer available. Contact support before paying this order again.{% endif %}</p>
   {% elif state == 'pending' %}
     <div class="ks-paypal-icon ks-paypal-icon--pending" aria-hidden="true">
       <span class="ks-paypal-spinner"></span>
@@ -57,6 +61,9 @@
     </p>
   {% endif %}
 
+  {% if retired_provider and state != 'retired' and state != 'confirmed' and state != 'refunded' %}
+    <p class="ks-paypal-help">{% if current_language|slice:':2' == 'es' %}Este proveedor está retirado. Contactá con soporte antes de volver a pagar.{% else %}This provider is retired. Contact support before paying again.{% endif %}</p>
+  {% endif %}
   {% if cancelled_return %}
     <p class="ks-paypal-help" role="status">{% if current_language|slice:':2' == 'es' %}Saliste de Stripe Checkout. Esto no confirma un cobro ni cancela la sesión en el proveedor. Consultá el estado antes de volver a pagar.{% else %}You left Stripe Checkout. This does not confirm a charge or cancel the provider session. Check the status before paying again.{% endif %}</p>
   {% endif %}

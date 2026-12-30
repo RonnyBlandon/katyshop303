@@ -49,7 +49,7 @@ assert not getattr(prod, 'SANDBOX_LOCAL_CAPTCHA', False)
                                 env=environment, capture_output=True, text=True, timeout=10)
         self.assertEqual(result.returncode, 0, result.stderr)
 
-    def test_production_stripe_live_gate_is_off_by_default_and_requires_exact_opt_in(self):
+    def test_production_stripe_is_retired_even_with_legacy_opt_in(self):
         # Import production in separate interpreters with a synthetic loader; never open secret.json.
         code = '''
 import os
@@ -59,8 +59,9 @@ fixture = {name: 'synthetic' for name in (
     'DB_NAME', 'USER', 'PASSWORD', 'HOST', 'PORT')}
 with patch('katyshop303.settings.secret_source.load_secret', return_value=fixture):
     from katyshop303.settings import prod
-assert prod.STRIPE_ENVIRONMENT == 'live'
-assert prod.STRIPE_LIVE_ENABLED is (os.environ.get('KATYSHOP303_STRIPE_LIVE_ENABLED') == '1')
+assert prod.STRIPE_ENVIRONMENT == ''
+assert prod.STRIPE_LIVE_ENABLED is False
+assert prod.STRIPE_RETIRED is True
 '''
         for value in (None, '', 'true', '1'):
             env = os.environ.copy()
@@ -277,72 +278,44 @@ assert prod.STRIPE_LIVE_ENABLED is (os.environ.get('KATYSHOP303_STRIPE_LIVE_ENAB
             path.write_text(json.dumps(fixture), encoding='utf-8')
             self.assertEqual(load_secret('katyshop303.settings.prod', path), fixture)
 
-    def test_legacy_live_names_resolve_only_for_explicit_production_modes(self):
-        fixture = {
-            'PAYPAL_CLIENT_ID': 'paypal-legacy-fixture',
-            'PAYPAL_CLIENT_SECRET': 'paypal-secret-fixture',
-            'STRIPE_PRIVATE_KEY': 'sk_live_legacy_fixture',
-            'STRIPE_ENDPOINT_SECRET': 'whsec_legacy_fixture',
-            'STRIPE_PUBLIC_KEY': 'pk_live_fixture',
-            'RECAPTCHA_PUBLIC_KEY': 'captcha-fixture',
-            'PASS_EMAIL': 'smtp-fixture',
-            'PAYPAL_SANDBOX_CLIENT_ID': 'sandbox-fixture',
-        }
+    def test_production_keeps_paypal_aliases_but_discards_all_stripe_keys(self):
+        fixture = {'PAYPAL_CLIENT_ID': 'paypal-legacy-fixture',
+                   'PAYPAL_CLIENT_SECRET': 'paypal-secret-fixture',
+                   'STRIPE_PRIVATE_KEY': 'sk_live_legacy_fixture',
+                   'STRIPE_LIVE_PRIVATE_KEY': 'sk_live_conflicting_fixture',
+                   'STRIPE_ENDPOINT_SECRET': 'whsec_legacy_fixture',
+                   'STRIPE_PUBLIC_KEY': 'pk_live_fixture',
+                   'RECAPTCHA_PUBLIC_KEY': 'captcha-fixture',
+                   'PASS_EMAIL': 'smtp-fixture'}
         with tempfile.TemporaryDirectory(dir=ROOT) as directory:
             path = Path(directory) / 'synthetic.json'
             path.write_text(json.dumps(fixture), encoding='utf-8')
-            with patch.dict(os.environ, {}, clear=True):
-                self.assertEqual(load_secret('katyshop303.settings.prod', path), fixture)
-            with patch.dict(os.environ, {'KATYSHOP303_PAYPAL_ENVIRONMENT': 'live'},
-                            clear=True):
-                values = load_secret('katyshop303.settings.prod', path)
-                self.assertEqual(values['PAYPAL_LIVE_CLIENT_ID'], fixture['PAYPAL_CLIENT_ID'])
-                self.assertEqual(values['PAYPAL_LIVE_CLIENT_SECRET'], fixture['PAYPAL_CLIENT_SECRET'])
-                self.assertNotIn('STRIPE_LIVE_PRIVATE_KEY', values)
-                self.assertEqual(values['PAYPAL_SANDBOX_CLIENT_ID'], 'sandbox-fixture')
-            with patch.dict(os.environ, {'KATYSHOP303_STRIPE_ENVIRONMENT': 'live'},
-                            clear=True):
-                values = load_secret('katyshop303.settings.prod', path)
-                self.assertEqual(values['STRIPE_LIVE_PRIVATE_KEY'], fixture['STRIPE_PRIVATE_KEY'])
-                self.assertEqual(values['STRIPE_LIVE_ENDPOINT_SECRET'], fixture['STRIPE_ENDPOINT_SECRET'])
-                self.assertNotIn('PAYPAL_LIVE_CLIENT_ID', values)
-                self.assertEqual(values['STRIPE_PUBLIC_KEY'], 'pk_live_fixture')
-                self.assertEqual(values['RECAPTCHA_PUBLIC_KEY'], 'captcha-fixture')
-                self.assertEqual(values['PASS_EMAIL'], 'smtp-fixture')
+            for selector in ({}, {'KATYSHOP303_PAYPAL_ENVIRONMENT': 'live',
+                                  'KATYSHOP303_STRIPE_ENVIRONMENT': 'live'}):
+                with self.subTest(selector=selector), patch.dict(os.environ, selector, clear=True):
+                    values = load_secret('katyshop303.settings.prod', path)
+                    self.assertFalse(any(name.startswith('STRIPE_') for name in values))
+                    self.assertEqual(values['PAYPAL_CLIENT_ID'], fixture['PAYPAL_CLIENT_ID'])
+                    self.assertEqual(values['RECAPTCHA_PUBLIC_KEY'], 'captcha-fixture')
+                    self.assertEqual(values['PASS_EMAIL'], 'smtp-fixture')
+                    if selector:
+                        self.assertEqual(values['PAYPAL_LIVE_CLIENT_ID'], fixture['PAYPAL_CLIENT_ID'])
+                        self.assertEqual(values['PAYPAL_LIVE_CLIENT_SECRET'], fixture['PAYPAL_CLIENT_SECRET'])
 
-    def test_conflicting_live_names_fail_instead_of_selecting_a_credential(self):
-        fixture = {'STRIPE_PRIVATE_KEY': 'sk_live_old_fixture',
-                   'STRIPE_LIVE_PRIVATE_KEY': 'sk_live_new_fixture',
-                   'PAYPAL_CLIENT_ID': 'paypal-old-fixture',
+    def test_conflicting_paypal_aliases_fail_without_selecting_a_credential(self):
+        fixture = {'PAYPAL_CLIENT_ID': 'paypal-old-fixture',
                    'PAYPAL_LIVE_CLIENT_ID': 'paypal-new-fixture'}
         with tempfile.TemporaryDirectory(dir=ROOT) as directory:
             path = Path(directory) / 'synthetic.json'
             path.write_text(json.dumps(fixture), encoding='utf-8')
-            for selector, names in (
-                    ('KATYSHOP303_STRIPE_ENVIRONMENT', 'STRIPE_LIVE_PRIVATE_KEY'),
-                    ('KATYSHOP303_PAYPAL_ENVIRONMENT', 'PAYPAL_LIVE_CLIENT_ID')):
-                scoped = dict(fixture)
-                scoped.pop('PAYPAL_LIVE_CLIENT_ID' if 'STRIPE' in selector
-                           else 'STRIPE_LIVE_PRIVATE_KEY')
-                path.write_text(json.dumps(scoped), encoding='utf-8')
-                with self.subTest(selector=selector), patch.dict(
-                        os.environ, {selector: 'live'}, clear=True):
-                    with self.assertRaisesRegex(Exception, names):
+            for mode in ('live', 'sandbox'):
+                with patch.dict(os.environ, {'KATYSHOP303_PAYPAL_ENVIRONMENT': mode}, clear=True):
+                    with self.assertRaisesRegex(Exception, 'Conflicting production credentials'):
                         load_secret('katyshop303.settings.prod', path)
+            fixture['PAYPAL_LIVE_CLIENT_ID'] = fixture['PAYPAL_CLIENT_ID']
             path.write_text(json.dumps(fixture), encoding='utf-8')
-            with patch.dict(os.environ, {'KATYSHOP303_STRIPE_ENVIRONMENT': 'test',
-                                        'KATYSHOP303_PAYPAL_ENVIRONMENT': 'sandbox'},
-                            clear=True):
-                with self.assertRaisesRegex(Exception, 'Conflicting production credentials'):
-                    load_secret('katyshop303.settings.prod', path)
-            matching = dict(fixture, STRIPE_LIVE_PRIVATE_KEY='sk_live_old_fixture',
-                            PAYPAL_LIVE_CLIENT_ID='paypal-old-fixture')
-            path.write_text(json.dumps(matching), encoding='utf-8')
-            with patch.dict(os.environ, {'KATYSHOP303_STRIPE_ENVIRONMENT': 'live',
-                                        'KATYSHOP303_PAYPAL_ENVIRONMENT': 'live'},
-                            clear=True):
+            with patch.dict(os.environ, {'KATYSHOP303_PAYPAL_ENVIRONMENT': 'live'}, clear=True):
                 values = load_secret('katyshop303.settings.prod', path)
-                self.assertEqual(values['STRIPE_LIVE_PRIVATE_KEY'], fixture['STRIPE_PRIVATE_KEY'])
                 self.assertEqual(values['PAYPAL_LIVE_CLIENT_ID'], fixture['PAYPAL_CLIENT_ID'])
 
     def test_production_settings_import_with_only_synthetic_legacy_payment_names(self):
@@ -361,11 +334,11 @@ assert prod.STRIPE_LIVE_ENABLED is (os.environ.get('KATYSHOP303_STRIPE_LIVE_ENAB
         }
         code = (
             'from django.conf import settings; '
-            'from katyshop303.settings.base import get_secret; '
+            'from katyshop303.settings.base import get_secret, secret; '
             'assert settings.PAYPAL_ENVIRONMENT == "live"; '
-            'assert settings.STRIPE_ENVIRONMENT == "live"; '
+            'assert settings.STRIPE_ENVIRONMENT == "" and settings.STRIPE_RETIRED; '
             'assert get_secret("PAYPAL_LIVE_CLIENT_ID") == get_secret("PAYPAL_CLIENT_ID"); '
-            'assert get_secret("STRIPE_LIVE_PRIVATE_KEY") == get_secret("STRIPE_PRIVATE_KEY")'
+            'assert not any(k.startswith("STRIPE_") for k in secret)'
         )
         with tempfile.TemporaryDirectory(dir=ROOT) as directory:
             (Path(directory) / 'secret.json').write_text(json.dumps(fixture), encoding='utf-8')

@@ -38,6 +38,7 @@ DEBUG = False
 LOCAL_POSTGRES_TEST_USER = credentials['USER']
 PAYPAL_ENVIRONMENT = 'sandbox'
 STRIPE_ENVIRONMENT = 'test'
+STRIPE_RETIRED = False  # Legacy synthetic regression only; never an operational profile.
 ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'testserver']
 DATABASES = {'default': {
     'ENGINE': 'django.db.backends.postgresql', 'NAME': 'postgres', **credentials,

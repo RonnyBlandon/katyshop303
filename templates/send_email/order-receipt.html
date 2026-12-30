@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="{% if spanish %}es{% else %}en{% endif %}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ heading }} · KatyShop303</title>
+<style>@media screen and (max-width:480px){.pad{padding:20px!important}.hero{font-size:25px!important}}</style></head>
+<body style="margin:0;padding:0;background:#f6f8fc;color:#17243b;font-family:Arial,sans-serif;font-size:16px;line-height:1.55">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f6f8fc;width:100%"><tr><td align="center" style="padding:20px 10px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fff;border:1px solid #dce4ef;border-radius:16px;overflow:hidden">
+<tr><td class="pad" style="padding:24px 32px;border-bottom:3px solid #244f9c"><img src="cid:katyshop-logo" width="130" alt="KatyShop303" style="display:block;width:130px;max-width:100%;height:auto"><p style="margin:8px 0 0;color:#183b78;font-size:13px;font-weight:bold;letter-spacing:1px">KATYSHOP303</p></td></tr>
+<tr><td class="pad" style="padding:28px 32px">
+<p style="margin:0 0 10px;color:#16694b;font-weight:bold;font-size:13px">{{ badge }}</p>
+<h1 class="hero" style="font-size:30px;line-height:1.2;margin:0 0 12px;color:#17243b">{{ heading }}</h1><p style="margin:0 0 20px;color:#526078">{{ introduction }}</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eaf1ff;border-radius:12px"><tr><td style="padding:18px"><p style="margin:0;font-size:13px;color:#183b78">{{ labels.order }} #{{ id }} · {{ created|date:'d M Y' }}</p><p style="font-size:27px;font-weight:bold;margin:4px 0;color:#183b78">{{ total|floatformat:2 }} USD</p><p style="margin:0;font-size:14px;color:#526078">{{ labels.method }}: {{ payment_method }}</p></td></tr></table>
+<h2 style="font-size:18px;margin:26px 0 8px">{{ labels.items }}</h2>
+<table width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;table-layout:fixed">
+{% for item in items %}<tr><td style="padding:12px 4px 12px 0;border-bottom:1px solid #dce4ef;overflow-wrap:anywhere"><strong>{{ item.product_name }}</strong><br><span style="color:#526078;font-size:13px">{{ labels.quantity }}: {{ item.amount }} · {{ item.unit_price|floatformat:2 }} USD</span></td><td width="100" align="right" style="padding:12px 0 12px 4px;border-bottom:1px solid #dce4ef;font-size:15px">{{ item.subtotal|floatformat:2 }} USD</td></tr>{% endfor %}
+<tr><td style="padding:10px 0;color:#526078">{{ labels.subtotal }}</td><td align="right">{{ subtotal|floatformat:2 }} USD</td></tr>{% if discount %}<tr><td style="color:#526078">{{ labels.discount }}</td><td align="right">-{{ discount|floatformat:2 }} USD</td></tr>{% endif %}
+<tr><td style="padding:12px 0;border-top:2px solid #dce4ef;font-weight:bold">{{ labels.total }}</td><td align="right" style="border-top:2px solid #dce4ef;font-weight:bold">{{ total|floatformat:2 }} USD</td></tr></table>
+{% if points_to_earn %}<p style="margin:16px 0;color:#16694b;font-weight:bold">+{{ points_to_earn }} {{ labels.points }}</p>{% endif %}
+<h2 style="font-size:18px;margin:24px 0 8px">{{ labels.shipping }}</h2><p style="margin:0;color:#526078;overflow-wrap:anywhere">{{ name }}<br>{{ address_1 }}{% if address_2 %}<br>{{ address_2 }}{% endif %}<br>{{ city }}{% if state %}, {{ state }}{% endif %}<br>{{ country }} · {{ postal_code }}</p>
+{% if notes %}<h2 style="font-size:18px;margin:24px 0 8px">{{ labels.notes }}</h2><p style="margin:0;padding:14px;background:#f6f8fc;border-left:3px solid #244f9c;white-space:pre-wrap;overflow-wrap:anywhere">{{ notes }}</p>{% endif %}
+{% if is_admin %}<p style="margin:20px 0 0;color:#526078;font-size:14px">{{ labels.customer }}: {{ user_name }}<br>{{ user_email }}</p>{% endif %}
+{% if transaction_id %}<p style="margin:18px 0;color:#526078;font-size:13px;overflow-wrap:anywhere;word-break:break-word">{{ labels.reference }}: {{ transaction_id }}</p>{% endif %}
+<table role="presentation" cellspacing="0" cellpadding="0" style="margin:24px 0 0"><tr><td bgcolor="#244f9c" style="border-radius:8px"><a href="{{ absolute_url }}" style="display:inline-block;padding:14px 22px;color:#fff;font-weight:bold;text-decoration:none">{{ button }}</a></td></tr></table>
+</td></tr><tr><td class="pad" style="padding:20px 32px;border-top:1px solid #dce4ef;background:#f6f8fc;color:#526078;font-size:13px"><strong>KatyShop303</strong><br>{{ labels.footer }}<br>{{ labels.help }}: <a href="{{ contact_url }}" style="color:#244f9c">{{ labels.contact }}</a></td></tr>
+</table></td></tr></table></body></html>

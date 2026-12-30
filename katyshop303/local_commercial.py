@@ -3,13 +3,16 @@
 from django.conf import settings
 from django.core.exceptions import ImproperlyConfigured
 from django.db import connection
+from katyshop303.settings.base import secret
 
 
-TEST_EMAIL = 'buyer@example.invalid'
+TEST_EMAIL = secret.get('LOCAL_TEST_BUYER_EMAIL', 'buyer@example.invalid')
 TEST_ADMIN_EMAIL = 'katyshop303@gmail.com'
 
 
 def local_payment_enabled(provider):
+    if provider == 'Stripe' and getattr(settings, 'STRIPE_RETIRED', True):
+        return False
     name = {'Paypal': 'LOCAL_PAYPAL_SANDBOX_ENABLED',
             'Stripe': 'LOCAL_STRIPE_TEST_ENABLED'}.get(provider)
     return bool(name and getattr(settings, name, False) is True)

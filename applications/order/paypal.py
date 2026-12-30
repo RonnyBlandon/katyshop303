@@ -79,6 +79,23 @@ class Paypal:
                 'Prefer': 'return=representation',
                 'PayPal-Request-Id': request_id}
 
+    def verify_webhook(self, headers, event, webhook_id):
+        # The certificate URL is forwarded to PayPal's fixed verification API;
+        # this application never fetches an attacker-supplied URL.
+        fields = {'auth_algo': 'PAYPAL-AUTH-ALGO', 'cert_url': 'PAYPAL-CERT-URL',
+                  'transmission_id': 'PAYPAL-TRANSMISSION-ID',
+                  'transmission_sig': 'PAYPAL-TRANSMISSION-SIG',
+                  'transmission_time': 'PAYPAL-TRANSMISSION-TIME'}
+        payload = {field: headers.get(header) for field, header in fields.items()}
+        if not all(isinstance(value, str) and value.strip() for value in payload.values()):
+            return False
+        payload.update(webhook_id=webhook_id, webhook_event=event)
+        response = self._request('post', '/v1/notifications/verify-webhook-signature',
+            headers={'Authorization': 'Bearer ' + self._token(), 'Content-Type': 'application/json'},
+            json=payload)
+        response.raise_for_status()
+        return response.json().get('verification_status') == 'SUCCESS'
+
     def create_order(self, order, attempt, return_url, cancel_url):
         if attempt.external_order_id:
             raise ValueError('PayPal order already has an external identity.')
@@ -190,6 +207,57 @@ class Paypal:
         return status, link
 
 
+    def refund_capture(self, refund):
+        """Issue exactly the persisted amount, with a stable PayPal request ID."""
+        capture_id = refund.attempt.transaction_id
+        if not valid_paypal_id(capture_id) or refund.attempt.merchant_id != self.merchant_id:
+            raise ValueError('Capture merchant or identity is unavailable.')
+        response = self._request('post', '/v2/payments/captures/' + capture_id + '/refund',
+            headers=self._headers(str(refund.pk)), json={
+                'amount': {'currency_code': refund.currency, 'value': str(refund.amount)},
+                'invoice_id': 'K303R-' + refund.pk.hex,
+                'note_to_payer': refund.reason,
+            })
+        response.raise_for_status()
+        data = response.json()
+        if not valid_paypal_id(data.get('id')):
+            raise ValueError('Refund identity is unavailable.')
+        return data['id']
+
+    def refund_details(self, refund_id):
+        if not valid_paypal_id(refund_id):
+            raise ValueError('Invalid refund identity.')
+        response = self._request('get', '/v2/payments/refunds/' + refund_id,
+            headers=self._headers('k303-r-' + refund_id[:30]))
+        response.raise_for_status()
+        data = response.json()
+        if data.get('id') != refund_id:
+            raise ValueError('Refund identity differs from the request.')
+        return data
+
+    def verify_refund_capture(self, attempt):
+        # The existing Orders read validates the order, invoice, amount and merchant.
+        if attempt.merchant_id != self.merchant_id or not valid_paypal_id(attempt.transaction_id):
+            raise ValueError('Refund capture merchant or identity differs.')
+        status, data = self.resume_order(attempt)
+        if status != 'COMPLETED' or not isinstance(data, dict):
+            raise ValueError('Original payment is not confirmed.')
+        payments = data['purchase_units'][0].get('payments') or {}
+        captures = [c for c in payments.get('captures', []) if c.get('id') == attempt.transaction_id]
+        if len(captures) != 1:
+            raise ValueError('Original capture is unavailable.')
+        capture = captures[0]
+        if (capture.get('status') not in ('COMPLETED', 'PARTIALLY_REFUNDED', 'REFUNDED') or
+                capture.get('amount', {}).get('currency_code') != attempt.currency or
+                capture.get('amount', {}).get('value') != str(attempt.expected_total)):
+            raise ValueError('Original capture amount or state differs.')
+        return capture, payments.get('refunds') or []
+
+
+def valid_paypal_id(value):
+    import re
+    return isinstance(value, str) and bool(re.fullmatch(r'[A-Za-z0-9_-]{1,128}', value))
+
 def invoice_id_for_attempt(attempt):
     # Existing external orders used the order-only invoice ID; preserve it.
     return attempt.paypal_invoice_id or f'K303-{attempt.order_id}'
@@ -222,7 +290,7 @@ def parse_capture(data, attempt):
     money = capture.get('amount') or {}
     capture_status = capture.get('status')
     outcome = 'paid' if capture_status == 'COMPLETED' else (
-        'failed' if capture_status in ('DECLINED', 'FAILED') else 'pending')
+        'failed' if capture_status in ('DECLINED', 'DENIED', 'FAILED') else 'pending')
     return {'outcome': outcome,
             'transaction_id': capture.get('id') or '', 'amount': money.get('value'),
             'currency': money.get('currency_code'),

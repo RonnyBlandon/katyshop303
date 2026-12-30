@@ -163,36 +163,33 @@ class PaymentConfirmationTests(TestCase):
             _start_payment(request, self.attempt)
             provider.return_value.create_order.assert_called_once()
 
-    def test_local_stripe_signature_and_session_mode_and_historical_order_guards(self):
-        with override_settings(SETTINGS_MODULE='katyshop303.settings.dev', LOCAL_STRIPE_TEST_ENABLED=True), patch.dict(
+    def test_retired_stripe_webhooks_never_process_even_with_old_flags(self):
+        with override_settings(SETTINGS_MODULE='katyshop303.settings.dev', STRIPE_RETIRED=True,
+                               LOCAL_STRIPE_TEST_ENABLED=True), patch.dict(
                 os.environ, {'KATYSHOP303_DEV_STRIPE_TEST': '1'}), patch(
-                'katyshop303.local_commercial.require_local_commercial_database'):
-            for mode in (True, None, 0, 'false'):
-                self.assertEqual(self.deliver(self.event(livemode=mode)).status_code, 400)
-            self.order.checkout_key = None
-            self.order.save(update_fields=['checkout_key'])
-            self.assertEqual(self.deliver(self.event()).status_code, 400)
+                'katyshop303.local_commercial.require_local_commercial_database') as database:
+            for mode in (True, False, None, 0, 'false'):
+                self.assertEqual(self.deliver(self.event(livemode=mode)).status_code, 410)
+            database.assert_not_called()
         self.assertFalse(PaymentEvent.objects.exists())
+        self.assertFalse(PaymentNotification.objects.exists())
 
-    def test_local_stripe_confirmed_new_order_sends_both_protected_envelopes_once(self):
-        smtp = MagicMock()
-        mailers = {'default': {'BACKEND': 'katyshop303.local_mail.EmailBackend', 'OPTIONS': {
-            'host': 'smtp.gmail.com', 'port': 587, 'use_tls': True,
-            'username': TEST_ADMIN_EMAIL, 'password': 'synthetic'}}}
-        with override_settings(SETTINGS_MODULE='katyshop303.settings.dev', LOCAL_STRIPE_TEST_ENABLED=True,
-                               LOCAL_TEST_SMTP_ENABLED=True, MAILERS=mailers), patch.dict(
-                os.environ, {'KATYSHOP303_DEV_STRIPE_TEST': '1'}), patch(
-                'katyshop303.local_commercial.require_local_commercial_database'), patch(
-                'katyshop303.local_mail.require_local_commercial_database'), patch(
-                'applications.order.functions.get_secret', return_value=TEST_ADMIN_EMAIL), patch(
-                'katyshop303.settings.base.get_secret', return_value=TEST_ADMIN_EMAIL), patch(
-                'smtplib.SMTP', return_value=smtp):
+    def test_retired_stripe_never_sends_protected_envelopes_or_changes_order(self):
+        old_order_status, old_attempt_status = self.order.status, self.attempt.status
+        old_points = PointsHistory.objects.count()
+        with override_settings(SETTINGS_MODULE='katyshop303.settings.dev', STRIPE_RETIRED=True,
+                               LOCAL_STRIPE_TEST_ENABLED=True, LOCAL_TEST_SMTP_ENABLED=True), patch.dict(
+                os.environ, {'KATYSHOP303_DEV_STRIPE_TEST': '1'}), patch('smtplib.SMTP') as smtp:
             with self.captureOnCommitCallbacks(execute=True):
-                self.assertEqual(self.deliver(self.event()).status_code, 200)
-            self.assertEqual(self.deliver(self.event()).status_code, 200)
-        self.assertEqual([call.args[1] for call in smtp.sendmail.call_args_list], [[TEST_EMAIL], [TEST_ADMIN_EMAIL]])
-        self.assertEqual(PaymentNotification.objects.get(order=self.order).attempts, 1)
-        self.assertEqual(PointsHistory.objects.count(), 2)
+                self.assertEqual(self.deliver(self.event()).status_code, 410)
+                self.assertEqual(self.deliver(self.event()).status_code, 410)
+            smtp.assert_not_called()
+        self.order.refresh_from_db()
+        self.attempt.refresh_from_db()
+        self.assertEqual((self.order.status, self.attempt.status), (old_order_status, old_attempt_status))
+        self.assertEqual(PointsHistory.objects.count(), old_points)
+        self.assertFalse(PaymentEvent.objects.exists())
+        self.assertFalse(PaymentNotification.objects.exists())
 
     def test_paypal_fetch_post_is_csrf_protected_and_lost_capture_cannot_be_repeated(self):
         self.order.payment_method = 'Paypal'

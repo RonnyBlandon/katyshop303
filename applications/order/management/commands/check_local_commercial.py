@@ -33,7 +33,7 @@ class Command(BaseCommand):
             products = list(Product.objects.all())
             self.stdout.write(f'Productos: {len(products)}; disponibles: {sum(available_limit(p) > 0 for p in products)}.')
             self.stdout.write(f'PayPal Sandbox: {getattr(settings, "LOCAL_PAYPAL_SANDBOX_ENABLED", False)}; '
-                              f'Stripe Test: {getattr(settings, "LOCAL_STRIPE_TEST_ENABLED", False)}; '
+                              'Stripe: retired; '
                               f'SMTP protegido: {getattr(settings, "LOCAL_TEST_SMTP_ENABLED", False)}.')
             if options['paypal_auth']:
                 from applications.order.paypal import Paypal

@@ -26,6 +26,8 @@ def stripe_environment():
 
 
 def stripe_calls_enabled():
+    if getattr(settings, 'STRIPE_RETIRED', True):
+        return False
     module = settings.SETTINGS_MODULE
     if module == 'katyshop303.settings.dev':
         from katyshop303.local_commercial import require_local_commercial_database
@@ -99,6 +101,8 @@ class _IsolatedStripeHTTPClient(stripe.HTTPClient):
 
 class Stripe:
     def __init__(self):
+        if getattr(settings, 'STRIPE_RETIRED', True):
+            raise ValueError('Stripe is retired; only PayPal is active.')
         environment = stripe_environment()
         enabled = stripe_calls_enabled()
         disabled_message = ('Stripe calls are disabled; an explicit local enable flag '

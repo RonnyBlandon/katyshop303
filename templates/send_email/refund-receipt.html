@@ -1,0 +1,14 @@
+<!doctype html><html lang="{% if spanish %}es{% else %}en{% endif %}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>{{ heading }} · KatyShop303</title></head>
+<body style="margin:0;background:#f6f8fc;color:#17243b;font-family:Arial,sans-serif;line-height:1.55">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0"><tr><td align="center" style="padding:20px 10px">
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fff;border:1px solid #dce4ef;border-radius:16px">
+<tr><td style="padding:24px;border-bottom:3px solid #244f9c"><img src="cid:katyshop-logo" width="130" alt="KatyShop303" style="max-width:100%;height:auto"></td></tr>
+<tr><td style="padding:24px"><p style="color:#16694b;font-weight:bold;margin:0">{% if spanish %}REEMBOLSO CONFIRMADO{% else %}REFUND CONFIRMED{% endif %}</p><h1 style="font-size:28px;margin:8px 0">{{ heading }}</h1>
+<p>{% if spanish %}PayPal confirmó la devolución al medio de pago original. El tiempo de acreditación depende del medio de pago.{% else %}PayPal confirmed the refund to the original payment method. The time until funds appear depends on the payment method.{% endif %}</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#eaf1ff;border-radius:12px"><tr><td style="padding:18px"><p style="margin:0">{% if spanish %}Pedido{% else %}Order{% endif %} #{{ order.pk }}</p><p style="font-size:28px;font-weight:bold;color:#183b78;margin:4px 0">{{ refund.amount|floatformat:2 }} {{ refund.currency }}</p></td></tr></table>
+<p><strong>{% if spanish %}Motivo{% else %}Reason{% endif %}:</strong> {{ refund.reason }}</p>
+<p><strong>{% if spanish %}Puntos devueltos{% else %}Points restored{% endif %}:</strong> {{ refund.points_restored }}<br><strong>{% if spanish %}Puntos descontados{% else %}Points reversed{% endif %}:</strong> {{ refund.points_revoked }}</p>
+{% if is_admin %}<p><strong>{% if spanish %}Cliente{% else %}Customer{% endif %}:</strong> {{ order.id_user.email }}</p>{% if refund.points_unrecovered %}<p>{% if spanish %}Puntos no recuperados{% else %}Unrecovered points{% endif %}: {{ refund.points_unrecovered }}</p>{% endif %}{% endif %}
+<p style="font-size:13px;color:#526078;word-break:break-word">PayPal: {{ refund.provider_refund_id }}</p>
+<p><a href="{{ absolute_url }}" style="display:inline-block;padding:14px 22px;background:#244f9c;color:white;border-radius:8px;text-decoration:none">{% if spanish %}Ver pedido{% else %}View order{% endif %}</a></p></td></tr>
+<tr><td style="padding:20px 24px;border-top:1px solid #dce4ef;font-size:13px;color:#526078">KatyShop303 · {% if spanish %}Confirmación de reembolso, no factura fiscal.{% else %}Refund confirmation, not a tax invoice.{% endif %} <a href="{{ contact_url }}">{% if spanish %}Contáctanos{% else %}Contact us{% endif %}</a></td></tr></table></td></tr></table></body></html>

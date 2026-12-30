@@ -8,6 +8,11 @@ from django.core.mail.backends.smtp import EmailBackend as SMTPBackend
 from .local_commercial import TEST_EMAIL, TEST_ADMIN_EMAIL, require_local_commercial_database
 
 
+# An exact Gmail alias owned by the same test buyer. It is only eligible
+# for activation and recovery, never orders or administrative messages.
+TEST_ACCOUNT_EMAIL = TEST_EMAIL.replace('@', '+katytest@', 1)
+
+
 class EmailBackend(SMTPBackend):
     def open(self):
         if getattr(settings, 'LOCAL_TEST_SMTP_ENABLED', False) is not True:
@@ -24,10 +29,14 @@ class EmailBackend(SMTPBackend):
         # header overrides. Unclassified administrative/plain messages fail closed.
         for message in messages:
             recipients = [*message.to, *message.cc, *message.bcc]
-            admin_order = getattr(message, 'local_test_kind', '') == 'order_admin'
-            destination = TEST_ADMIN_EMAIL if admin_order else TEST_EMAIL
+            kind = getattr(message, 'local_test_kind', '')
+            admin_order = kind == 'order_admin'
+            source = getattr(message, 'local_test_source_email', None)
+            account_alias = kind == 'account_auth' and source == TEST_ACCOUNT_EMAIL
+            destination = TEST_ADMIN_EMAIL if admin_order else (TEST_ACCOUNT_EMAIL if account_alias else TEST_EMAIL)
+            expected_source = TEST_ACCOUNT_EMAIL if account_alias else TEST_EMAIL
             if (not recipients or any(value != destination for value in recipients) or
-                    getattr(message, 'local_test_source_email', None) != TEST_EMAIL or
+                    source != expected_source or
                     any(name.lower() in {'to', 'cc', 'bcc', 'resent-to', 'resent-cc', 'resent-bcc'}
                         for name in message.extra_headers)):
                 raise SMTPException('Local test email policy rejected the message.')

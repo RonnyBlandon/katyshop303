@@ -1,4 +1,4 @@
-"""Local development with opt-in Sandbox/SMTP and an offline historical option."""
+"""Local development with PayPal Sandbox, restricted SMTP and offline historical data."""
 
 import os
 
@@ -9,7 +9,10 @@ from .base import *  # noqa: F401,F403
 
 DEBUG = True
 PAYPAL_ENVIRONMENT = 'sandbox'
-STRIPE_ENVIRONMENT = 'test'
+# A temporary callback ID may be supplied by the local server process.
+PAYPAL_WEBHOOK_ID = os.environ.get('KATYSHOP303_PAYPAL_SANDBOX_WEBHOOK_ID',
+                                  secret.get('PAYPAL_SANDBOX_WEBHOOK_ID', ''))
+STRIPE_ENVIRONMENT = ''
 ALLOWED_HOSTS = ['localhost', '127.0.0.1', 'testserver']
 
 if os.environ['DJANGO_SETTINGS_MODULE'] == 'katyshop303.settings.dev':
@@ -32,7 +35,7 @@ if os.environ['DJANGO_SETTINGS_MODULE'] == 'katyshop303.settings.dev':
     MAILERS = {'default': {'BACKEND': 'django.core.mail.backends.locmem.EmailBackend'}}
     DATABASES['default']['HOST'] = '127.0.0.1'
     DATABASES['default']['OPTIONS'] = {'connect_timeout': 5}
-    if LOCAL_PAYPAL_SANDBOX_ENABLED or LOCAL_TEST_SMTP_ENABLED or LOCAL_STRIPE_TEST_ENABLED:
+    if LOCAL_PAYPAL_SANDBOX_ENABLED or LOCAL_TEST_SMTP_ENABLED:
         from django.db.backends.signals import connection_created
         from katyshop303.local_commercial import verify_local_commercial_connection
 

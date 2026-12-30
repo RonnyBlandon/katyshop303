@@ -445,6 +445,7 @@ class OrderMailAuditTests(TestCase):
         self.assertEqual(PaymentNotification.objects.get(order=self.order).status, 'Failed')
 
     def test_tracking_smtp_failure_is_reported_without_state_change_or_private_text(self):
+        Order.objects.filter(pk=self.order.pk).update(status='On hold')
         carrier = ShippingCompany.objects.create(name='Synthetic', tracking_link='https://carrier.invalid/')
         Tracking.objects.create(shipping_company=carrier, id_order=self.order, tracking='ABC',
                                 shipping_date=timezone.localdate())
@@ -459,6 +460,7 @@ class OrderMailAuditTests(TestCase):
         self.assertTrue(any(call.kwargs.get('level') == 'error' for call in report.call_args_list))
 
     def test_safe_tracking_link_is_preserved_and_explicit_action_can_be_repeated(self):
+        Order.objects.filter(pk=self.order.pk).update(status='On hold')
         carrier = ShippingCompany.objects.create(name='Synthetic', tracking_link='https://carrier.invalid/')
         Tracking.objects.create(shipping_company=carrier, id_order=self.order, tracking='ABC',
                                 shipping_date=timezone.localdate())
@@ -470,6 +472,18 @@ class OrderMailAuditTests(TestCase):
         self.assertEqual(len(mail.outbox), 2)
         self.assertIn('https://carrier.invalid/ABC', mail.outbox[0].alternatives[0].content)
 
+    def test_unpaid_order_with_tracking_cannot_send_shipment_email(self):
+        carrier = ShippingCompany.objects.create(name='Synthetic', tracking_link='https://carrier.invalid/')
+        Tracking.objects.create(shipping_company=carrier, id_order=self.order, tracking='ABC',
+                                shipping_date=timezone.localdate())
+        model_admin = admin.site._registry[Order]
+        with patch.object(model_admin, 'message_user') as report:
+            model_admin.send_order_tracking_email(RequestFactory().post('/admin/order/order/'),
+                                                 Order.objects.filter(pk=self.order.pk))
+        self.assertEqual(len(mail.outbox), 0)
+        self.assertEqual(Order.objects.get(pk=self.order.pk).status, 'Pending')
+        self.assertTrue(any(call.kwargs.get('level') == 'error' for call in report.call_args_list))
+
     def test_tracking_without_rows_is_reported_without_crashing(self):
         model_admin = admin.site._registry[Order]
         request = RequestFactory().post('/admin/order/order/')
@@ -479,6 +493,7 @@ class OrderMailAuditTests(TestCase):
         self.assertTrue(report.called)
 
     def test_tracking_message_recipient_and_unsafe_link(self):
+        Order.objects.filter(pk=self.order.pk).update(status='On hold')
         carrier = ShippingCompany.objects.create(name='Synthetic', tracking_link='https://carrier.invalid/')
         Tracking.objects.create(shipping_company=carrier, id_order=self.order, tracking='ABC',
                                 shipping_date=timezone.localdate(), tracking_link='javascript:alert(1)')

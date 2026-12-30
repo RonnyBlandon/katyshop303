@@ -20,6 +20,7 @@ urlpatterns = [
     path('paypal-payment/<uuid:attempt_id>/result/',
          views.PaypalPaymentResult, name='paypal_payment_result'),
     path('paypal-payment/', views.LegacyPaypalReturn, name='legacy_paypal_return'),
+    path('webhook-paypal/', csrf_exempt(views.WebhookPaypalView), name='webhook_paypal'),
     path('payment-retry/<uuid:attempt_id>/', views.RetryPaymentView,
          name='retry_payment'),
     path(

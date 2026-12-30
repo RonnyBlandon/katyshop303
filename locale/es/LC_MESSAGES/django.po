@@ -2517,3 +2517,250 @@ msgstr "Página no encontrada"
 
 msgid "The requested page is unavailable. You can continue shopping."
 msgstr "La página solicitada no está disponible. Puedes seguir comprando."
+
+msgid "Partially refunded"
+msgstr "Reembolsado parcialmente"
+
+msgid "Refunds"
+msgstr "Reembolsos"
+
+msgid "Total refunded"
+msgstr "Total reembolsado"
+
+msgid "Refund amount (USD)"
+msgstr "Importe del reembolso (USD)"
+
+msgid "Refund reason"
+msgstr "Motivo del reembolso"
+
+msgid "I confirm the refund of this amount through PayPal."
+msgstr "Confirmo el reembolso de este importe mediante PayPal."
+
+msgid "Enter the remaining total for a full refund or a smaller amount for a partial refund."
+msgstr "Introduce el total restante para un reembolso completo o un importe menor para uno parcial."
+
+msgid "Units to restock"
+msgstr "Unidades a reponer"
+
+msgid "Only enter units not shipped or physically returned."
+msgstr "Ingresa solo las unidades no enviadas o devueltas físicamente."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Contact the store"
+msgstr "Contactar con la tienda"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Last updated: December 30, 2026."
+msgstr "Última actualización: 30 de diciembre de 2026."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "1. Store and scope"
+msgstr "1. Tienda y alcance"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "KatyShop303 operates this online store at katyshop303.com. These terms govern browsing, account use and purchases. By submitting an order, you agree to the terms displayed at checkout. You must be legally able to enter into a purchase agreement or have the authorization of your legal representative. Nothing in these terms limits mandatory consumer rights."
+msgstr "KatyShop303 opera esta tienda en línea en katyshop303.com. Estas condiciones regulan la navegación, el uso de la cuenta y las compras. Al enviar un pedido, aceptas las condiciones mostradas al finalizar la compra. Debes tener capacidad legal para contratar o contar con la autorización de tu representante legal. Nada de estas condiciones limita los derechos irrenunciables del consumidor."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "2. Account and security"
+msgstr "2. Cuenta y seguridad"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Provide accurate contact and delivery information and keep your account details up to date. Protect your password and notify us promptly if you suspect unauthorized use. Fraud, unauthorized access, abuse of the points program and interference with site security are prohibited. We may restrict access for legitimate security or fraud prevention reasons without affecting valid purchases or consumer rights."
+msgstr "Proporciona información de contacto y entrega correcta y mantén actualizados los datos de tu cuenta. Protege tu contraseña y avísanos si sospechas de un uso no autorizado. Se prohíben el fraude, el acceso no autorizado, el abuso del programa de puntos y la interferencia con la seguridad del sitio. Podemos restringir el acceso por razones legítimas de seguridad o prevención del fraude, sin afectar las compras válidas ni tus derechos."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "3. Catalog, prices and orders"
+msgstr "3. Catálogo, precios y pedidos"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Product descriptions, availability and prices are shown in the catalog. Images are representative; display settings can affect colors. Prices and offers may change for future purchases. Review the items, quantities, discounts, delivery details and total in US dollars (USD) before confirming your order. We do not increase the price of an already accepted order without your agreement."
+msgstr "Las descripciones, disponibilidad y precios de los productos se muestran en el catálogo. Las imágenes son representativas; la configuración de la pantalla puede afectar los colores. Los precios y ofertas pueden cambiar para compras futuras. Revisa los artículos, cantidades, descuentos, datos de entrega y total en dólares estadounidenses (USD) antes de confirmar tu pedido. No aumentamos el precio de un pedido ya aceptado sin tu conformidad."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Submitting an order does not mean that payment has been confirmed. If there is a stock, price or payment discrepancy, we will review the order and inform you of the available solution. If we cannot fulfill a paid order, we will refund the corresponding amount or obtain your agreement to an appropriate alternative."
+msgstr "Enviar un pedido no significa que el pago esté confirmado. Si existe una discrepancia de existencias, precio o pago, revisaremos el pedido y te informaremos de la solución disponible. Si no podemos cumplir un pedido pagado, devolveremos el importe correspondiente o acordaremos contigo una alternativa adecuada."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "4. Payments and receipts"
+msgstr "4. Pagos y comprobantes"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "PayPal is the only active payment provider for new purchases. Payment is authorized through PayPal, and the store verifies the amount, currency and confirmation before processing the order. Closing or cancelling PayPal checkout does not itself create a refund; if a payment is already confirmed, contact the store. Do not pay again while your payment is awaiting review."
+msgstr "PayPal es el único proveedor de pagos activo para compras nuevas. El pago se autoriza a través de PayPal y la tienda verifica el importe, la moneda y la confirmación antes de procesar el pedido. Cerrar o cancelar el pago en PayPal no genera por sí mismo un reembolso; si el pago ya está confirmado, contacta con la tienda. No vuelvas a pagar mientras tu pago esté pendiente de revisión."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "After payment confirmation, we send an order receipt to your registered email. You can also review your order and its status in your account. The digital receipt is a commercial confirmation, not a tax invoice; this does not waive any obligation to issue legally required sales or tax documents. Payments in a demonstration or Sandbox environment use test funds and are not real sales."
+msgstr "Tras confirmar el pago, enviamos un comprobante del pedido a tu correo registrado. También puedes consultar el pedido y su estado desde tu cuenta. El comprobante digital es una confirmación comercial, no una factura fiscal; esto no elimina la obligación de emitir los documentos de venta o fiscales exigidos por la ley. Los pagos en un entorno de demostración o Sandbox utilizan fondos de prueba y no son ventas reales."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "5. Shipping and delivery"
+msgstr "5. Envíos y entregas"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Review the recipient, address and delivery destination before checkout. Delivery is subject to confirmed stock and serviceable destinations. The store prepares the paid order and, when a tracking number is available, provides the carrier details and shipment notice. A shipped order is not necessarily a delivered order."
+msgstr "Revisa el destinatario, la dirección y el destino de entrega antes de finalizar la compra. La entrega está sujeta a existencias confirmadas y destinos atendidos. La tienda prepara el pedido pagado y, cuando se dispone de un número de seguimiento, proporciona los datos del transportista y el aviso de envío. Un pedido enviado no equivale necesariamente a un pedido entregado."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "We will ship within the stated dispatch period or, if no period is specified, within the time required by applicable law (30 days when the US mail, internet or telephone order rule applies). If we cannot ship on time, we will notify you and obtain your agreement to a delay or arrange the corresponding refund. Contact us promptly about missing, damaged or incorrect deliveries."
+msgstr "Enviaremos en el plazo de despacho indicado o, si no se establece un plazo, dentro del período exigido por la legislación aplicable (30 días cuando corresponda la normativa estadounidense sobre pedidos por correo, internet o teléfono). Si no podemos enviar a tiempo, te notificaremos y solicitaremos tu conformidad con la demora o gestionaremos el reembolso correspondiente. Contáctanos cuanto antes en caso de entregas faltantes, dañadas o incorrectas."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "6. Cancellations, returns and refunds"
+msgstr "6. Cancelaciones, devoluciones y reembolsos"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "To request a cancellation before shipment, or report a missing, incorrect, damaged or defective item, duplicate charge or other payment issue, contact us promptly with your order number, the reason and, where relevant, supporting details. We will confirm the next steps, including whether a physical return is needed and how it will be arranged. Do not send merchandise to an unconfirmed return address."
+msgstr "Para solicitar una cancelación antes del envío, o reportar un artículo faltante, incorrecto, dañado o defectuoso, un cargo duplicado u otra incidencia de pago, contáctanos cuanto antes con el número de pedido, el motivo y, cuando corresponda, los detalles de respaldo. Confirmaremos los siguientes pasos, incluida la necesidad de una devolución física y cómo gestionarla. No envíes mercancía a una dirección de devolución no confirmada."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "A change-of-mind return is not automatically accepted, except where a legal right applies or the store agrees to it. This does not restrict statutory rights to withdraw from a distance sale, obtain a replacement, enforce a warranty or receive a refund when applicable. We will not impose a return condition or charge that conflicts with those rights."
+msgstr "Una devolución por cambio de opinión no se acepta automáticamente, salvo cuando exista un derecho legal aplicable o la tienda la acuerde. Esto no limita los derechos legales de desistimiento en compras a distancia, sustitución, garantía o reembolso cuando correspondan. No aplicaremos condiciones ni cargos de devolución que contradigan esos derechos."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Refunds may be full or partial, depending on the issue and the applicable remedy. A full refund returns the paid amount; a partial refund returns the agreed or legally required amount. The total refunded cannot exceed the original amount paid. Approved PayPal refunds are processed against the original payment and usually return to the original funding method. The time for the funds to appear depends on PayPal and the financial institution; pending or failed refunds are not treated as completed."
+msgstr "Los reembolsos pueden ser totales o parciales según la incidencia y la solución aplicable. Un reembolso total devuelve el importe pagado; uno parcial devuelve el importe acordado o legalmente exigible. El total reembolsado no puede superar el importe original pagado. Los reembolsos aprobados por PayPal se tramitan contra el pago original y normalmente vuelven al medio de financiación original. El plazo para disponer del dinero depende de PayPal y de la entidad financiera; los reembolsos pendientes o fallidos no se consideran completados."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "The original order and its payment history are preserved. A completed full refund changes the order status to refunded; a partial refund does not cancel the remaining items. The customer receives a refund confirmation by email. A monetary refund does not automatically mean that an item has been physically returned. Stock is adjusted only for units confirmed as returned or otherwise recoverable."
+msgstr "Se conserva el pedido original y su historial de pago. Un reembolso total completado cambia el estado del pedido a reembolsado; un reembolso parcial no cancela los artículos restantes. El cliente recibe una confirmación del reembolso por correo. Un reembolso monetario no significa automáticamente que se haya devuelto físicamente un artículo. El inventario se ajusta únicamente por unidades confirmadas como devueltas o recuperables."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "7. Loyalty points"
+msgstr "7. Puntos canjeables"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Points are earned on the amount actually paid once the payment is confirmed. Points redeemed as a discount and points earned on the purchase are recorded with the order. The current conversion rates and the minimum payable amount for orders using points are shown in the points rules and checkout."
+msgstr "Los puntos se acumulan sobre el importe efectivamente pagado al confirmar el pago. Los puntos canjeados como descuento y los obtenidos por la compra se registran con el pedido. Las tasas de conversión vigentes y el importe mínimo a pagar en pedidos que utilizan puntos se muestran en las reglas de puntos y al finalizar la compra."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "A completed refund restores redeemed points and reverses earned points in proportion to the refunded share of the original payment, with cumulative rounding so that a full refund accounts for all original points. If earned points have already been spent, only the available balance is deducted; any unrecovered points are recorded for review, without creating a negative points balance. Points are not cash and do not replace a monetary refund owed to you."
+msgstr "Un reembolso completado restituye los puntos canjeados y revierte los puntos obtenidos en proporción a la parte reembolsada del pago original, con redondeo acumulado para que un reembolso total contabilice todos los puntos originales. Si los puntos obtenidos ya se gastaron, únicamente se deduce el saldo disponible; los puntos no recuperados quedan registrados para revisión, sin generar un saldo negativo. Los puntos no son dinero en efectivo ni sustituyen un reembolso monetario que te corresponda."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Read the points program rules"
+msgstr "Consultar las reglas del programa de puntos"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "8. Privacy, rights and contact"
+msgstr "8. Privacidad, derechos y contacto"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Our privacy policy explains how we process your personal information. These terms can be updated for future purchases, but changes do not retroactively remove rights under an existing order. Any mandatory consumer protection, warranty or dispute resolution rights in the applicable jurisdiction remain in effect. For questions, claims, returns or refunds, use our contact page or write to the store's support email."
+msgstr "Nuestra política de privacidad explica el tratamiento de tus datos personales. Estas condiciones pueden actualizarse para compras futuras, pero los cambios no eliminan retroactivamente derechos de pedidos existentes. Se mantienen los derechos obligatorios de protección al consumidor, garantía y resolución de controversias de la jurisdicción aplicable. Para consultas, reclamaciones, devoluciones o reembolsos, utiliza nuestra página de contacto o escribe al correo de soporte de la tienda."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Read the privacy policy"
+msgstr "Consultar la política de privacidad"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "1. Who is responsible for your information"
+msgstr "1. Quién es responsable de tus datos"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "KatyShop303 is responsible for the personal information processed through its online store at katyshop303.com. This policy describes the information we collect, why we use it, who may receive it and how you can exercise your rights. For privacy requests, contact the store using the contact details below."
+msgstr "KatyShop303 es responsable de los datos personales tratados a través de su tienda en línea en katyshop303.com. Esta política describe los datos que recopilamos, por qué los usamos, quién puede recibirlos y cómo puedes ejercer tus derechos. Para solicitudes de privacidad, contacta con la tienda mediante los datos indicados al final."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "2. Information we collect"
+msgstr "2. Datos que recopilamos"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Account information includes first and last name, email address, optional phone number, account status, authentication and verification information. Passwords are stored as hashes, not as readable passwords. When you place an order, we also collect the recipient, shipping address, country, state, city, postal code and any optional order notes. Do not include passwords, card numbers or sensitive personal information in order notes."
+msgstr "Los datos de cuenta incluyen nombre, apellidos, correo electrónico, número telefónico opcional, estado de la cuenta y datos de autenticación y verificación. Las contraseñas se almacenan mediante hashes, no como contraseñas legibles. Al realizar un pedido también recopilamos el destinatario, la dirección de envío, país, estado, ciudad, código postal y las notas opcionales del pedido. No incluyas contraseñas, números de tarjeta ni información personal sensible en las notas."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "We retain order items, quantities, prices, discounts, payment amounts, currency, transaction references, payment status and shipment tracking. Our records may include refund amounts, reasons, returned items, loyalty point adjustments and authorized administrative actions. Contact requests include the information you provide, such as your name, email, subject and message. Technical information, such as IP addresses, access times and browser information, may be processed for operation and security."
+msgstr "Conservamos los artículos, cantidades, precios, descuentos, importes, moneda, referencias y estados de pago y datos de seguimiento del envío. Nuestros registros pueden incluir importes de reembolsos, motivos, artículos devueltos, ajustes de puntos y actuaciones administrativas autorizadas. Las solicitudes de contacto incluyen la información que proporcionas, como nombre, correo, asunto y mensaje. Datos técnicos, como direcciones IP, horarios de acceso e información del navegador, pueden tratarse para la operación y seguridad."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "3. How we use your information"
+msgstr "3. Cómo utilizamos tus datos"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "We process your information to register and verify accounts, authenticate users, manage carts, fulfill orders, process and reconcile payments and refunds, arrange delivery, administer loyalty points, respond to inquiries, prevent abuse and comply with legal and accounting obligations. We send transactional emails for account verification, password recovery, order confirmation, shipment tracking and refunds. These messages are related to your account or purchases, not advertising subscriptions."
+msgstr "Tratamos tus datos para registrar y verificar cuentas, autenticar usuarios, gestionar carritos, cumplir pedidos, procesar y conciliar pagos y reembolsos, organizar entregas, administrar puntos, responder consultas, prevenir abusos y cumplir obligaciones legales y contables. Enviamos correos transaccionales de verificación de cuenta, recuperación de contraseña, confirmación de pedidos, seguimiento de envíos y reembolsos. Estos mensajes están relacionados con tu cuenta o compras, no con suscripciones publicitarias."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "4. Payments and third parties"
+msgstr "4. Pagos y terceros"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "New payments are handled by PayPal. You authorize payment on PayPal's site; KatyShop303 does not collect or store full card numbers, card security codes or your PayPal password. We retain the transaction identifiers, amount, status and other payment information needed to confirm the purchase and manage refunds. Historical records may identify Stripe as the provider of an earlier payment; Stripe is no longer active for new purchases."
+msgstr "Los nuevos pagos se gestionan mediante PayPal. Autorizas el cobro en el sitio de PayPal; KatyShop303 no recopila ni almacena números completos de tarjeta, códigos de seguridad de tarjeta ni tu contraseña de PayPal. Conservamos los identificadores de transacción, importe, estado y otros datos necesarios para confirmar la compra y gestionar reembolsos. Los registros históricos pueden identificar a Stripe como proveedor de un pago anterior; Stripe ya no está activo para compras nuevas."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Necessary information may be shared with payment providers, carriers or fulfillment operators, hosting and email providers, and authorized staff to deliver the service. Google reCAPTCHA is used to detect abusive or automated activity on protected forms and may process device, IP and interaction signals. These third-party services may process data in other countries under their own privacy policies. We do not sell personal information or use advertising trackers in the current store implementation. Information may be disclosed when required by applicable law or to address legitimate security and fraud concerns."
+msgstr "Podemos compartir información necesaria con proveedores de pago, transportistas u operadores de entrega, proveedores de alojamiento y correo y personal autorizado para prestar el servicio. Google reCAPTCHA se utiliza para detectar actividad abusiva o automatizada en formularios protegidos y puede tratar señales del dispositivo, IP e interacción. Estos servicios de terceros pueden tratar datos en otros países conforme a sus propias políticas de privacidad. No vendemos datos personales ni utilizamos rastreadores publicitarios en la implementación actual de la tienda. Podemos divulgar información cuando lo exija la legislación aplicable o para atender motivos legítimos de seguridad y fraude."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "5. Cookies and browser storage"
+msgstr "5. Cookies y almacenamiento del navegador"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "We use essential session and security cookies to keep you signed in, protect forms and support the shopping experience, a guest cart cookie to keep selected products and quantities, and preference cookies to remember your selected language. Browser local storage remembers acknowledgement of the cookie notice; session storage supports checkout and temporary interface messages. PayPal and Google reCAPTCHA may use their own cookies when their services are loaded. We do not currently use Google Analytics, Google AdSense or DoubleClick on the store."
+msgstr "Utilizamos cookies esenciales de sesión y seguridad para mantener tu sesión, proteger formularios y facilitar la experiencia de compra, una cookie del carrito de visitantes para conservar los productos y cantidades seleccionados, y cookies de preferencias para recordar el idioma seleccionado. El almacenamiento local del navegador recuerda la aceptación del aviso de cookies; el almacenamiento de sesión facilita el proceso de compra y mensajes temporales de la interfaz. PayPal y Google reCAPTCHA pueden utilizar sus propias cookies cuando se cargan sus servicios. Actualmente no utilizamos Google Analytics, Google AdSense ni DoubleClick en la tienda."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "You can clear or block cookies and browser storage through your browser settings. Blocking essential cookies may prevent sign-in, cart or checkout functions from working correctly. Acknowledging the cookie notice does not disable or change the privacy settings of third-party providers."
+msgstr "Puedes borrar o bloquear las cookies y el almacenamiento desde la configuración de tu navegador. Bloquear las cookies esenciales puede impedir que el inicio de sesión, el carrito o el proceso de compra funcionen correctamente. Aceptar el aviso de cookies no desactiva ni modifica las opciones de privacidad de los proveedores externos."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "6. Retention and security"
+msgstr "6. Conservación y seguridad"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "We keep personal information for as long as needed to provide the service and meet applicable legal, accounting, tax, fraud prevention and dispute resolution obligations. Paid orders, payment references, refunds and point adjustments may need to be retained even after account closure. We limit access to authorized personnel and protect authentication data. No online system can guarantee absolute security; backup copies may remain until the applicable backup retention cycle ends."
+msgstr "Conservamos los datos personales durante el tiempo necesario para prestar el servicio y cumplir las obligaciones legales, contables, fiscales, de prevención de fraude y resolución de controversias aplicables. Puede ser necesario conservar pedidos pagados, referencias de pago, reembolsos y ajustes de puntos incluso después del cierre de una cuenta. Limitamos el acceso al personal autorizado y protegemos los datos de autenticación. Ningún sistema en línea puede garantizar seguridad absoluta; las copias de respaldo pueden subsistir hasta finalizar su ciclo de conservación."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "7. Your rights and requests"
+msgstr "7. Tus derechos y solicitudes"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "You can review and update available account and address information in your account. Depending on applicable law, you may request access, correction, removal or restriction of your personal information, or object to certain processing. Contact us to submit a request; we may verify your identity and explain any retention required by law or a valid dispute. Requests do not require you to share your password or payment credentials. You may also exercise applicable complaint rights with the relevant authority."
+msgstr "Puedes consultar y actualizar los datos de cuenta y direcciones disponibles desde tu cuenta. Según la legislación aplicable, puedes solicitar acceso, rectificación, eliminación o limitación del tratamiento de tus datos, u oponerte a determinados tratamientos. Contáctanos para presentar una solicitud; podremos verificar tu identidad y explicar cualquier conservación exigida por ley o por una controversia válida. Las solicitudes no requieren compartir tu contraseña ni credenciales de pago. También puedes ejercer los derechos de reclamación aplicables ante la autoridad correspondiente."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "We may update this policy to reflect changes to the store or applicable obligations. The date above identifies the current version. Material changes will be communicated where required."
+msgstr "Podemos actualizar esta política para reflejar cambios en la tienda o en las obligaciones aplicables. La fecha indicada arriba identifica la versión vigente. Los cambios importantes se comunicarán cuando sea necesario."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Read the terms and conditions"
+msgstr "Consultar los términos y condiciones"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Points are credited to your account when your purchase payment is confirmed, based on the amount actually paid after discounts. They can be redeemed as discounts on eligible future purchases in checkout. Points have no cash value and cannot be transferred between accounts. There is no automatic expiration currently configured."
+msgstr "Los puntos se abonan en tu cuenta cuando se confirma el pago de tu compra, según el importe efectivamente pagado después de descuentos. Pueden canjearse como descuentos en compras futuras elegibles al finalizar el pedido. Los puntos no tienen valor en efectivo ni pueden transferirse entre cuentas. Actualmente no tienen un vencimiento automático configurado."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Points redemption must leave at least $5 USD payable on the order. The actual discount cannot exceed your available points or the maximum allowed for that order. Checkout displays the current rates and any applicable limits."
+msgstr "El canje de puntos debe dejar al menos $5 USD por pagar en el pedido. El descuento efectivo no puede superar tus puntos disponibles ni el máximo permitido para ese pedido. Al finalizar la compra se muestran las tasas vigentes y los límites aplicables."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Earning rate: 1 USD paid = %(earning_points_rate)s points. Example: for %(example_value)s USD paid, you earn %(points_to_win)s points."
+msgstr "Tasa de acumulación: 1 USD pagado = %(earning_points_rate)s puntos. Ejemplo: por %(example_value)s USD pagados obtienes %(points_to_win)s puntos."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Redemption rate: %(point_redemption_rate)s points = 1 USD discount. You must request at least %(point_redemption_rate)s points to redeem a discount."
+msgstr "Tasa de canje: %(point_redemption_rate)s puntos = 1 USD de descuento. Debes solicitar al menos %(point_redemption_rate)s puntos para canjear un descuento."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Current conversion rates are not available. Please check again before redeeming points."
+msgstr "Las tasas de conversión vigentes no están disponibles. Consulta nuevamente antes de canjear puntos."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Refunds and point adjustments"
+msgstr "Reembolsos y ajustes de puntos"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "For completed refunds, redeemed points are restored and points earned are reversed proportionally to the amount refunded; cumulative rounding accounts for all original points in a full refund. If earned points were already spent, deductions are limited to the available balance, without creating a negative balance. Any unrecovered points are recorded for review. The original purchase and points history remain available."
+msgstr "En reembolsos completados se restituyen los puntos canjeados y se revierten los obtenidos en proporción al importe reembolsado; el redondeo acumulado contabiliza todos los puntos originales al completar un reembolso total. Si los puntos obtenidos ya se gastaron, la deducción se limita al saldo disponible, sin generar un saldo negativo. Los puntos no recuperados quedan registrados para revisión. Se conserva el historial de la compra y los puntos."
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "Program changes"
+msgstr "Cambios del programa"
+
+#: templates/home/terms.html templates/home/privacy-policy.html templates/home/points-rules.html
+msgid "The store may update the conversion rates or program rules for future transactions. The current rules and rates are shown here. Changes do not remove mandatory consumer rights or alter points already accounted for on a confirmed purchase."
+msgstr "La tienda puede actualizar las tasas de conversión o reglas del programa para transacciones futuras. Las condiciones y tasas vigentes se muestran aquí. Los cambios no eliminan derechos irrenunciables del consumidor ni modifican los puntos ya contabilizados de una compra confirmada."

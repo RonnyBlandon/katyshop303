@@ -38,6 +38,8 @@ def create_html_mail(user_email, subject, template_name, context, *, source_emai
 
     message.attach_alternative(content, 'text/html')
     message.local_test_source_email = source_email if source_email is not None else user_email
+    if template_name == 'send_email/email-verification-user.html':
+        message.local_test_kind = 'account_auth'
     return message
 
 

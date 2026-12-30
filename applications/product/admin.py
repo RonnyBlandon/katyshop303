@@ -1,4 +1,5 @@
 from django.contrib import admin
+from django import forms
 from django.utils.html import format_html
 # import models
 from .models import Category, Product, ProductImage
@@ -18,7 +19,26 @@ class ProductImageAdmin(admin.StackedInline):
     extra = 0
 
 
+class ProductAdminForm(forms.ModelForm):
+    class Meta:
+        model = Product
+        fields = '__all__'
+
+    def clean(self):
+        cleaned = super().clean()
+        price = cleaned.get('price')
+        count = cleaned.get('amount_stock')
+        if price is not None and price < 0:
+            self.add_error('price', 'Price cannot be negative.')
+        if count is not None and count < 0:
+            self.add_error('amount_stock', 'Stock cannot be negative.')
+        elif count == 0 and cleaned.get('stock'):
+            self.add_error('stock', 'An item with zero units cannot be available.')
+        return cleaned
+
+
 class ProductAdmin(admin.ModelAdmin):
+    form = ProductAdminForm
     inlines = [ProductImageAdmin,]
     list_display = (
         'id',
@@ -54,9 +74,14 @@ class ProductAdmin(admin.ModelAdmin):
     product_image.short_description = 'Product Image'
 
     def save_model(self, request, obj, form, change):
-        if change and 'description' not in form.changed_data:
-            # Do not rewrite legacy HTML when an admin edits another field.
-            obj.description = Product.objects.only('description').get(pk=obj.pk).description
+        if change:
+            # Do not overwrite live inventory or legacy HTML when editing unrelated fields.
+            current = Product.objects.select_for_update().get(pk=obj.pk)
+            for field in ('description', 'stock', 'amount_stock', 'price'):
+                if field not in form.changed_data:
+                    setattr(obj, field, getattr(current, field))
+            if obj.amount_stock == 0:
+                obj.stock = False
         super().save_model(request, obj, form, change)
         if change and 'price' in form.changed_data:
             # Repricing reads Product from the database; persist the new price first.

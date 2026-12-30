@@ -6,8 +6,7 @@ from .models import Tracking, Order
 def tracking_presave(sender, instance, **kwargs):
     if kwargs.get('raw'):
         return
-    if not instance.tracking_link: # We fill the field only if the field is empty
-        #Here we set the value of the tracking_link field based on the values ​​of the shipping_company and tracking fields
+    if not instance.tracking_link and instance.shipping_company.tracking_link:
         instance.tracking_link = instance.shipping_company.tracking_link + instance.tracking
 
 

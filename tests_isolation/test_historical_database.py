@@ -44,7 +44,9 @@ class HistoricalDatabaseTests(unittest.TestCase):
     def test_default_is_local_even_if_private_name_was_historical(self):
         self.run_isolated('''
 fixture.update(EMAIL='synthetic@example.invalid', PASS_EMAIL='synthetic',
-               RECAPTCHA_TEST_PUBLIC_KEY='synthetic', RECAPTCHA_TEST_PRIVATE_KEY='synthetic')
+               RECAPTCHA_TEST_PUBLIC_KEY='synthetic', RECAPTCHA_TEST_PRIVATE_KEY='synthetic',
+               PAYPAL_SANDBOX_CLIENT_ID='synthetic', PAYPAL_SANDBOX_CLIENT_SECRET='synthetic',
+               PAYPAL_SANDBOX_MERCHANT_ID='synthetic')
 with patch('katyshop303.settings.secret_source.open', mock_open(read_data=json.dumps(fixture)), create=True):
     from katyshop303.settings import dev
 assert dev.DATABASES['default']['NAME'] == 'katyshop303_local'

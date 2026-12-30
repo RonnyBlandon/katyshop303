@@ -36,6 +36,9 @@ def get_secret(secret_name, secrets=secret):
 
 SECRET_KEY = get_secret("SECRET_KEY")
 
+# Stripe remains historical only. Synthetic regression settings explicitly override this.
+STRIPE_RETIRED = True
+
 
 # Application definition
 

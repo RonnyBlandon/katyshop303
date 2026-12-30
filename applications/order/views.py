@@ -95,9 +95,9 @@ def _attach_checkout(attempt, external_id, url, expires_at=None):
 
 
 def _start_payment(request, attempt):
-    _require_local_test_attempt(attempt)
     if attempt.provider == 'Stripe' and not stripe_calls_enabled():
         raise PaymentValidationError('Stripe calls are disabled in this configuration.')
+    _require_local_test_attempt(attempt)
     if attempt.status != 'Pending' or attempt.order.status != 'Pending':
         raise PaymentValidationError('Payment attempt is not active.')
     if attempt.external_order_id:
@@ -250,6 +250,8 @@ def RetryPaymentView(request, attempt_id):
     if attempt.order.status not in ('Pending', 'Failed', 'Cancelled',):
         return redirect('user_app:user_orders')
     attempt = attempt.order.payment_attempt
+    if attempt.provider == 'Stripe' and getattr(settings, 'STRIPE_RETIRED', True):
+        return _render_payment_result(request, attempt, retired_provider=True)
     if attempt.status not in ('Pending', 'Failed', 'Cancelled', 'Expired'):
         return redirect('user_app:user_orders')
     if request.method == 'GET':
@@ -291,90 +293,175 @@ def CapturePaypalPayment(request, attempt_id):
         if attempt.status != 'Pending' or attempt.order.payment_attempt.pk != attempt.pk:
             return redirect(result_url)
         return render(request, 'order/paypal-confirm.html', _payment_context(attempt))
-    if attempt.status == 'Pending' and attempt.order.status == 'Pending' and \
-            attempt.order.payment_attempt.pk == attempt.pk:
-        acquired = False
-        stage = 'acquire_lock'
-        try:
-            # A session lock prevents concurrent provider requests without holding
-            # a database transaction open during network I/O.
-            with connection.cursor() as cursor:
-                cursor.execute('SELECT pg_try_advisory_lock(hashtextextended(%s, 0))',
-                               [str(attempt.pk)])
-                acquired = cursor.fetchone()[0]
-            if acquired:
-                stage = 'refresh_attempt'
-                attempt.refresh_from_db()
-                if (attempt.status == 'Pending' and attempt.order.status == 'Pending' and
-                        attempt.order.payment_attempt.pk == attempt.pk):
-                    try:
-                        stage = 'provider_status'
-                        provider = Paypal()
-                        status, data = provider.resume_order(attempt)
-                        if status == 'APPROVED':
-                            # Persist intent before I/O. A lost response must never
-                            # turn a reload or repeated POST into another capture.
-                            if attempt.operations.filter(action='paypal_capture_started').exists():
-                                data = None
-                            else:
-                                stage = 'provider_capture'
-                                PaymentOperation.objects.create(
-                                    order=attempt.order, attempt=attempt,
-                                    actor_id=attempt.order.id_user_id,
-                                    action='paypal_capture_started',
-                                    note='Capture requested once; reconcile uncertain results before retrying.')
-                                data = provider.capture_order(attempt)
-                        elif status != 'COMPLETED':
-                            data = None
-                    except Exception as exc:
-                        _log_paypal_return_failure(attempt, stage, exc)
-                        # The provider may have captured despite a network failure.
-                        data = None
-                    if data is not None:
-                        try:
-                            stage = 'parse_capture'
-                            result = parse_capture(data, attempt)
-                        except ValueError as exc:
-                            _log_paypal_return_failure(attempt, stage, exc)
-                            stage = 'record_review'
-                            flag_payment_for_review(attempt.pk, str(exc))
-                        else:
-                            try:
-                                stage = 'local_fulfillment'
-                                process_verified_payment(
-                                    attempt.pk, provider='Paypal',
-                                    external_order_id=attempt.external_order_id,
-                                    transaction_id=result['transaction_id'],
-                                    amount=result['amount'], currency=result['currency'],
-                                    merchant_id=result['merchant_id'],
-                                    external_event_id=(result['transaction_id']
-                                                       if result['outcome'] == 'paid' else None),
-                                    outcome=result['outcome'])
-                            except Exception as exc:
-                                _log_paypal_return_failure(attempt, stage, exc)
-                                if result['outcome'] == 'paid':
-                                    stage = 'record_review'
-                                    flag_payment_for_review(
-                                        attempt.pk,
-                                        'PayPal capture was confirmed but local processing failed.',
-                                        transaction_id=result['transaction_id'])
-        except Exception as exc:
-            _log_paypal_return_failure(attempt, stage, exc)
-            # Leave the attempt pending when the local outcome cannot be established.
-            pass
-        finally:
-            if acquired:
-                try:
-                    with connection.cursor() as cursor:
-                        cursor.execute('SELECT pg_advisory_unlock(hashtextextended(%s, 0))',
-                                       [str(attempt.pk)])
-                except Exception as exc:
-                    _log_paypal_return_failure(attempt, 'release_lock', exc)
-                    connection.close()
+    _capture_paypal_attempt(attempt)
     if request.headers.get('Accept') == 'application/json':
         attempt = _attempt_for_user(attempt_id, request.user)
         return JsonResponse(_payment_payload(attempt))
     return redirect(result_url)
+
+
+def _capture_paypal_attempt(attempt, *, provider=None, event_id=None,
+                            allow_capture=True, capture_id=None, require_paid=False):
+    """Shared return/webhook reconciliation. False requests a webhook retry."""
+    if allow_capture and (attempt.status != 'Pending' or attempt.order.status != 'Pending' or
+                          attempt.order.payment_attempt.pk != attempt.pk):
+        return True
+    acquired = False
+    stage = 'acquire_lock'
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute('SELECT pg_try_advisory_lock(hashtextextended(%s, 0))',
+                           [str(attempt.pk)])
+            acquired = cursor.fetchone()[0]
+        if not acquired:
+            return False
+        stage = 'refresh_attempt'
+        attempt.refresh_from_db()
+        if event_id and PaymentEvent.objects.filter(provider='Paypal',
+                external_event_id=event_id, attempt=attempt).exists():
+            return True
+        if allow_capture and (attempt.status != 'Pending' or attempt.order.status != 'Pending' or
+                              attempt.order.payment_attempt.pk != attempt.pk):
+            return True
+        stage = 'provider_status'
+        provider = provider or Paypal()
+        status, data = provider.resume_order(attempt)
+        if status == 'APPROVED' and allow_capture:
+            if (attempt.transaction_id or
+                    attempt.operations.filter(action='paypal_capture_started').exists()):
+                # A lost capture response must never cause a second capture request.
+                return False
+            stage = 'provider_capture'
+            PaymentOperation.objects.create(
+                order=attempt.order, attempt=attempt,
+                actor_id=attempt.order.id_user_id, action='paypal_capture_started',
+                note='Capture requested once; reconcile uncertain results before retrying.')
+            data = provider.capture_order(attempt)
+        elif status != 'COMPLETED':
+            return False
+        stage = 'parse_capture'
+        try:
+            result = parse_capture(data, attempt)
+        except ValueError as exc:
+            _log_paypal_return_failure(attempt, stage, exc)
+            flag_payment_for_review(attempt.pk, str(exc))
+            return True
+        if (capture_id and result['transaction_id'] != capture_id or
+                require_paid and result['outcome'] != 'paid'):
+            # The read API has not yet corroborated the signed capture event.
+            return False
+        stage = 'local_fulfillment'
+        try:
+            process_verified_payment(
+                attempt.pk, provider='Paypal', external_order_id=attempt.external_order_id,
+                transaction_id=result['transaction_id'], amount=result['amount'],
+                currency=result['currency'], merchant_id=result['merchant_id'],
+                external_event_id=event_id or (result['transaction_id'] if result['outcome'] == 'paid' else None),
+                outcome=result['outcome'])
+        except Exception as exc:
+            _log_paypal_return_failure(attempt, stage, exc)
+            if result['outcome'] == 'paid':
+                stage = 'record_review'
+                flag_payment_for_review(attempt.pk,
+                    'PayPal capture was confirmed but local processing failed.',
+                    transaction_id=result['transaction_id'])
+                return True
+            return False
+        return True
+    except Exception as exc:
+        _log_paypal_return_failure(attempt, stage, exc)
+        return False
+    finally:
+        if acquired:
+            try:
+                with connection.cursor() as cursor:
+                    cursor.execute('SELECT pg_advisory_unlock(hashtextextended(%s, 0))',
+                                   [str(attempt.pk)])
+            except Exception as exc:
+                _log_paypal_return_failure(attempt, 'release_lock', exc)
+                connection.close()
+
+
+@require_POST
+def WebhookPaypalView(request):
+    """An authenticated PayPal event, not a browser session or raw payment claim."""
+    from django.core.exceptions import RequestDataTooBig
+    import re
+
+    webhook_id = getattr(settings, 'PAYPAL_WEBHOOK_ID', '')
+    if (getattr(settings, 'HISTORICAL_DATA', False) or
+            settings.SETTINGS_MODULE not in ('katyshop303.settings.dev', 'katyshop303.settings.prod') or
+            not isinstance(webhook_id, str) or not webhook_id.strip()):
+        return HttpResponse(status=503)
+    if not all(request.headers.get(name) for name in ('PAYPAL-AUTH-ALGO', 'PAYPAL-CERT-URL',
+            'PAYPAL-TRANSMISSION-ID', 'PAYPAL-TRANSMISSION-SIG', 'PAYPAL-TRANSMISSION-TIME')):
+        return HttpResponse(status=400)
+    try:
+        body = request.body
+        if len(body) > 262144:
+            return HttpResponse(status=413)
+        event = json.loads(body)
+    except (ValueError, UnicodeError, RequestDataTooBig):
+        return HttpResponse(status=400)
+    if not isinstance(event, dict):
+        return HttpResponse(status=400)
+    event_id, event_type = event.get('id'), event.get('event_type')
+    identifier = lambda value: isinstance(value, str) and bool(re.fullmatch(r'[A-Za-z0-9_-]{1,128}', value))
+    if not identifier(event_id) or not isinstance(event_type, str):
+        return HttpResponse(status=400)
+    try:
+        provider = Paypal()
+        if not provider.verify_webhook(request.headers, event, webhook_id):
+            return HttpResponse(status=401)
+    except Exception as exc:
+        logger.warning('PayPal webhook verification unavailable: type=%s', type(exc).__name__)
+        return HttpResponse(status=503)
+    if event_type in ('PAYMENT.CAPTURE.REFUNDED', 'PAYMENT.REFUND.PENDING', 'PAYMENT.REFUND.FAILED'):
+        resource = event.get('resource')
+        if not isinstance(resource, dict) or not identifier(resource.get('id')):
+            return HttpResponse(status=400)
+        from .refund_service import reconcile_refund
+        try:
+            refund = reconcile_refund(resource['id'], provider=provider)
+            return HttpResponse(status=503 if refund and refund.status == 'Review' else 200)
+        except Exception as exc:
+            logger.warning('Refund webhook reconciliation unavailable: type=%s', type(exc).__name__)
+            return HttpResponse(status=503)
+    approved = event_type == 'CHECKOUT.ORDER.APPROVED'
+    completed = event_type == 'PAYMENT.CAPTURE.COMPLETED'
+    if not (approved or completed):
+        return HttpResponse(status=200)
+    resource = event.get('resource')
+    if not isinstance(resource, dict):
+        return HttpResponse(status=400)
+    capture_id = None
+    if approved:
+        order_id = resource.get('id')
+    else:
+        capture_id = resource.get('id')
+        supplementary = resource.get('supplementary_data')
+        related = supplementary.get('related_ids') if isinstance(supplementary, dict) else None
+        order_id = related.get('order_id') if isinstance(related, dict) else None
+    if not identifier(order_id) or (completed and not identifier(capture_id)):
+        return HttpResponse(status=400)
+    try:
+        attempt = PaymentAttempt.objects.select_related('order', 'order__id_user').filter(
+            provider='Paypal', external_order_id=order_id).first()
+        if not attempt:
+            return HttpResponse(status=200)
+        _require_local_test_attempt(attempt)
+        # Check the configured merchant even for an already-linked local order.
+        if not attempt.merchant_id or attempt.merchant_id != provider.merchant_id:
+            return HttpResponse(status=403)
+        ok = _capture_paypal_attempt(attempt, provider=provider, event_id=event_id,
+                                    allow_capture=approved, capture_id=capture_id,
+                                    require_paid=completed)
+    except (ValueError, PaymentValidationError):
+        return HttpResponse(status=403)
+    except Exception as exc:
+        logger.warning('PayPal webhook processing unavailable: type=%s', type(exc).__name__)
+        return HttpResponse(status=503)
+    return HttpResponse(status=200 if ok else 503)
 
 
 def _payment_state(attempt):
@@ -392,12 +479,15 @@ def _payment_state(attempt):
     if (order.status in ('On hold', 'Shipped') or
             order.payment_attempt.pk != attempt.pk):
         return 'superseded'
+    if attempt.provider == 'Stripe' and getattr(settings, 'STRIPE_RETIRED', True):
+        return 'retired'
     return 'pending'
 
 
 def _payment_context(attempt):
     return {'attempt': attempt, 'state': _payment_state(attempt),
-            'provider_label': 'PayPal' if attempt.provider == 'Paypal' else 'Stripe'}
+            'provider_label': 'PayPal' if attempt.provider == 'Paypal' else 'Stripe',
+            'retired_provider': attempt.provider == 'Stripe' and getattr(settings, 'STRIPE_RETIRED', True)}
 
 
 def _payment_payload(attempt):
@@ -437,6 +527,8 @@ def PaypalPaymentResult(request, attempt_id):
 
 @require_POST
 def WebhookStripeView(request):
+    if getattr(settings, 'STRIPE_RETIRED', True):
+        return HttpResponse(status=410)
     if not stripe_calls_enabled():
         return HttpResponse(status=503)
     try:

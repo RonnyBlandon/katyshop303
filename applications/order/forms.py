@@ -1,4 +1,5 @@
 import os
+from decimal import Decimal
 
 from django import forms
 from django.conf import settings
@@ -27,7 +28,7 @@ class CheckoutForm(UserAddressForm):
     )
 
     additional_info = forms.CharField(
-        required=False,
+        required=False, max_length=1000,
         widget=forms.Textarea(
             attrs={'class': 'input-additional-info', 'placeholder': _('Notes about your order, for example, special notes for delivery.')})
         )
@@ -86,6 +87,8 @@ class CheckoutForm(UserAddressForm):
                 except ImproperlyConfigured:
                     pass
         self.fields['payment_method'].choices = choices
+        if len(choices) == 1 and not self.is_bound:
+            self.initial.setdefault('payment_method', choices[0][0])
         self.fields['country'].empty_label = _('Choose a country')
         self.fields['state'].empty_label = _('Choose a state')
         for name, autocomplete in {
@@ -98,3 +101,31 @@ class CheckoutForm(UserAddressForm):
             for name in self.errors:
                 if name in self.fields:
                     self.fields[name].widget.attrs['aria-invalid'] = 'true'
+
+class RefundForm(forms.Form):
+    request_id = forms.UUIDField(widget=forms.HiddenInput)
+    amount = forms.DecimalField(max_digits=8, decimal_places=2, min_value=Decimal('0.01'),
+                                label=_('Refund amount (USD)'))
+    reason = forms.CharField(max_length=255, label=_('Refund reason'), widget=forms.Textarea(attrs={'rows': 3}))
+    confirm = forms.BooleanField(label=_('I confirm the refund of this amount through PayPal.'))
+
+    def __init__(self, *args, order, remaining, **kwargs):
+        from uuid import uuid4
+        from .refund_service import returned_quantities
+        super().__init__(*args, **kwargs)
+        self.fields['request_id'].initial = uuid4()
+        self.fields['amount'].initial = remaining
+        self.fields['amount'].help_text = _('Enter the remaining total for a full refund or a smaller amount for a partial refund.')
+        self.items = list(order.order_items.all())
+        used = returned_quantities(order)
+        for item in self.items:
+            limit = max(0, item.amount - used[str(item.pk)])
+            if item.product_id and limit:
+                self.fields[f'return_{item.pk}'] = forms.IntegerField(
+                    label=f'{item.product_name} — ' + str(_('Units to restock')),
+                    min_value=0, max_value=limit, initial=0, required=False,
+                    help_text=_('Only enter units not shipped or physically returned.'))
+
+    def stock_returns(self):
+        return {str(i.pk): self.cleaned_data[f'return_{i.pk}']
+                for i in self.items if self.cleaned_data.get(f'return_{i.pk}')}

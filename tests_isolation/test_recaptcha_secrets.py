@@ -19,7 +19,10 @@ def fixture():
                 RECAPTCHA_PUBLIC_KEY='production-public-fixture',
                 RECAPTCHA_PRIVATE_KEY='production-private-fixture',
                 RECAPTCHA_TEST_PUBLIC_KEY='development-public-fixture',
-                RECAPTCHA_TEST_PRIVATE_KEY='development-private-fixture')
+                RECAPTCHA_TEST_PRIVATE_KEY='development-private-fixture',
+                PAYPAL_SANDBOX_CLIENT_ID='synthetic-client',
+                PAYPAL_SANDBOX_CLIENT_SECRET='synthetic-secret',
+                PAYPAL_SANDBOX_MERCHANT_ID='synthetic-merchant')
 
 
 class RecaptchaSecretTests(unittest.TestCase):
