@@ -8,7 +8,9 @@ def main():
     """Run administrative tasks."""
     from katyshop303.settings.guard import validate_cli_settings
 
-    os.environ.setdefault("DJANGO_SETTINGS_MODULE", "katyshop303.settings.dev")
+    default_settings = ("katyshop303.settings.postgres_test"
+                        if sys.argv[1:2] == ["test"] else "katyshop303.settings.dev")
+    os.environ.setdefault("DJANGO_SETTINGS_MODULE", default_settings)
     validate_cli_settings(os.environ, sys.argv[1:])
     try:
         from django.core.management import execute_from_command_line

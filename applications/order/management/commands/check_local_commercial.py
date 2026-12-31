@@ -27,7 +27,7 @@ class Command(BaseCommand):
             executor = MigrationExecutor(connection)
             if executor.migration_plan(executor.loader.graph.leaf_nodes()):
                 raise CommandError('Hay migraciones pendientes; no se aplican automáticamente.')
-            self.stdout.write('Identidad verificada: PostgreSQL 18.6 / katyshop303_local / 127.0.0.1:5432.')
+            self.stdout.write('Identidad verificada: PostgreSQL 18.7 / katyshop303_local / 127.0.0.1:5432.')
             users = User.objects.filter(email=TEST_EMAIL)
             self.stdout.write(f'Cuenta autorizada: {users.count()}; activa: {users.filter(is_active=True).exists()}.')
             products = list(Product.objects.all())

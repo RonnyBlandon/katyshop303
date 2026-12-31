@@ -22,9 +22,6 @@ class Paypal:
             raise ValueError('Live PayPal is forbidden outside production settings.')
         if os.environ.get('KATYSHOP303_PAYPAL_API_URL'):
             raise ValueError('Custom PayPal API URLs are forbidden.')
-        if (settings.SETTINGS_MODULE == 'katyshop303.settings.postgres_sandbox' and
-                os.environ.get('KATYSHOP303_SANDBOX_PROVIDER_CALLS') != '1'):
-            raise ValueError('Sandbox provider calls require an explicit local enable flag.')
         self.environment = environment
         self.base_url = self.URLS[environment]
         names = ({'sandbox': ('PAYPAL_SANDBOX_CLIENT_ID',

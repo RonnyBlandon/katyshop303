@@ -228,13 +228,6 @@ class UserLoginForm(AuthFormMixin, forms.Form):
         self.request = request
         self.user_cache = None
         super().__init__(*args, **kwargs)
-        if (request is not None and
-                settings.SETTINGS_MODULE in ('katyshop303.settings.postgres_sandbox',
-                                            'katyshop303.settings.postgres_stripe_test') and
-                getattr(settings, 'SANDBOX_LOCAL_CAPTCHA', False) and
-                request.META.get('REMOTE_ADDR') in ('127.0.0.1', '::1') and
-                request.get_host() in ('127.0.0.1:8000', 'localhost:8000')):
-            self.fields['captcha'] = forms.CharField(widget=forms.HiddenInput, initial='f06b-local-only')
 
     def clean(self):
         cleaned = super().clean()

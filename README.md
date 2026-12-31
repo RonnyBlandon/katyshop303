@@ -33,10 +33,10 @@ Abrir [http://127.0.0.1:8000](http://127.0.0.1:8000). En desarrollo los pagos ut
 ## Pruebas
 
 ```bash
-python -m unittest discover -s tests_isolation
-node --test tests_js/payment-wait.test.cjs
+python manage.py test
+node --test tests/payment-wait.test.cjs
 ```
 
-La modernización y las integraciones Sandbox se han validado localmente. El despliegue en producción requiere configurar el servidor, HTTPS y el webhook de PayPal.
+Las pruebas con PostgreSQL utilizan una sola base temporal y nunca modifican las bases comerciales. La modernización y las integraciones Sandbox se han validado localmente. El despliegue en producción requiere configurar el servidor, HTTPS y el webhook de PayPal.
 
 **Desarrollado por Ronny Blandon.**

@@ -15,8 +15,6 @@ def validate_cli_settings(environ, argv=()):
             continue
         if selected != module:
             raise RuntimeError('--settings debe coincidir con DJANGO_SETTINGS_MODULE.')
-    if module == 'katyshop303.settings.test':
-        raise RuntimeError('Configuración retirada: use postgres_test en 5432; no utilice SQLite.')
     if module in {
         'katyshop303.settings.dev',
         'katyshop303.settings.postgres_test',
@@ -29,19 +27,9 @@ def validate_cli_settings(environ, argv=()):
                     not {'--check', '--dry-run'}.issubset(options)):
                 raise RuntimeError('postgres_test solo admite test, check y makemigrations --check --dry-run.')
         return module
-    if module == 'katyshop303.settings.postgres_sandbox':
-        if 'test' in options:
-            raise RuntimeError('Use postgres_test para pruebas automatizadas sin proveedores.')
-        if environ.get('KATYSHOP303_ALLOW_SANDBOX_COMMANDS') == '1':
-            return module
-        raise RuntimeError('Los comandos sandbox requieren KATYSHOP303_ALLOW_SANDBOX_COMMANDS=1.')
-    if module == 'katyshop303.settings.postgres_stripe_test':
-        if 'test' in options:
-            raise RuntimeError('Use postgres_test para pruebas automatizadas sin proveedores.')
-        if environ.get('KATYSHOP303_ALLOW_STRIPE_TEST_COMMANDS') == '1':
-            return module
-        raise RuntimeError('Stripe Test commands require KATYSHOP303_ALLOW_STRIPE_TEST_COMMANDS=1.')
     if module == 'katyshop303.settings.prod':
+        if 'test' in options:
+            raise RuntimeError('Use postgres_test para pruebas, nunca produccion.')
         if environ.get('KATYSHOP303_ALLOW_PRODUCTION_COMMANDS') == '1':
             return module
         raise RuntimeError(

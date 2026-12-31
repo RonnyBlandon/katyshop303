@@ -1,4 +1,4 @@
-"""Synthetic regression databases on the existing local PostgreSQL 18.6 server."""
+"""Synthetic regression databases on the existing local PostgreSQL 18.7 server."""
 
 import os
 
@@ -9,22 +9,9 @@ from .local_postgres import local_postgres_credentials, verify_local_postgres
 
 
 MODULE = 'katyshop303.settings.postgres_test'
-EXPECTED = {
-    'KATYSHOP303_PG_HOST': '127.0.0.1',
-    'KATYSHOP303_PG_PORT': '5432',
-    'KATYSHOP303_PG_DATABASE': 'postgres',
-    'KATYSHOP303_PG_TEST_DATABASE': 'test_katyshop303',
-}
-
 if os.environ.get('DJANGO_SETTINGS_MODULE') != MODULE:
-    raise ImproperlyConfigured('Seleccione postgres_test explícitamente.')
-for name, value in EXPECTED.items():
-    if os.environ.get(name) != value:
-        raise ImproperlyConfigured(f'{name} debe ser {value!r} para las pruebas locales.')
-
+    raise ImproperlyConfigured('Seleccione postgres_test para las pruebas.')
 credentials = local_postgres_credentials()
-if os.environ.get('KATYSHOP303_PG_USER', credentials['USER']) != credentials['USER']:
-    raise ImproperlyConfigured('No se permite sustituir el rol local configurado.')
 # Only the standard maintenance database is opened before creating the test DB.
 # No inspection, migrations, cloning or flush of either commercial database.
 with psycopg.connect(host=credentials['HOST'], port=5432, dbname='postgres',
@@ -35,10 +22,12 @@ with psycopg.connect(host=credentials['HOST'], port=5432, dbname='postgres',
 from .base import *  # noqa: E402,F401,F403
 
 DEBUG = False
+# Faster password hashing exclusively for disposable synthetic test users.
+PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
 LOCAL_POSTGRES_TEST_USER = credentials['USER']
 PAYPAL_ENVIRONMENT = 'sandbox'
-STRIPE_ENVIRONMENT = 'test'
-STRIPE_RETIRED = False  # Legacy synthetic regression only; never an operational profile.
+STRIPE_ENVIRONMENT = ''
+STRIPE_RETIRED = True
 ALLOWED_HOSTS = ['127.0.0.1', 'localhost', 'testserver']
 DATABASES = {'default': {
     'ENGINE': 'django.db.backends.postgresql', 'NAME': 'postgres', **credentials,

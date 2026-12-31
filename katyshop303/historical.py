@@ -10,9 +10,9 @@ def verify_historical_connection(sender, connection, **kwargs):
         cursor.execute("SELECT current_database(), host(inet_server_addr()), "
                        "inet_server_port(), current_setting('server_version')")
         identity = cursor.fetchone()
-    if identity != ('katyshop303_migracion', '127.0.0.1', 5432, '18.6'):
+    if identity != ('katyshop303_migracion', '127.0.0.1', 5432, '18.7'):
         connection.close()
-        raise ImproperlyConfigured('La conexión no identifica el ensayo local PostgreSQL 18.6.')
+        raise ImproperlyConfigured('La conexión no identifica el ensayo local PostgreSQL 18.7.')
 
 
 class HistoricalBrowserIsolationMiddleware:

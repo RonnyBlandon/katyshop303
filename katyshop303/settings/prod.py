@@ -41,7 +41,7 @@ DATABASES = {
 
 STATIC_URL = '/static/'
 # Publish project assets; app finders provide the installed Admin/editor versions.
-# The root also contains legacy collected Admin and retired CKEditor resources.
+# Admin and the editor are served by their installed Django applications.
 STATICFILES_DIRS = [
     ('css', BASE_DIR / 'static/css'),
     ('img', BASE_DIR / 'static/img'),

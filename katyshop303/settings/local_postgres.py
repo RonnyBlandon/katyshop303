@@ -25,5 +25,5 @@ def verify_local_postgres(database_connection, database, user):
         cursor.execute("SELECT current_setting('server_version_num'), host(inet_server_addr()), "
                        "inet_server_port(), current_database(), current_user")
         identity = cursor.fetchone()
-    if identity != ('180006', '127.0.0.1', 5432, database, user):
-        raise RuntimeError('La conexión no identifica el servidor local PostgreSQL 18.6 en 5432 y su destino.')
+    if identity != ('180007', '127.0.0.1', 5432, database, user):
+        raise RuntimeError('La conexión no identifica el servidor local PostgreSQL 18.7 en 5432 y su destino.')

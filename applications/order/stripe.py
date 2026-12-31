@@ -44,10 +44,6 @@ def stripe_calls_enabled():
         except Exception:
             return False
         return True
-    if module == 'katyshop303.settings.postgres_sandbox':
-        return os.environ.get('KATYSHOP303_SANDBOX_PROVIDER_CALLS') == '1'
-    if module == 'katyshop303.settings.postgres_stripe_test':
-        return os.environ.get('KATYSHOP303_STRIPE_TEST_PROVIDER_CALLS') == '1'
     if module == 'katyshop303.settings.postgres_test':
         return True  # Synthetic contracts only; the SDK transport below cannot perform HTTP.
     if module != 'katyshop303.settings.prod':

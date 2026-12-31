@@ -1,4 +1,3 @@
-import os
 from decimal import Decimal
 
 from django import forms
@@ -9,7 +8,6 @@ from django.utils.translation import gettext_lazy as _
 from katyshop303.settings.base import get_secret
 # Imports forms
 from applications.user.forms import UserAddressForm
-from .stripe import stripe_calls_enabled, stripe_private_key_valid
 from .models import OrderAddress
 
 # website forms
@@ -33,7 +31,7 @@ class CheckoutForm(UserAddressForm):
             attrs={'class': 'input-additional-info', 'placeholder': _('Notes about your order, for example, special notes for delivery.')})
         )
 
-    PAYMENT_METHODS = [('Paypal', 'Paypal'), ('Stripe', _('Credit or debit card'))]
+    PAYMENT_METHODS = [('Paypal', 'Paypal')]
     payment_method = forms.ChoiceField(
         required=True,
         choices=PAYMENT_METHODS,
@@ -59,12 +57,9 @@ class CheckoutForm(UserAddressForm):
         else:
             choices = []
             paypal_environment = getattr(settings, 'PAYPAL_ENVIRONMENT', '')
-            sandbox_ready = ((module != 'katyshop303.settings.postgres_sandbox' or
-                              os.environ.get('KATYSHOP303_SANDBOX_PROVIDER_CALLS') == '1') and
-                             (module != 'katyshop303.settings.dev' or
-                              getattr(settings, 'LOCAL_PAYPAL_SANDBOX_ENABLED', False) is True))
-            if (module in ('katyshop303.settings.prod', 'katyshop303.settings.postgres_sandbox',
-                           'katyshop303.settings.dev')
+            sandbox_ready = (module != 'katyshop303.settings.dev' or
+                             getattr(settings, 'LOCAL_PAYPAL_SANDBOX_ENABLED', False) is True)
+            if (module in ('katyshop303.settings.prod', 'katyshop303.settings.dev')
                     and paypal_environment in ('sandbox', 'live') and sandbox_ready):
                 names = (('PAYPAL_SANDBOX_CLIENT_ID', 'PAYPAL_SANDBOX_CLIENT_SECRET',
                           'PAYPAL_SANDBOX_MERCHANT_ID') if paypal_environment == 'sandbox' else
@@ -73,17 +68,6 @@ class CheckoutForm(UserAddressForm):
                     values = [get_secret(name) for name in names]
                     if all(isinstance(value, str) and value.strip() for value in values):
                         choices.append(self.PAYMENT_METHODS[0])
-                except ImproperlyConfigured:
-                    pass
-            stripe_environment = getattr(settings, 'STRIPE_ENVIRONMENT', '')
-            stripe_ready = stripe_calls_enabled()
-            if (module in ('katyshop303.settings.prod', 'katyshop303.settings.postgres_sandbox',
-                           'katyshop303.settings.postgres_stripe_test', 'katyshop303.settings.dev')
-                    and stripe_environment in ('test', 'live') and stripe_ready):
-                try:
-                    key = get_secret(f'STRIPE_{stripe_environment.upper()}_PRIVATE_KEY')
-                    if stripe_private_key_valid(key, stripe_environment):
-                        choices.append(self.PAYMENT_METHODS[1])
                 except ImproperlyConfigured:
                     pass
         self.fields['payment_method'].choices = choices
