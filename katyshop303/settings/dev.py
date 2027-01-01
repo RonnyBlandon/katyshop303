@@ -31,6 +31,7 @@ if os.environ['DJANGO_SETTINGS_MODULE'] == 'katyshop303.settings.dev':
 
     (LOCAL_PAYPAL_SANDBOX_ENABLED, LOCAL_TEST_SMTP_ENABLED,
      LOCAL_STRIPE_TEST_ENABLED) = dev_commercial_flags()
+    LOCAL_TEST_SMTP_ENABLED = LOCAL_TEST_SMTP_ENABLED and bool(secret.get('LOCAL_SMTP_RECIPIENT'))
     smtp_options = MAILERS['default']['OPTIONS']
     MAILERS = {'default': {'BACKEND': 'django.core.mail.backends.locmem.EmailBackend'}}
     DATABASES['default']['HOST'] = '127.0.0.1'

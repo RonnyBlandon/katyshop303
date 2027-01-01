@@ -41,9 +41,8 @@ class LocalCommercialRegressionTests(TestCase):
                 'katyshop303.local_commercial.require_local_commercial_database'):
             return prepare_order(self.buyer, address(), 'Paypal', self.key)
 
-    def test_local_checkout_rejects_other_account_stripe_or_disabled_gate_before_writes(self):
-        foreign = make_user('other@example.invalid')
-        for buyer, provider, enabled in ((foreign, 'Paypal', True), (self.buyer, 'Stripe', True),
+    def test_local_checkout_rejects_stripe_or_disabled_gate_before_writes(self):
+        for buyer, provider, enabled in ((self.buyer, 'Stripe', True),
                                          (self.buyer, 'Paypal', False)):
             with self.subTest(provider=provider, enabled=enabled), override_settings(
                     SETTINGS_MODULE='katyshop303.settings.dev', LOCAL_PAYPAL_SANDBOX_ENABLED=enabled), patch(
@@ -53,6 +52,18 @@ class LocalCommercialRegressionTests(TestCase):
                 identity.assert_not_called()
         self.assertEqual(Order.objects.count(), 0)
         self.assertEqual(self.cart.cart_items.count(), 1)
+
+    def test_local_checkout_accepts_other_active_buyer_without_smtp_authorization(self):
+        buyer = make_user('other@example.invalid')
+        cart = Cart.objects.create(id_user=buyer)
+        CartItem.objects.create(id_cart=cart, product=self.product, amount=1, subtotal=Decimal('10.00'))
+        with override_settings(SETTINGS_MODULE='katyshop303.settings.dev',
+                               LOCAL_PAYPAL_SANDBOX_ENABLED=True, LOCAL_TEST_SMTP_ENABLED=False), patch(
+                'katyshop303.local_commercial.require_local_commercial_database'):
+            order = prepare_order(buyer, address(), 'Paypal', self.key)
+            _require_local_test_attempt(order.payment_attempt)
+        self.assertEqual(order.id_user, buyer)
+        self.assertEqual(order.payment_attempt.provider, 'Paypal')
 
     def test_local_checkout_replay_preserves_one_order_address_and_attempt(self):
         first = self.local_order()

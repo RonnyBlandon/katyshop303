@@ -15,6 +15,7 @@ from katyshop303.settings.secret_source import load_secret
 ROOT = Path(__file__).resolve().parents[1]
 FIXTURE = dict(DB_NAME='katyshop303_local', USER='synthetic', PASSWORD='synthetic',
                HOST='localhost', PORT='5432', EMAIL='sender@example.invalid', PASS_EMAIL='synthetic',
+               LOCAL_SMTP_RECIPIENT='buyer@example.invalid',
                RECAPTCHA_TEST_PUBLIC_KEY='synthetic-public', RECAPTCHA_TEST_PRIVATE_KEY='synthetic-private',
                PAYPAL_SANDBOX_CLIENT_ID='synthetic-client', PAYPAL_SANDBOX_CLIENT_SECRET='synthetic-secret',
                PAYPAL_SANDBOX_MERCHANT_ID='synthetic-merchant', PAYPAL_LIVE_CLIENT_SECRET='forbidden-live',
@@ -28,7 +29,7 @@ class LocalCommercialTests(unittest.TestCase):
                 read_data=json.dumps(FIXTURE))):
             return load_secret('katyshop303.settings.dev', 'synthetic.json')
 
-    def isolated(self, code, **flags):
+    def isolated(self, code, *, fixture=None, **flags):
         preamble = '''
 import json, sys
 from pathlib import Path
@@ -40,7 +41,7 @@ def guard(event, args):
         raise AssertionError('Network forbidden')
 sys.addaudithook(guard)
 '''
-        preamble += 'fixture = ' + repr(FIXTURE) + '''
+        preamble += 'fixture = ' + repr(FIXTURE if fixture is None else fixture) + '''
 with patch('katyshop303.settings.secret_source.open', mock_open(read_data=json.dumps(fixture)), create=True):
     import django
     django.setup()
@@ -70,6 +71,14 @@ assert CheckoutForm().fields['terms_and_conditions'].required
 ''')
         self.assertFalse(any('PAYPAL' in name or 'STRIPE' in name for name in
                              self.load(KATYSHOP303_DEV_PAYPAL_SANDBOX='0')))
+
+    def test_missing_smtp_recipient_does_not_disable_sandbox(self):
+        fixture = {name: value for name, value in FIXTURE.items() if name != 'LOCAL_SMTP_RECIPIENT'}
+        self.isolated("""
+assert settings.LOCAL_PAYPAL_SANDBOX_ENABLED
+assert not settings.LOCAL_TEST_SMTP_ENABLED
+assert settings.MAILERS['default']['BACKEND'] == 'django.core.mail.backends.locmem.EmailBackend'
+""", fixture=fixture)
 
     def test_opt_in_loads_only_sandbox_keys(self):
         values = self.load(KATYSHOP303_DEV_PAYPAL_SANDBOX='1')

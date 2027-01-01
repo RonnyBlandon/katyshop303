@@ -113,18 +113,19 @@ def load_secret(settings_module, path):
                 raise ImproperlyConfigured('Invalid Sandbox webhook ID.')
             if webhook_id:
                 paypal['PAYPAL_SANDBOX_WEBHOOK_ID'] = webhook_id
-        buyer_email = source.get('LOCAL_TEST_BUYER_EMAIL', 'buyer@example.invalid')
+        smtp_recipient = source.get('LOCAL_SMTP_RECIPIENT', '')
         from django.core.validators import validate_email
         from django.core.exceptions import ValidationError
         try:
-            if not isinstance(buyer_email, str) or buyer_email.strip() != buyer_email:
-                raise ValidationError('Invalid local test email.')
-            validate_email(buyer_email)
+            if not isinstance(smtp_recipient, str) or smtp_recipient.strip() != smtp_recipient:
+                raise ValidationError('Invalid local SMTP recipient.')
+            if smtp_recipient:
+                validate_email(smtp_recipient)
         except ValidationError:
-            raise ImproperlyConfigured('LOCAL_TEST_BUYER_EMAIL debe ser un correo valido.') from None
+            raise ImproperlyConfigured('LOCAL_SMTP_RECIPIENT debe ser un correo valido.') from None
         # Never load Live payment credentials in development.
         return {
-            'LOCAL_TEST_BUYER_EMAIL': buyer_email,
+            'LOCAL_SMTP_RECIPIENT': smtp_recipient,
             'SECRET_KEY': 'katyshop303-isolated-synthetic-key-for-local-use-only',
             **{name: source[name] for name in required},
             'DB_NAME': selected_database,

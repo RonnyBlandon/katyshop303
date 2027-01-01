@@ -6,7 +6,7 @@ from django.db import connection
 from katyshop303.settings.base import secret
 
 
-TEST_EMAIL = secret.get('LOCAL_TEST_BUYER_EMAIL', 'buyer@example.invalid')
+TEST_EMAIL = secret.get('LOCAL_SMTP_RECIPIENT') or 'buyer@example.invalid'
 TEST_ADMIN_EMAIL = 'katyshop303@gmail.com'
 
 
@@ -20,9 +20,8 @@ def local_payment_enabled(provider):
 
 def require_local_payment_attempt(attempt):
     if settings.SETTINGS_MODULE == 'katyshop303.settings.dev':
-        if (not local_payment_enabled(attempt.provider) or
-                attempt.order.id_user.email != TEST_EMAIL or not attempt.order.checkout_key):
-            raise ValueError('Local payment requires a new authorized test checkout.')
+        if not local_payment_enabled(attempt.provider) or not attempt.order.checkout_key:
+            raise ValueError('Local payment requires a new Sandbox checkout.')
         require_local_commercial_database()
 
 

@@ -70,10 +70,10 @@ def prepare_order(user, shipment, payment_method, checkout_key=None):
     if not user.is_authenticated or not user.is_active:
         raise ValidationError('A valid buyer is required.')
     if settings.SETTINGS_MODULE == 'katyshop303.settings.dev':
-        from katyshop303.local_commercial import (TEST_EMAIL, local_payment_enabled,
+        from katyshop303.local_commercial import (local_payment_enabled,
                                                  require_local_commercial_database)
-        if not local_payment_enabled(payment_method) or user.email != TEST_EMAIL:
-            raise ValidationError('Local checkout requires the authorized Sandbox test buyer.')
+        if not local_payment_enabled(payment_method):
+            raise ValidationError('Local checkout requires an enabled Sandbox payment method.')
         require_local_commercial_database()
     if payment_method not in dict(PAYMENT_METHODS):
         raise ValidationError('Payment method is unavailable.')
