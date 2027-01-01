@@ -17,7 +17,7 @@ FIXTURE = dict(DB_NAME='katyshop303_local', USER='synthetic', PASSWORD='syntheti
                HOST='localhost', PORT='5432', EMAIL='sender@example.invalid', PASS_EMAIL='synthetic',
                RECAPTCHA_TEST_PUBLIC_KEY='synthetic-public', RECAPTCHA_TEST_PRIVATE_KEY='synthetic-private',
                PAYPAL_SANDBOX_CLIENT_ID='synthetic-client', PAYPAL_SANDBOX_CLIENT_SECRET='synthetic-secret',
-               PAYPAL_SANDBOX_MERCHANT_ID='synthetic-merchant', PAYPAL_CLIENT_SECRET='forbidden-live',
+               PAYPAL_SANDBOX_MERCHANT_ID='synthetic-merchant', PAYPAL_LIVE_CLIENT_SECRET='forbidden-live',
                STRIPE_PRIVATE_KEY='forbidden-live', STRIPE_TEST_PRIVATE_KEY='sk_test_synthetic',
                STRIPE_TEST_ENDPOINT_SECRET='whsec_test_synthetic')
 
@@ -58,7 +58,7 @@ from katyshop303.local_commercial import TEST_EMAIL
     def test_default_uses_sandbox_and_restricted_mail(self):
         values = self.load()
         self.assertEqual(values['PAYPAL_SANDBOX_CLIENT_ID'], FIXTURE['PAYPAL_SANDBOX_CLIENT_ID'])
-        self.assertNotIn('PAYPAL_CLIENT_SECRET', values)
+        self.assertNotIn('PAYPAL_LIVE_CLIENT_SECRET', values)
         self.assertFalse(any('STRIPE' in name for name in values))
         self.isolated('''
 assert settings.MAILERS['default']['BACKEND'] == 'katyshop303.local_mail.EmailBackend'
@@ -76,7 +76,7 @@ assert CheckoutForm().fields['terms_and_conditions'].required
         for name in FIXTURE:
             if name.startswith('PAYPAL_SANDBOX_'):
                 self.assertEqual(values[name], FIXTURE[name])
-        self.assertNotIn('PAYPAL_CLIENT_SECRET', values)
+        self.assertNotIn('PAYPAL_LIVE_CLIENT_SECRET', values)
         self.assertNotIn('STRIPE_PRIVATE_KEY', values)
 
     def test_missing_sandbox_credentials_fail_without_disclosure(self):

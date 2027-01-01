@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timedelta
 from unittest.mock import patch
 
@@ -52,8 +53,10 @@ class PasswordRecoveryTests(TestCase):
                                     {'email': self.user.email})
         self.assertRedirects(response, reverse('user_app:user_login'))
         self.assertEqual(len(mail.outbox), 1)
-        url = self.reset_url()
-        self.assertIn(url, mail.outbox[0].alternatives[0][0])
+        link = re.search(r'href="http://testserver(/change-password/[^"]+)"',
+                         mail.outbox[0].alternatives[0][0])
+        self.assertIsNotNone(link)
+        url = link.group(1)
         self.assertNotIn('Please verify your email address', mail.outbox[0].alternatives[0][0])
         self.assertEqual(self.client.get(url).status_code, 200)
         response = self.submit_password(url)

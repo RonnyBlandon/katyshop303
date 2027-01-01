@@ -63,7 +63,7 @@ class CheckoutForm(UserAddressForm):
                     and paypal_environment in ('sandbox', 'live') and sandbox_ready):
                 names = (('PAYPAL_SANDBOX_CLIENT_ID', 'PAYPAL_SANDBOX_CLIENT_SECRET',
                           'PAYPAL_SANDBOX_MERCHANT_ID') if paypal_environment == 'sandbox' else
-                         ('PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET', 'PAYPAL_LIVE_MERCHANT_ID'))
+                         ('PAYPAL_LIVE_CLIENT_ID', 'PAYPAL_LIVE_CLIENT_SECRET', 'PAYPAL_LIVE_MERCHANT_ID'))
                 try:
                     values = [get_secret(name) for name in names]
                     if all(isinstance(value, str) and value.strip() for value in values):

@@ -31,7 +31,7 @@ source = dict(
     DB_NAME='synthetic_production_never_connected', USER='synthetic', PASSWORD='synthetic',
     HOST='127.0.0.1', PORT='5432', EMAIL='synthetic@example.invalid', PASS_EMAIL='synthetic',
     RECAPTCHA_PUBLIC_KEY='synthetic', RECAPTCHA_PRIVATE_KEY='synthetic',
-    PAYPAL_CLIENT_ID='synthetic-paypal-client', PAYPAL_CLIENT_SECRET='synthetic-paypal-secret',
+    PAYPAL_LIVE_CLIENT_ID='synthetic-paypal-client', PAYPAL_LIVE_CLIENT_SECRET='synthetic-paypal-secret',
     PAYPAL_LIVE_MERCHANT_ID='synthetic-paypal-merchant',
     STRIPE_PRIVATE_KEY='sk_live_synthetic_config_only',
     STRIPE_ENDPOINT_SECRET='whsec_synthetic_config_only')

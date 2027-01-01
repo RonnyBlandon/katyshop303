@@ -40,7 +40,7 @@ class RecaptchaSecretTests(unittest.TestCase):
         for name in ('DB_NAME', 'USER', 'PASSWORD', 'HOST', 'PORT', 'EMAIL', 'PASS_EMAIL'):
             self.assertEqual(values[name], source[name])
         self.assertNotIn('STRIPE_PRIVATE_KEY', values)
-        self.assertNotIn('PAYPAL_CLIENT_ID', values)
+        self.assertNotIn('PAYPAL_LIVE_CLIENT_ID', values)
 
     def test_prod_keeps_original_pair_even_with_test_keys(self):
         for include_test in (True, False):

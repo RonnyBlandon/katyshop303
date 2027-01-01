@@ -11,18 +11,6 @@ ISOLATED_SETTINGS = {
     'katyshop303.settings.postgres_test',
 }
 
-LIVE_ALIASES = {
-    'KATYSHOP303_PAYPAL_ENVIRONMENT': {
-        'PAYPAL_LIVE_CLIENT_ID': 'PAYPAL_CLIENT_ID',
-        'PAYPAL_LIVE_CLIENT_SECRET': 'PAYPAL_CLIENT_SECRET',
-    },
-    'KATYSHOP303_STRIPE_ENVIRONMENT': {
-        'STRIPE_LIVE_PRIVATE_KEY': 'STRIPE_PRIVATE_KEY',
-        'STRIPE_LIVE_ENDPOINT_SECRET': 'STRIPE_ENDPOINT_SECRET',
-    },
-}
-
-
 def dev_database():
     name = os.environ.get('KATYSHOP303_DEV_DATABASE', 'katyshop303_local')
     if name not in {'katyshop303_local', 'katyshop303_migracion'}:
@@ -60,18 +48,6 @@ def dev_commercial_flags():
 
 
 
-
-
-def _resolve_legacy_live_aliases(values):
-    for selector, aliases in LIVE_ALIASES.items():
-        for modern, legacy in aliases.items():
-            if modern in values and legacy in values and values[modern] != values[legacy]:
-                raise ImproperlyConfigured(
-                    f'Conflicting production credentials: {modern} and {legacy}.')
-            if (os.environ.get(selector) == 'live' and modern not in values and
-                    legacy in values):
-                values[modern] = values[legacy]
-    return values
 
 
 def load_secret(settings_module, path):
@@ -146,7 +122,7 @@ def load_secret(settings_module, path):
             validate_email(buyer_email)
         except ValidationError:
             raise ImproperlyConfigured('LOCAL_TEST_BUYER_EMAIL debe ser un correo valido.') from None
-        # Never resolve Live aliases in development.
+        # Never load Live payment credentials in development.
         return {
             'LOCAL_TEST_BUYER_EMAIL': buyer_email,
             'SECRET_KEY': 'katyshop303-isolated-synthetic-key-for-local-use-only',
@@ -171,4 +147,4 @@ def load_secret(settings_module, path):
         # Historical Stripe records do not require access to the previous owner's keys.
         values = {name: value for name, value in json.load(source).items()
                   if not name.startswith('STRIPE_')}
-        return _resolve_legacy_live_aliases(values)
+        return values

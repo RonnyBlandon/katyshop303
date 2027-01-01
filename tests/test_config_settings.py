@@ -101,7 +101,7 @@ assert prod.STRIPE_RETIRED is True
                 self.assertIn('synthetic', values['SECRET_KEY'])
                 self.assertTrue(values['EMAIL'].endswith('.invalid'))
                 self.assertNotIn('STRIPE_PRIVATE_KEY', values)
-                self.assertNotIn('PAYPAL_CLIENT_ID', values)
+                self.assertNotIn('PAYPAL_LIVE_CLIENT_ID', values)
 
 
     def test_unknown_and_missing_modules_never_open_files(self):
@@ -118,9 +118,10 @@ assert prod.STRIPE_RETIRED is True
             path.write_text(json.dumps(fixture), encoding='utf-8')
             self.assertEqual(load_secret('katyshop303.settings.prod', path), fixture)
 
-    def test_production_keeps_paypal_aliases_but_discards_all_stripe_keys(self):
-        fixture = {'PAYPAL_CLIENT_ID': 'paypal-legacy-fixture',
-                   'PAYPAL_CLIENT_SECRET': 'paypal-secret-fixture',
+    def test_production_keeps_explicit_paypal_names_but_discards_all_stripe_keys(self):
+        fixture = {'PAYPAL_LIVE_CLIENT_ID': 'paypal-live-fixture',
+                   'PAYPAL_LIVE_CLIENT_SECRET': 'paypal-secret-fixture',
+                   'PAYPAL_LIVE_MERCHANT_ID': 'paypal-merchant-fixture',
                    'STRIPE_PRIVATE_KEY': 'sk_live_legacy_fixture',
                    'STRIPE_LIVE_PRIVATE_KEY': 'sk_live_conflicting_fixture',
                    'STRIPE_ENDPOINT_SECRET': 'whsec_legacy_fixture',
@@ -130,35 +131,24 @@ assert prod.STRIPE_RETIRED is True
         with tempfile.TemporaryDirectory(dir=ROOT) as directory:
             path = Path(directory) / 'synthetic.json'
             path.write_text(json.dumps(fixture), encoding='utf-8')
-            for selector in ({}, {'KATYSHOP303_PAYPAL_ENVIRONMENT': 'live',
-                                  'KATYSHOP303_STRIPE_ENVIRONMENT': 'live'}):
+            for selector in ({}, {'KATYSHOP303_PAYPAL_ENVIRONMENT': 'live'}):
                 with self.subTest(selector=selector), patch.dict(os.environ, selector, clear=True):
                     values = load_secret('katyshop303.settings.prod', path)
-                    self.assertFalse(any(name.startswith('STRIPE_') for name in values))
-                    self.assertEqual(values['PAYPAL_CLIENT_ID'], fixture['PAYPAL_CLIENT_ID'])
-                    self.assertEqual(values['RECAPTCHA_PUBLIC_KEY'], 'captcha-fixture')
-                    self.assertEqual(values['PASS_EMAIL'], 'smtp-fixture')
-                    if selector:
-                        self.assertEqual(values['PAYPAL_LIVE_CLIENT_ID'], fixture['PAYPAL_CLIENT_ID'])
-                        self.assertEqual(values['PAYPAL_LIVE_CLIENT_SECRET'], fixture['PAYPAL_CLIENT_SECRET'])
+                    self.assertEqual(values, {name: value for name, value in fixture.items()
+                                              if not name.startswith('STRIPE_')})
 
-    def test_conflicting_paypal_aliases_fail_without_selecting_a_credential(self):
+    def test_legacy_paypal_names_do_not_supply_live_credentials(self):
         fixture = {'PAYPAL_CLIENT_ID': 'paypal-old-fixture',
-                   'PAYPAL_LIVE_CLIENT_ID': 'paypal-new-fixture'}
+                   'PAYPAL_CLIENT_SECRET': 'paypal-old-secret'}
         with tempfile.TemporaryDirectory(dir=ROOT) as directory:
             path = Path(directory) / 'synthetic.json'
             path.write_text(json.dumps(fixture), encoding='utf-8')
-            for mode in ('live', 'sandbox'):
-                with patch.dict(os.environ, {'KATYSHOP303_PAYPAL_ENVIRONMENT': mode}, clear=True):
-                    with self.assertRaisesRegex(Exception, 'Conflicting production credentials'):
-                        load_secret('katyshop303.settings.prod', path)
-            fixture['PAYPAL_LIVE_CLIENT_ID'] = fixture['PAYPAL_CLIENT_ID']
-            path.write_text(json.dumps(fixture), encoding='utf-8')
             with patch.dict(os.environ, {'KATYSHOP303_PAYPAL_ENVIRONMENT': 'live'}, clear=True):
                 values = load_secret('katyshop303.settings.prod', path)
-                self.assertEqual(values['PAYPAL_LIVE_CLIENT_ID'], fixture['PAYPAL_CLIENT_ID'])
+                self.assertNotIn('PAYPAL_LIVE_CLIENT_ID', values)
+                self.assertNotIn('PAYPAL_LIVE_CLIENT_SECRET', values)
 
-    def test_production_settings_import_with_only_synthetic_legacy_payment_names(self):
+    def test_production_settings_import_with_explicit_live_payment_names(self):
         fixture = {
             'SECRET_KEY': 'synthetic-production-import-fixture-only',
             'DB_NAME': 'synthetic', 'USER': 'synthetic',
@@ -166,8 +156,9 @@ assert prod.STRIPE_RETIRED is True
             'EMAIL': 'synthetic@example.invalid', 'PASS_EMAIL': 'synthetic',
             'RECAPTCHA_PUBLIC_KEY': 'synthetic',
             'RECAPTCHA_PRIVATE_KEY': 'synthetic',
-            'PAYPAL_CLIENT_ID': 'paypal-legacy-fixture',
-            'PAYPAL_CLIENT_SECRET': 'paypal-secret-fixture',
+            'PAYPAL_LIVE_CLIENT_ID': 'paypal-live-fixture',
+            'PAYPAL_LIVE_CLIENT_SECRET': 'paypal-secret-fixture',
+            'PAYPAL_LIVE_MERCHANT_ID': 'paypal-merchant-fixture',
             'STRIPE_PRIVATE_KEY': 'sk_live_fixture',
             'STRIPE_ENDPOINT_SECRET': 'whsec_fixture',
             'STRIPE_PUBLIC_KEY': 'pk_live_fixture',
@@ -177,7 +168,7 @@ assert prod.STRIPE_RETIRED is True
             'from katyshop303.settings.base import get_secret, secret; '
             'assert settings.PAYPAL_ENVIRONMENT == "live"; '
             'assert settings.STRIPE_ENVIRONMENT == "" and settings.STRIPE_RETIRED; '
-            'assert get_secret("PAYPAL_LIVE_CLIENT_ID") == get_secret("PAYPAL_CLIENT_ID"); '
+            'assert get_secret("PAYPAL_LIVE_CLIENT_ID") == "paypal-live-fixture"; '
             'assert not any(k.startswith("STRIPE_") for k in secret)'
         )
         with tempfile.TemporaryDirectory(dir=ROOT) as directory:

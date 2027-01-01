@@ -27,7 +27,7 @@ class Paypal:
         names = ({'sandbox': ('PAYPAL_SANDBOX_CLIENT_ID',
                               'PAYPAL_SANDBOX_CLIENT_SECRET',
                               'PAYPAL_SANDBOX_MERCHANT_ID'),
-                  'live': ('PAYPAL_CLIENT_ID', 'PAYPAL_CLIENT_SECRET',
+                  'live': ('PAYPAL_LIVE_CLIENT_ID', 'PAYPAL_LIVE_CLIENT_SECRET',
                            'PAYPAL_LIVE_MERCHANT_ID')})[environment]
         self.client_id, self.client_secret, self.merchant_id = (
             get_secret(name) for name in names)

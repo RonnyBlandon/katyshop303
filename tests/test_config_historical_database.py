@@ -56,7 +56,7 @@ assert not dev.HISTORICAL_DATA
     def test_historical_mode_loads_database_only_and_uses_memory_mail(self):
         self.run_isolated('''
 fixture.update(EMAIL='forbidden', PASS_EMAIL='forbidden', STRIPE_PRIVATE_KEY='forbidden',
-               PAYPAL_CLIENT_SECRET='forbidden', RECAPTCHA_TEST_PRIVATE_KEY='forbidden')
+               PAYPAL_LIVE_CLIENT_SECRET='forbidden', RECAPTCHA_TEST_PRIVATE_KEY='forbidden')
 with patch('katyshop303.settings.secret_source.open', mock_open(read_data=json.dumps(fixture)), create=True):
     from katyshop303.settings import dev
 assert dev.HISTORICAL_DATA
